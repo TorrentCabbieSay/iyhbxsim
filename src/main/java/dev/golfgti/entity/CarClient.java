@@ -164,10 +164,14 @@ final class CarClient {
 		if (car.popTicks > 0 && (--car.popTicks % 3 == 0 || car.getRandom().nextInt(4) == 0) && car.isEngineRunning() && !car.isLoose(L_EXHAUST_LOST)) {
 			Vec3d p = toWorld(car.spec.exhaust[0], car.spec.exhaust[1] + 0.03, car.spec.exhaust[2] - 0.08);
 			world.playSound(p.x, p.y, p.z, GolfGti.EXHAUST_POP, SoundCategory.NEUTRAL, 0.55f + car.getRandom().nextFloat() * 0.3f, 0.85f + car.getRandom().nextFloat() * 0.4f, false);
-			for (int i = 0; i < 3; i++) {
-				world.addParticle(ParticleTypes.SMALL_FLAME, p.x, p.y, p.z, -fx * (0.05 + car.getRandom().nextFloat() * 0.08) + car.getVelocity().x,
-						0.005, -fz * (0.05 + car.getRandom().nextFloat() * 0.08) + car.getVelocity().z);
+			// A short jet of flame, blue at the root, and a spark or two
+			world.addParticle(GolfGti.BACKFIRE, p.x, p.y, p.z, -fx * 0.16 + car.getVelocity().x, 0.005, -fz * 0.16 + car.getVelocity().z);
+			for (int i = 0; i < 2; i++) {
+				world.addParticle(GolfGti.FLAME, p.x, p.y, p.z, -fx * (0.05 + car.getRandom().nextFloat() * 0.1) + car.getVelocity().x,
+						0.01, -fz * (0.05 + car.getRandom().nextFloat() * 0.1) + car.getVelocity().z);
 			}
+			world.addParticle(GolfGti.SPARK, p.x, p.y, p.z, -fx * (0.1 + car.getRandom().nextFloat() * 0.2) + car.getRandom().nextGaussian() * 0.03 + car.getVelocity().x,
+					0.02 + car.getRandom().nextFloat() * 0.05, -fz * (0.1 + car.getRandom().nextFloat() * 0.2) + car.getRandom().nextGaussian() * 0.03 + car.getVelocity().z);
 		}
 		car.lastThrottle = car.throttle;
 	}
@@ -234,30 +238,30 @@ final class CarClient {
 			int flames = 2 + (int) (charred * 7f);
 			for (int i = 0; i < flames; i++) {
 				Vec3d p = toWorld((car.getRandom().nextFloat() - 0.5f) * 1.6, 0.8 + car.getRandom().nextFloat() * 0.7, bonnetZ() - 0.36 - car.getRandom().nextFloat() * reach);
-				world.addParticle(car.getRandom().nextInt(4) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.FLAME, p.x, p.y, p.z,
-						car.getRandom().nextGaussian() * 0.01, 0.04 + car.getRandom().nextFloat() * 0.07, car.getRandom().nextGaussian() * 0.01);
+				world.addParticle(GolfGti.FLAME, p.x, p.y, p.z,
+						car.getRandom().nextGaussian() * 0.01, 0.03 + car.getRandom().nextFloat() * 0.05, car.getRandom().nextGaussian() * 0.01);
 			}
 			if (car.getRandom().nextInt(6) == 0) {
 				Vec3d p = toWorld((car.getRandom().nextFloat() - 0.5f) * 1.2, 1.2, bonnetZ() - 0.76 - car.getRandom().nextFloat() * reach);
-				world.addParticle(ParticleTypes.LAVA, p.x, p.y, p.z, 0, 0, 0);
+				world.addParticle(GolfGti.SPARK, p.x, p.y, p.z, car.getRandom().nextGaussian() * 0.04, 0.1 + car.getRandom().nextFloat() * 0.12, car.getRandom().nextGaussian() * 0.04);
 			}
 			Vec3d p = toWorld((car.getRandom().nextFloat() - 0.5f) * 0.8, 1.5, bonnetZ() - 0.76 - car.getRandom().nextFloat() * reach);
-			world.addParticle(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 0, 0.08, 0);
+			world.addParticle(GolfGti.SMOKE_DARK, p.x, p.y, p.z, car.getRandom().nextGaussian() * 0.01, 0.07, car.getRandom().nextGaussian() * 0.01);
 			if (car.age % 3 == 0) {
 				// A column of black smoke that can be seen from far away
-				world.addParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, p.x, p.y + 0.4, p.z, 0, 0.07, 0);
+				world.addParticle(GolfGti.SMOKE_DARK, true, p.x, p.y + 0.4, p.z, 0, 0.09, 0);
 			}
 		} else if (health < 0.45f && car.getRandom().nextFloat() < (0.5f - health) * 1.4f) {
 			// Oil smoke seeping out around the bonnet
 			Vec3d p = toWorld((car.getRandom().nextBoolean() ? 0.55 : -0.55) + car.getRandom().nextGaussian() * 0.1, 1.1, bonnetZ() - 1.06 + car.getRandom().nextFloat() * 0.8);
-			world.addParticle(health < 0.15f ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0.03, 0);
+			world.addParticle(health < 0.15f ? GolfGti.SMOKE_DARK : GolfGti.EXHAUST, p.x, p.y, p.z, 0, health < 0.15f ? 0.05 : 0.03, 0);
 		}
 		if (car.physics.isUpset() && car.isOnGround() && car.hasDriveFlag(D_SKID)) {
 			clientScrape.accept(car);
 		}
 		if (car.isBroken(P_RADIATOR) && engine == ENGINE_RUNNING && health > 0f && car.getRandom().nextFloat() < 0.6f) {
 			Vec3d p = toWorld((car.getRandom().nextFloat() - 0.5f) * 0.9, 0.95, bonnetZ() - 0.36);
-			world.addParticle(GolfGti.TIRE_SMOKE, p.x, p.y, p.z, car.getRandom().nextGaussian() * 0.01, 0.05 + car.getRandom().nextFloat() * 0.03, car.getRandom().nextGaussian() * 0.01);
+			world.addParticle(GolfGti.STEAM, p.x, p.y, p.z, car.getRandom().nextGaussian() * 0.01, 0.06 + car.getRandom().nextFloat() * 0.04, car.getRandom().nextGaussian() * 0.01);
 		}
 		if (car.isBroken(P_FUEL_LEAK) && car.getFuel() > 0f && car.age % 3 == 0) {
 			Vec3d p = toWorld(-0.5 + car.getRandom().nextGaussian() * 0.05, 0.3, car.spec.tail + 0.47);
@@ -278,24 +282,30 @@ final class CarClient {
 						continue;
 					}
 					Vec3d p = toWorld(wheel % 2 == 0 ? car.spec.track : -car.spec.track, 0.08, (wheel < 2 ? car.spec.frontAxle : car.spec.rearAxle) - 0.2);
+					Vec3d wake = car.getVelocity();
 					world.addParticle(GolfGti.TIRE_SMOKE, p.x, p.y, p.z,
-							car.getRandom().nextGaussian() * 0.03, 0.03 + car.getRandom().nextFloat() * 0.03, car.getRandom().nextGaussian() * 0.03);
+							wake.x * 0.5 + car.getRandom().nextGaussian() * 0.03, 0.03 + car.getRandom().nextFloat() * 0.03, wake.z * 0.5 + car.getRandom().nextGaussian() * 0.03);
 					if (surface == Surface.ROAD) {
 						clientSkid.mark(car, wheel, p.x, car.wheelGround[wheel] + 0.02, p.z);
 					}
 				}
 			}
 			if (surface.loose && (sliding || absSpeed > 4f) && !below.isAir()) {
-				// Loose ground is thrown up behind the wheels, and the tyres roar on it
-				int count = sliding ? 4 : 1 + (int) (absSpeed / 12f);
+				// Loose ground is thrown up behind the wheels in a cloud of dust, and the tyres roar on it
+				float push = Math.min(1f, absSpeed / 14f);
+				int count = sliding ? 3 : 1 + (int) (absSpeed / 14f);
 				for (int i = 0; i < count; i++) {
 					Vec3d p = toWorld(car.getRandom().nextBoolean() ? car.spec.track : -car.spec.track, 0.1, (first == 0 ? car.spec.frontAxle : car.spec.rearAxle) - 0.35);
-					world.addParticle(new BlockStateParticleEffect(ParticleTypes.BLOCK, below), p.x, p.y, p.z,
-							-fx * car.speed * 0.02 + car.getRandom().nextGaussian() * 0.05, 0.1 + car.getRandom().nextFloat() * 0.15, -fz * car.speed * 0.02 + car.getRandom().nextGaussian() * 0.05);
-					if (surface == Surface.SNOW) {
+					double back = -car.speed * 0.012;
+					boolean snow = surface == Surface.SNOW;
+					world.addParticle(GolfGti.DUST, p.x, p.y + 0.05, p.z,
+							fx * back + car.getRandom().nextGaussian() * 0.025, 0.02 + car.getRandom().nextFloat() * 0.04 * (0.5f + push), fz * back + car.getRandom().nextGaussian() * 0.025);
+					if (sliding || car.getRandom().nextInt(2) == 0) {
+						world.addParticle(GolfGti.MUD, p.x, p.y, p.z,
+								fx * back * 1.6 + car.getRandom().nextGaussian() * 0.05, 0.12 + car.getRandom().nextFloat() * 0.18, fz * back * 1.6 + car.getRandom().nextGaussian() * 0.05);
+					}
+					if (snow) {
 						world.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y + 0.1, p.z, car.getRandom().nextGaussian() * 0.04, 0.05 + car.getRandom().nextFloat() * 0.05, car.getRandom().nextGaussian() * 0.04);
-					} else if (car.getRandom().nextInt(3) == 0) {
-						world.addParticle(ParticleTypes.DUST_PLUME, p.x, p.y + 0.1, p.z, car.getRandom().nextGaussian() * 0.02, 0.04, car.getRandom().nextGaussian() * 0.02);
 					}
 				}
 			}
@@ -303,9 +313,11 @@ final class CarClient {
 				// Spray off a wet road
 				for (int side = -1; side <= 1; side += 2) {
 					Vec3d p = toWorld(side * car.spec.track, 0.12, car.spec.rearAxle - 0.4);
-					world.addParticle(ParticleTypes.SPLASH, p.x, p.y, p.z, 0, 0, 0);
-					if (car.getRandom().nextInt(3) == 0) {
-						world.addParticle(GolfGti.TIRE_SMOKE, p.x, p.y + 0.1, p.z, -fx * 0.05, 0.03, -fz * 0.05);
+					double back = -(0.03 + absSpeed * 0.003);
+					world.addParticle(GolfGti.MIST, p.x, p.y, p.z, fx * back + side * 0.02, 0.025 + car.getRandom().nextFloat() * 0.02, fz * back + side * 0.02);
+					if (car.getRandom().nextInt(2) == 0) {
+						world.addParticle(GolfGti.DROPLET, p.x, p.y + 0.05, p.z, fx * back * 2 + side * 0.06 + car.getRandom().nextGaussian() * 0.03,
+								0.1 + car.getRandom().nextFloat() * 0.12, fz * back * 2 + car.getRandom().nextGaussian() * 0.03);
 					}
 				}
 			}

@@ -188,6 +188,22 @@ public class GolfGti implements ModInitializer {
 
 	/** Shards of metal and glass and sparks; only ever spawned by the client's crash effects. */
 	public static final SimpleParticleType SHARD = Registry.register(Registries.PARTICLE_TYPE, id("shard"), FabricParticleTypes.simple());
+	public static final SimpleParticleType GLASS = particle("glass");
+	public static final SimpleParticleType SPARK = particle("spark");
+	public static final SimpleParticleType SMOKE_DARK = particle("smoke_dark");
+	public static final SimpleParticleType STEAM = particle("steam");
+	public static final SimpleParticleType DUST = particle("dust");
+	public static final SimpleParticleType MIST = particle("mist");
+	public static final SimpleParticleType DROPLET = particle("droplet");
+	public static final SimpleParticleType MUD = particle("mud");
+	public static final SimpleParticleType FLAME = particle("flame");
+	public static final SimpleParticleType BACKFIRE = particle("backfire");
+	public static final SimpleParticleType FIREBALL = particle("fireball");
+	public static final SimpleParticleType FLASH = particle("flash");
+
+	private static SimpleParticleType particle(String name) {
+		return Registry.register(Registries.PARTICLE_TYPE, id(name), FabricParticleTypes.simple());
+	}
 
 	public static final RegistryKey<DamageType> RUN_OVER = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("run_over"));
 
