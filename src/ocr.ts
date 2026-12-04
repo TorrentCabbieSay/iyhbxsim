@@ -1,22 +1,34 @@
 import { createWorker, PSM, type Worker } from "tesseract.js";
 import type { OcrLine } from "./bubbles";
 import { regionInBox, segmentText, type Segmentation } from "./segment";
+import { LANGUAGES, type Language } from "./voices";
 
 const MIN_WORD_CONFIDENCE = 55;
 // Lettering on a typical web-resolution page is too small for Tesseract; upscale to this long edge.
 const OCR_LONG_EDGE = 2400;
 const SEGMENT_LONG_EDGE = 1200;
 
-let workerPromise: Promise<Worker> | null = null;
+// One-letter words always score poorly on their own; they are trusted when the rest of the line is solid.
+const ONE_LETTER_WORDS: Record<Language, RegExp> = {
+  en: /^[IA]$/,
+  ru: /^[ЯАИОУВКСяаиоувкс]$/,
+};
 
-function getWorker(): Promise<Worker> {
-  workerPromise ??= (async () => {
-    const worker = await createWorker("eng");
-    // Sparse mode finds text scattered over the page instead of assuming a document layout.
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-    return worker;
-  })();
-  return workerPromise;
+const workers = new Map<Language, Promise<Worker>>();
+
+function getWorker(language: Language): Promise<Worker> {
+  let worker = workers.get(language);
+  if (!worker) {
+    worker = (async () => {
+      const created = await createWorker(LANGUAGES[language].ocr);
+      // Sparse mode finds text scattered over the page instead of assuming a document layout.
+      await created.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+      return created;
+    })();
+    worker.catch(() => workers.delete(language));
+    workers.set(language, worker);
+  }
+  return worker;
 }
 
 function resize(source: HTMLCanvasElement, scale: number): HTMLCanvasElement {
@@ -65,7 +77,7 @@ function coverSheet(seg: Segmentation): HTMLCanvasElement {
 }
 
 /** Finds text lines on a page. Boxes are returned in the source image's pixel space. */
-export async function recognizeLines(source: HTMLCanvasElement): Promise<OcrLine[]> {
+export async function recognizeLines(source: HTMLCanvasElement, language: Language): Promise<OcrLine[]> {
   const seg = segment(source);
   const scale = Math.min(3, Math.max(1, OCR_LONG_EDGE / Math.max(source.width, source.height)));
   const page = resize(source, scale);
@@ -74,7 +86,7 @@ export async function recognizeLines(source: HTMLCanvasElement): Promise<OcrLine
     page.getContext("2d")!.drawImage(coverSheet(seg), 0, 0, page.width, page.height);
   }
 
-  const worker = await getWorker();
+  const worker = await getWorker(language);
   const { data } = await worker.recognize(page, {}, { blocks: true });
   const toSegment = seg.width / source.width;
 
@@ -83,9 +95,8 @@ export async function recognizeLines(source: HTMLCanvasElement): Promise<OcrLine
     for (const paragraph of block.paragraphs) {
       for (const l of paragraph.lines) {
         const confident = l.words.filter((w) => w.confidence >= MIN_WORD_CONFIDENCE);
-        // A lone "I" or "A" always scores poorly; trust it when the rest of its line is solid.
         const words = l.words.filter(
-          (w) => confident.includes(w) || (confident.length > 0 && /^[IA]$/.test(w.text)),
+          (w) => confident.includes(w) || (confident.length > 0 && ONE_LETTER_WORDS[language].test(w.text)),
         );
         if (words.length === 0) continue;
         const box = {

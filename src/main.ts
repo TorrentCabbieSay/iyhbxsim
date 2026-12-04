@@ -1,6 +1,7 @@
 import { buildBubbles, type Bubble, type OcrLine, type ReadingDirection } from "./bubbles";
 import { Narrator } from "./narrator";
 import { recognizeLines } from "./ocr";
+import { LANGUAGES, voiceModel, type Language } from "./voices";
 
 interface Page {
   canvas: HTMLCanvasElement;
@@ -9,16 +10,6 @@ interface Page {
   bubbles?: Bubble[];
 }
 
-const VOICES: [id: string, label: string][] = [
-  ["af_heart", "Heart — warm (US)"],
-  ["af_bella", "Bella — lively (US)"],
-  ["af_nicole", "Nicole — soft, hushed (US)"],
-  ["am_michael", "Michael — calm (US)"],
-  ["am_fenrir", "Fenrir — deep (US)"],
-  ["bf_emma", "Emma — gentle (UK)"],
-  ["bm_george", "George — storyteller (UK)"],
-  ["bm_fable", "Fable — expressive (UK)"],
-];
 const PAUSE_BETWEEN_BUBBLES_MS = 280;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -29,6 +20,7 @@ const statusEl = $("status");
 const playBtn = $<HTMLButtonElement>("play");
 const prevBtn = $<HTMLButtonElement>("prev");
 const nextBtn = $<HTMLButtonElement>("next");
+const languageSelect = $<HTMLSelectElement>("language");
 const voiceSelect = $<HTMLSelectElement>("voice");
 const speedInput = $<HTMLInputElement>("speed");
 const directionSelect = $<HTMLSelectElement>("direction");
@@ -40,11 +32,24 @@ let bubbleIndex = 0;
 let state: "idle" | "playing" | "paused" = "idle";
 // Bumped whenever playback is restarted so a superseded run stops itself.
 let run = 0;
-let voiceReady = false;
+const readyModels = new Set<string>();
 let position = "";
 
-for (const [id, label] of VOICES) voiceSelect.add(new Option(label, id));
-voiceSelect.value = localStorage.getItem("voice") ?? VOICES[0][0];
+const language = () => languageSelect.value as Language;
+const voiceReady = () => readyModels.has(voiceModel(voiceSelect.value));
+
+/** Fills the voice list for the chosen language and starts loading its model. */
+function showVoices(): void {
+  const { voices } = LANGUAGES[language()];
+  voiceSelect.replaceChildren(...voices.map(([id, label]) => new Option(label, id)));
+  const saved = localStorage.getItem(`voice.${language()}`);
+  voiceSelect.value = voices.some(([id]) => id === saved) ? saved! : voices[0][0];
+  narrator.warmUp(voiceSelect.value);
+}
+
+for (const [id, { label }] of Object.entries(LANGUAGES)) languageSelect.add(new Option(label, id));
+languageSelect.value = localStorage.getItem("language") ?? "en";
+if (!(languageSelect.value in LANGUAGES)) languageSelect.value = "en";
 speedInput.value = localStorage.getItem("speed") ?? "1";
 directionSelect.value = localStorage.getItem("direction") ?? "rtl";
 
@@ -52,12 +57,15 @@ const settings = () => ({ voice: voiceSelect.value, speed: Number(speedInput.val
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 narrator.onModelProgress = (fraction) => {
-  if (!voiceReady && fraction < 1) setStatus(`Downloading the voice (first time only)… ${Math.round(fraction * 100)}%`);
+  if (!voiceReady() && fraction < 1) setStatus(`Downloading the voice (first time only)… ${Math.round(fraction * 100)}%`);
 };
-narrator.onReady = () => {
-  voiceReady = true;
+narrator.onReady = (voice) => {
+  readyModels.add(voiceModel(voice));
+  if (!voiceReady()) return;
   if (state !== "idle" && position) setStatus(position);
+  else if (statusEl.textContent?.startsWith("Downloading")) setStatus("");
 };
+showVoices();
 
 function setStatus(text: string): void {
   statusEl.textContent = text;
@@ -98,8 +106,8 @@ function highlight(index: number): void {
 }
 
 async function readBubbles(page: Page): Promise<Bubble[]> {
-  page.lines ??= await recognizeLines(page.canvas);
-  page.bubbles ??= buildBubbles(page.lines, directionSelect.value as ReadingDirection);
+  page.lines ??= await recognizeLines(page.canvas, language());
+  page.bubbles ??= buildBubbles(page.lines, directionSelect.value as ReadingDirection, language());
   return page.bubbles;
 }
 
@@ -120,7 +128,7 @@ async function play(fromPage: number, fromBubble: number): Promise<void> {
         bubbleIndex = b;
         highlight(b);
         position = `Bubble ${b + 1} of ${bubbles.length}` + (pages.length > 1 ? ` · page ${p + 1} of ${pages.length}` : "");
-        setStatus(voiceReady ? position : "Warming up the voice…");
+        setStatus(voiceReady() ? position : "Warming up the voice…");
         // Synthesise the following bubbles while this one is being spoken.
         const speaking = narrator.speak(bubbles[b].text, settings());
         for (const upcoming of bubbles.slice(b + 1, b + 3)) {
@@ -223,13 +231,23 @@ prevBtn.onclick = () => step(-1);
 nextBtn.onclick = () => step(1);
 
 $<HTMLInputElement>("files").onchange = (e) => void loadFiles((e.target as HTMLInputElement).files ?? []);
-$("sample").onclick = async () => loadPages([await imageToCanvas("/sample-page.svg")]);
+$("sample").onclick = async () => loadPages([await imageToCanvas(LANGUAGES[language()].sample)]);
 $("capture").onclick = () =>
   captureScreen().catch((error) => {
     if ((error as DOMException).name !== "NotAllowedError") setStatus(`Could not read the screen: ${error.message}`);
   });
 
-voiceSelect.onchange = () => localStorage.setItem("voice", voiceSelect.value);
+languageSelect.onchange = () => {
+  localStorage.setItem("language", language());
+  showVoices();
+  // The pages have to be read again in the new language.
+  for (const page of pages) page.lines = page.bubbles = undefined;
+  if (pages.length > 0) void play(pageIndex, 0);
+};
+voiceSelect.onchange = () => {
+  localStorage.setItem(`voice.${language()}`, voiceSelect.value);
+  narrator.warmUp(voiceSelect.value);
+};
 speedInput.onchange = () => localStorage.setItem("speed", speedInput.value);
 directionSelect.onchange = () => {
   localStorage.setItem("direction", directionSelect.value);

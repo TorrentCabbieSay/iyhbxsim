@@ -1,4 +1,5 @@
 import type { TtsRequest, TtsResponse } from "./tts.worker";
+import { isPiperVoice } from "./voices";
 
 export interface VoiceSettings {
   voice: string;
@@ -10,10 +11,10 @@ interface Pending {
   reject: (error: Error) => void;
 }
 
-/** Speaks text with the Kokoro neural voice, which runs locally in a worker. */
+/** Speaks text with a neural voice (Kokoro for English, Piper for Russian) running locally in a worker. */
 export class Narrator {
   onModelProgress: (fraction: number) => void = () => {};
-  onReady: () => void = () => {};
+  onReady: (voice: string) => void = () => {};
 
   private worker = new Worker(new URL("./tts.worker.ts", import.meta.url), { type: "module" });
   private audio = new Audio();
@@ -26,7 +27,7 @@ export class Narrator {
   constructor() {
     this.worker.onmessage = ({ data }: MessageEvent<TtsResponse>) => {
       if (data.type === "ready") {
-        this.onReady();
+        this.onReady(data.voice);
       } else if (data.type === "progress") {
         this.onModelProgress(data.total ? data.loaded / data.total : 0);
       } else if (data.type === "audio") {
@@ -38,7 +39,11 @@ export class Narrator {
         this.pending.delete(data.id);
       }
     };
-    this.send({ type: "load" });
+  }
+
+  /** Downloads and loads the model behind a voice so the first bubble starts sooner. */
+  warmUp(voice: string): void {
+    this.send({ type: "load", voice });
   }
 
   /** Starts synthesising a clip ahead of time so the next bubble follows without a gap. */
@@ -72,6 +77,8 @@ export class Narrator {
     if (cancelled) return false;
 
     this.audio.src = url;
+    // Kokoro synthesises at the requested speed; Piper clips are sped up on playback instead.
+    this.audio.playbackRate = isPiperVoice(settings.voice) ? settings.speed : 1;
     this.audio.onended = () => finish(true);
     this.audio.onerror = () => finish(true);
     if (!this.paused) await this.audio.play();

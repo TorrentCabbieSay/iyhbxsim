@@ -17,6 +17,11 @@ describe("toSpokenText", () => {
     expect(toSpokenText(["THIS IS UNBE-", "LIEVABLE"])).toBe("This is unbelievable");
   });
 
+  it("handles Russian lettering without English-only fixes", () => {
+    expect(toSpokenText(["ЭЙ! ТЫ СЛЫШАЛ", "ЭТОТ ШУМ?"], "ru")).toBe("Эй! Ты слышал этот шум?");
+    expect(toSpokenText(["1 ГОД НАЗАД..."], "ru")).toBe("1 год назад…");
+  });
+
   it("leaves mixed-case text alone", () => {
     expect(toSpokenText(["Tokyo is far", "from NASA."])).toBe("Tokyo is far from NASA.");
   });
@@ -36,6 +41,15 @@ describe("buildBubbles", () => {
       "Bottom",
     ]);
     expect(buildBubbles(lines, "ltr")[0].text).toBe("Left top second line");
+  });
+
+  it("joins loosely spaced lines only when they share a bubble outline", () => {
+    const loose = (region?: number) => [
+      { ...line("FIRST LINE", 100, 100), region },
+      { ...line("SECOND LINE", 100, 165), region },
+    ];
+    expect(buildBubbles(loose(7), "rtl")).toHaveLength(1);
+    expect(buildBubbles(loose(), "rtl")).toHaveLength(2);
   });
 
   it("drops unpronounceable OCR noise", () => {

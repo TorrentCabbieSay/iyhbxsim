@@ -1,5 +1,7 @@
 // Pure layout + text logic: turns OCR lines into speech bubbles in reading order.
 
+import type { Language } from "./voices";
+
 export interface Box {
   x0: number;
   y0: number;
@@ -33,14 +35,17 @@ function union(a: Box, b: Box): Box {
   };
 }
 
-/** Two lines belong to one bubble when they are stacked or side by side with a small gap. */
-function sameBubble(a: Box, b: Box): boolean {
+/**
+ * Two lines belong to one bubble when they are stacked or side by side with a small gap.
+ * `maxLineGap` is the largest vertical gap between stacked lines, in line heights.
+ */
+function sameBubble(a: Box, b: Box, maxLineGap: number): boolean {
   const h = Math.min(height(a), height(b));
   // Wildly different text sizes are almost always different speakers (or a sound effect).
   if (Math.max(height(a), height(b)) > h * 2.2) return false;
   const gapX = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
   const gapY = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
-  const stacked = gapX < 0 && gapY < h * 0.9;
+  const stacked = gapX < 0 && gapY < h * maxLineGap;
   const sideBySide = gapY < -h * 0.5 && gapX < h * 1.2;
   return stacked || sideBySide;
 }
@@ -52,9 +57,11 @@ export function groupLines(lines: OcrLine[]): OcrLine[][] {
     for (let j = i + 1; j < lines.length; j++) {
       const a = lines[i];
       const b = lines[j];
+      const known = a.region !== undefined && b.region !== undefined;
       // Lines known to sit in different bubbles never merge, however close they are.
-      const apart = a.region !== undefined && b.region !== undefined && a.region !== b.region;
-      if (!apart && sameBubble(a.box, b.box)) parent[find(i)] = find(j);
+      if (known && a.region !== b.region) continue;
+      // Inside one outline, loosely spaced lettering is still the same speech.
+      if (sameBubble(a.box, b.box, known ? 1.5 : 0.9)) parent[find(i)] = find(j);
     }
   }
   const groups = new Map<number, OcrLine[]>();
@@ -87,14 +94,16 @@ export function orderBubbles<T extends { box: Box }>(items: T[], direction: Read
  * Manga lettering is ALL CAPS with hard line breaks, which makes a TTS voice
  * spell out short words and lose sentence intonation. Rebuild normal prose.
  */
-export function toSpokenText(lines: string[]): string {
+export function toSpokenText(lines: string[], language: Language = "en"): string {
   let text = lines
     .map((l) => l.trim())
     .filter(Boolean)
     .join("\n")
     .replace(/(\p{L})-\n(\p{L})/gu, "$1$2") // re-join words hyphenated across lines
-    .replace(/\s+/g, " ")
-    .replace(/(^|\s)[|l1](?=\s+\p{Lu}{2})/gu, "$1I") // a capital I in comic lettering is a bare stroke
+    .replace(/\s+/g, " ");
+  // A capital I in comic lettering is a bare stroke.
+  if (language === "en") text = text.replace(/(^|\s)[|l1](?=\s+\p{Lu}{2})/gu, "$1I");
+  text = text
     .replace(/[|_~^*<>{}[\]\\]/g, "") // common OCR debris from bubble outlines
     .replace(/\s+([,.!?;:])/g, "$1")
     .replace(/\.{2,}|…/g, "… ")
@@ -107,17 +116,17 @@ export function toSpokenText(lines: string[]): string {
   if (mostlyCaps) {
     text = text
       .toLowerCase()
-      .replace(/(^|[.!?…]\s+)(\p{L})/gu, (_, lead: string, ch: string) => lead + ch.toUpperCase())
-      .replace(/\bi\b(?=$|[\s,.!?…']|'(m|ll|ve|d)\b)/g, "I");
+      .replace(/(^|[.!?…]\s+)(\p{L})/gu, (_, lead: string, ch: string) => lead + ch.toUpperCase());
+    if (language === "en") text = text.replace(/\bi\b(?=$|[\s,.!?…']|'(m|ll|ve|d)\b)/g, "I");
   }
   return text;
 }
 
-export function buildBubbles(lines: OcrLine[], direction: ReadingDirection): Bubble[] {
+export function buildBubbles(lines: OcrLine[], direction: ReadingDirection, language: Language = "en"): Bubble[] {
   const bubbles = groupLines(lines).map((group) => {
     const sorted = [...group].sort((a, b) => a.box.y0 - b.box.y0 || a.box.x0 - b.box.x0);
     return {
-      text: toSpokenText(sorted.map((l) => l.text)),
+      text: toSpokenText(sorted.map((l) => l.text), language),
       box: sorted.map((l) => l.box).reduce(union),
     };
   });
