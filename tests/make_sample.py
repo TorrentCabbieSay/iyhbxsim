@@ -4,7 +4,13 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# First font that exists: Linux, Windows, macOS.
+FONTS = [
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+]
+FONT = next(f for f in FONTS if Path(f).exists())
 PAGES = [
     [((620, 80), "ДОБРОЕ УТРО!\nТЫ УЖЕ ПРОСНУЛСЯ?"), ((80, 160), "ЕЩЁ НЕТ...\nДАЙ МНЕ ПЯТЬ МИНУТ."),
      ((420, 1050), "ЗАВТРАК ОСТЫНЕТ!")],

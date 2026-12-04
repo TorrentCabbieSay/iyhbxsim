@@ -19,7 +19,9 @@ def render_page(image_path, wav_path, seconds, clip_path, width, height):
 
 def join(clip_paths, output_path):
     listing = Path(clip_paths[0]).parent / "clips.txt"
-    listing.write_text("".join(f"file '{Path(p).resolve()}'\n" for p in clip_paths))
+    listing.write_text(
+        "".join(f"file '{Path(p).resolve().as_posix()}'\n" for p in clip_paths), "utf-8"
+    )
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing),
          "-c", "copy", "-movflags", "+faststart", str(output_path)],

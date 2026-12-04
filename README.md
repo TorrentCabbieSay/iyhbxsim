@@ -13,6 +13,10 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
+On Windows the virtual environment's programs are in `.venv\Scripts`, so use
+`.venv\Scripts\pip` and `.venv\Scripts\python` wherever this page says `.venv/bin/pip` and
+`.venv/bin/python`. Install ffmpeg with `winget install ffmpeg` and open a new terminal.
+
 ## Use
 
 ```sh
