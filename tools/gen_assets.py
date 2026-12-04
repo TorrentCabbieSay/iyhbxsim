@@ -2584,57 +2584,17 @@ def gen_cluster():
 def gen_item_icons(det, paint):
     os.makedirs(os.path.join(ASSETS, "textures/item"), exist_ok=True)
     # two backgrounds: pixels that follow the background are outside the car
-    shots = [np.asarray(render(scene(steer=0.5), det, paint, (5.2, 2.4, 5.6), (0, 0.55, 0), fov=24, W=512, H=512, bg=bg)).astype(int)
+    import icon_common
+    shots = [np.asarray(render(scene(steer=0.5), det, paint, (5.2, 2.4, 5.6), (0, 0.55, 0), fov=24, W=768, H=768, bg=bg)).astype(int)
              for bg in ((150, 185, 225), (255, 0, 255))]
     a = shots[0]
-    grad = (1 - 0.25 * np.linspace(0, 1, 512))[:, None]
+    grad = (1 - 0.25 * np.linspace(0, 1, 768))[:, None]
     m = shots[1]
     key = (np.abs(m[..., 0] - 255 * grad) < 3) & (m[..., 1] < 2) & (np.abs(m[..., 2] - 255 * grad) < 3)
     rgba = np.dstack([a, np.where(key, 0, 255)]).astype(np.uint8)
-    ys, xs = np.where(~key)
-    box_ = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
-    crop = Image.fromarray(rgba, "RGBA").crop(box_)
-    side = max(crop.size)
-    sq = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    sq.paste(crop, ((side - crop.size[0]) // 2, (side - crop.size[1]) // 2))
-    arr = np.asarray(sq).astype(float)
-    k = side // 64 + 1
-    pad = k * 64 - side
-    arr = np.pad(arr, ((pad // 2, pad - pad // 2), (pad // 2, pad - pad // 2), (0, 0)))
-    al = arr[..., 3:4] / 255
-    pre = (arr[..., :3] * al).reshape(64, k, 64, k, 3).mean((1, 3))
-    alm = al.reshape(64, k, 64, k, 1).mean((1, 3))
-    rgb = np.where(alm > 0, pre / np.maximum(alm, 1e-6), 0)
-    out = np.dstack([rgb, np.where(alm >= 0.5, 255, 0)]).astype(np.uint8)
-    Image.fromarray(out, "RGBA").save(os.path.join(ASSETS, "textures/item/golf_gti.png"))
-    Image.fromarray(out, "RGBA").resize((128, 128), Image.NEAREST).save(os.path.join(ASSETS, "icon.png"))
-    # jerry can, drawn at 16x16 then kept crisp
-    px = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    d = ImageDraw.Draw(px)
-    R1, R2, R3 = (176, 30, 28, 255), (214, 52, 44, 255), (118, 16, 18, 255)
-    d.rectangle([3, 4, 12, 14], fill=R1, outline=R3)
-    d.rectangle([4, 5, 5, 13], fill=R2)
-    d.line([(6, 7), (10, 11)], fill=R3)
-    d.line([(10, 7), (6, 11)], fill=R3)
-    d.rectangle([4, 2, 8, 3], fill=R3)
-    d.rectangle([5, 1, 7, 1], fill=R1)
-    d.rectangle([10, 2, 12, 3], fill=(40, 40, 44, 255))
-    d.point((11, 1), fill=(210, 190, 60, 255))
-    px.save(os.path.join(ASSETS, "textures/item/fuel_canister.png"))
-    # exhaust / tyre smoke puff frames
-    os.makedirs(os.path.join(ASSETS, "textures/particle"), exist_ok=True)
-    rng = np.random.default_rng(11)
-    for i in range(4):
-        n = 16
-        yy, xx = np.mgrid[0:n, 0:n]
-        dist = np.sqrt((xx - 7.5) ** 2 + (yy - 7.5) ** 2) + rng.normal(0, 0.9, (n, n))
-        rad = 4.2 + i * 1.1
-        a = np.clip((rad - dist) / 2.5, 0, 1) * (230 - i * 45)
-        shade = 220 + rng.integers(-18, 18, (n, n))
-        im = np.dstack([shade, shade, shade, a]).astype(np.uint8)
-        Image.fromarray(im, "RGBA").save(os.path.join(ASSETS, f"textures/particle/smoke_{i}.png"))
-
-
+    out = icon_common.finish(Image.fromarray(rgba, "RGBA"))
+    out.save(os.path.join(ASSETS, "textures/item/golf_gti.png"))
+    out.resize((128, 128), Image.NEAREST).save(os.path.join(ASSETS, "icon.png"))
 
 
 def build_beams():
@@ -3207,7 +3167,6 @@ def main():
     counts = {k: len(v) // 23 for k, v in mesh["parts"].items()}
     print("quads:", counts, "total", sum(counts.values()))
     print("anchors:", sorted(mesh["anchors"]))
-    gen_cluster()
     gen_item_icons(det, paint)
     if "--no-preview" in sys.argv:
         return

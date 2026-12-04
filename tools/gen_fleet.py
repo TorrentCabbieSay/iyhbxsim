@@ -131,12 +131,59 @@ class Panel:
 
 
 MAT = {}
+TILES = {}       # material name -> its tile variants; quads that sample a material by one point are spread over one (see Q)
+MATNAME = {}
+_FLAT = ("glow", "lens", "amber", "red", "needle", "seam", "hazard", "stripe", "lamp", "light")
+_METAL = ("steel", "chrome", "alu", "galv", "rail", "pole", "silver", "iron")
+_FABRIC = ("carpet", "lining", "leather", "vinyl", "cloth", "seat", "floor", "ceiling", "wall", "trim")
+NV = 3
+TS = 16
+
+
+def _tile_pixels(name, color, variant):
+    import zlib
+    rng = np.random.default_rng(zlib.crc32(name.encode()) * 7 + variant)
+    base = np.array(color[:3], float)
+    yy, xx = np.mgrid[0:TS, 0:TS].astype(float)
+    t = yy / (TS - 1)
+    if "chrome" in name:
+        g = np.interp(t, [0, 0.28, 0.5, 0.56, 1], [1.18, 0.98, 0.34, 0.62, 0.88])
+        px = base[None, None, :] * g[..., None] + np.array([-6, 0, 10]) * (1.1 - g)[..., None] * 0.4
+        px = px + rng.normal(0, 1.2, (TS, TS, 1))
+        return px
+    kind = "metal" if any(k in name for k in _METAL) else "fabric" if any(k in name for k in _FABRIC) else "matte"
+    if kind == "metal":
+        f = 1 + rng.normal(0, 0.035, (TS, 1)) + 0.07 * np.cos((t[:, :1] - 0.3) * 5) + rng.normal(0, 0.012, (TS, TS))
+    elif kind == "fabric":
+        f = 1 + 0.05 * (((xx + yy) % 2) - 0.5) * 2 + 0.03 * np.sin(xx * 2.1 + variant) * np.cos(yy * 2.1) + rng.normal(0, 0.025, (TS, TS))
+    else:
+        f = 1 + rng.normal(0, 0.03, (TS, TS))
+        f = f + (rng.random((TS, TS)) > 0.97) * 0.07
+    d = np.minimum(np.minimum(xx, TS - 1 - xx), np.minimum(yy, TS - 1 - yy))
+    ring = np.where(d < 1, 0.88, np.where(d < 2, 0.95, 1.0))
+    if kind == "fabric":
+        ring = np.where(d < 1, 0.94, 1.0)
+    f = f * ring
+    px = base[None, None, :] * f[..., None] + np.array([-3, 0, 6]) * (1 - np.minimum(f, 1))[..., None] * 4
+    return px
 
 
 def swatch(name, color):
-    p = Panel(8, 8, color, k=1)
-    p.commit()
-    MAT[name] = p.c()
+    if color[3] < 255 or any(k in name for k in _FLAT):
+        p = Panel(8, 8, color, k=1)
+        p.commit()
+        MAT[name] = p.c()
+        return
+    tiles = []
+    for var in range(NV):
+        p = Panel(TS, TS, color, k=1)
+        px = np.clip(_tile_pixels(name, color, var), 0, 255)
+        p.img = Image.fromarray(np.dstack([px, np.full((TS, TS, 1), 255.0)]).astype(np.uint8), "RGBA")
+        p.commit()
+        tiles.append(p)
+    TILES[name] = tiles
+    MAT[name] = tiles[0].c()
+    MATNAME[MAT[name]] = name
 
 
 for _name, _color in {
@@ -145,7 +192,7 @@ for _name, _color in {
     "chrome": (196, 200, 206, 255), "steel": (128, 132, 138, 255), "dark_steel": (72, 75, 80, 255),
     "white": (236, 236, 232, 255), "box": (228, 230, 226, 255), "seam": (12, 12, 14, 255), "wood": (124, 92, 58, 255),
     "amber": (232, 140, 28, 255), "red": (170, 22, 20, 255), "lens": (226, 232, 236, 255), "revlens": (214, 214, 210, 255),
-    "glass": (118, 156, 150, 112), "glow_white": (255, 248, 225, 255), "glow_amber": (255, 150, 20, 255),
+    "glass": (108, 148, 164, 112), "glow_white": (255, 248, 225, 255), "glow_amber": (255, 150, 20, 255),
     "glow_red": (255, 30, 20, 255), "glow_dim": (120, 16, 10, 255), "glow_park": (120, 112, 96, 255),
     "needle": (240, 96, 30, 255), "hazard": (224, 178, 28, 255), "rust": (96, 70, 52, 255),
     "cladding": (104, 106, 110, 255), "limestone": (214, 210, 190, 255), "galv": (150, 156, 160, 255),
@@ -169,9 +216,11 @@ def paint_uv(b):
 
 
 def shade_of(ny, y):
-    """Brightness of paint that faces up by ny, at height y: lighter towards the sky, darker low down and underneath."""
-    b = 0.80 + (0.20 if ny >= 0 else 0.35) * ny
-    return max(0.3, min(1.0, b * (0.86 + 0.14 * min(1.0, max(0.0, y / (0.55 * HEIGHT[0]))))))
+    """Brightness of paint that faces up by ny, at height y: lighter towards the sky, a soft occlusion gradient towards the sills, dark underneath."""
+    t = min(1.0, max(0.0, (y / HEIGHT[0] - 0.04) / 0.36))
+    ao = 0.58 + 0.42 * t * t * (3 - 2 * t)
+    b = 0.80 + (0.20 if ny >= 0 else 0.45) * ny
+    return max(0.28, min(1.0, b * ao))
 
 
 def text_panel(txt, px, fg, bg=(0, 0, 0, 0), pad=1):
@@ -470,6 +519,11 @@ def Q(part, pts, uv, out=None):
     n = _unit(p)
     if n is None:
         return None
+    if not isinstance(uv[0], (tuple, list)) and tuple(uv) in MATNAME and not part.startswith(("lt_", "beam")):
+        c = sum(p) / 4
+        h = int(abs(c[0] * 73.1 + c[1] * 151.7 + c[2] * 37.3) * 100) % (NV * 4)
+        tile = TILES[MATNAME[tuple(uv)]][h % NV].corners()
+        uv = tile[h // NV:] + tile[:h // NV]
     uvs = [tuple(uv)] * 4 if not isinstance(uv[0], (tuple, list)) else [tuple(u) for u in uv]
     if callable(out):
         out = out(sum(p) / 4)
@@ -7313,22 +7367,12 @@ def previews(v, mesh, spec):
 
 
 def icon(v, mesh, spec):
+    import icon_common
     L = spec["nose"] - spec["tail"]
     mid = (spec["nose"] + spec["tail"]) / 2
     h = spec["height"]
-    img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=384, H=384, fov=24, alpha_bg=True)
-    box_ = img.getbbox()
-    if box_:
-        img = img.crop(box_)
-    side = max(img.size)
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(img, ((side - img.size[0]) // 2, (side - img.size[1]) // 2))
-    canvas = canvas.resize((60, 60), Image.LANCZOS)
-    out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    out.paste(canvas, (2, 2))
-    a = np.asarray(out).copy()
-    a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-    Image.fromarray(a, "RGBA").save(os.path.join(ASSETS, "textures/item/%s.png" % v["id"]))
+    img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=640, H=640, fov=24, alpha_bg=True)
+    icon_common.finish(img).save(os.path.join(ASSETS, "textures/item/%s.png" % v["id"]))
 
 
 RECIPES = {

@@ -1091,40 +1091,59 @@ def paint_shade():
 
 
 def flake():
-    """Metallic paint: fine bright flakes, most of them faint, a few catching the light."""
+    """Metallic paint: fine faint grains, medium flakes and a few star-shaped sparkles catching the light."""
     size = 128
     rng = np.random.RandomState(7)
     alpha = np.zeros((size, size))
     fine = rng.rand(size, size)
-    alpha += np.where(fine > 0.80, (fine - 0.80) * 260, 0)
-    for _ in range(140):
+    alpha += np.where(fine > 0.82, (fine - 0.82) * 230, 0)
+    for _ in range(90):
         x, y = rng.randint(0, size, 2)
-        alpha[y, x] = rng.randint(150, 255)
-        if rng.rand() < 0.3:
-            alpha[y, (x + 1) % size] = max(alpha[y, (x + 1) % size], 90)
-            alpha[(y + 1) % size, x] = max(alpha[(y + 1) % size, x], 90)
-    # A soft sheen running across it, so the flakes thin out and gather
+        a = rng.randint(110, 200)
+        for dx in (0, 1):
+            for dy in (0, 1):
+                alpha[(y + dy) % size, (x + dx) % size] = max(alpha[(y + dy) % size, (x + dx) % size], a - 30 * (dx + dy))
+    for _ in range(16):
+        x, y = rng.randint(0, size, 2)
+        alpha[y, x] = 255
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            alpha[(y + dy) % size, (x + dx) % size] = max(alpha[(y + dy) % size, (x + dx) % size], 170)
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+            alpha[(y + dy) % size, (x + dx) % size] = max(alpha[(y + dy) % size, (x + dx) % size], 70)
     yy, xx = np.mgrid[0:size, 0:size]
     alpha *= 0.65 + 0.35 * np.sin((xx + yy) / size * 2 * math.pi)
     data = np.zeros((size, size, 4), dtype=np.uint8)
-    data[..., :3] = 255
+    warm = rng.rand(size, size)
+    data[..., 0] = 255
+    data[..., 1] = (250 + 5 * warm).astype(np.uint8)
+    data[..., 2] = (238 + 17 * warm).astype(np.uint8)
     data[..., 3] = np.clip(alpha, 0, 255)
     return Image.fromarray(data, "RGBA")
 
 
 def chrome_map():
-    """What polished metal reflects, by which way it faces: sky above, a dark horizon, the ground below."""
+    """What polished metal reflects, by which way it faces: sky with a sun glint and clouds, a treeline horizon, the road below."""
     h = 256
-    stops = [(0.0, (120, 165, 235)), (0.22, (190, 215, 250)), (0.40, (250, 252, 255)), (0.47, (255, 255, 255)), (0.50, (40, 42, 50)),
-             (0.56, (70, 66, 62)), (0.75, (150, 142, 132)), (1.0, (215, 208, 198))]
+    stops = [(0.0, (96, 146, 228)), (0.22, (160, 196, 245)), (0.40, (236, 244, 255)), (0.47, (255, 255, 252)), (0.50, (30, 34, 30)),
+             (0.56, (58, 62, 52)), (0.64, (112, 110, 100)), (0.80, (150, 142, 132)), (1.0, (222, 214, 202))]
     v = np.linspace(0, 1, h)
     data = np.zeros((h, 64, 4), dtype=np.uint8)
     for c in range(3):
         data[..., c] = np.interp(v, [s[0] for s in stops], [s[1][c] for s in stops])[:, None]
-    # Clouds in the sky half, to break up the bands
     rng = np.random.RandomState(3)
     cloud = np.asarray(Image.fromarray((rng.rand(h, 64) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5)), dtype=float) - 128
-    data[: h // 2, :, :3] = np.clip(data[: h // 2, :, :3] + cloud[: h // 2, :, None] * 0.5, 0, 255)
+    data[: h // 2, :, :3] = np.clip(data[: h // 2, :, :3] + cloud[: h // 2, :, None] * 0.7, 0, 255)
+    # Treeline and rooftops just under the horizon, with a few bright windows
+    x = np.arange(64)
+    top = 128 + 3 + (4 * np.sin(x * 0.7) + 3 * np.sin(x * 1.9 + 1) + rng.rand(64) * 3)
+    for xi in range(64):
+        for yi in range(128, int(top[xi]) + 5):
+            if yi >= 127:
+                data[yi, xi, :3] = (24, 30, 26) if yi < top[xi] + 2 else (44, 48, 42)
+    # Sun glint high in the sky
+    gy, gx = np.mgrid[0:h, 0:64]
+    glint = np.exp(-(((gy - 52) / 7.0) ** 2 + ((gx - 40) / 5.0) ** 2))
+    data[..., :3] = np.clip(data[..., :3] + glint[..., None] * 90, 0, 255)
     data[..., 3] = 255
     return Image.fromarray(data, "RGBA")
 
@@ -1141,7 +1160,8 @@ def glow():
     out = np.hypot(ox, oy)
     edge = np.exp(-(out * 2.6) ** 2)
     core = np.clip(1 - np.maximum(np.abs(dx - 0.42) / 0.5, 0) , 0, 1) * 0.35
-    a = np.clip(edge * (0.55 + core), 0, 1) * np.clip(1 - out, 0, 1)
+    ripple = 1 + 0.06 * np.sin(out * 18)
+    a = np.clip(edge * (0.55 + core) * ripple, 0, 1) * np.clip(1 - out, 0, 1)
     # Drawn with light added to the road, which takes no notice of alpha: the brightness is in the colour
     data = np.zeros((h, w, 4), dtype=np.uint8)
     data[..., :3] = (a * 255).astype(np.uint8)[..., None]
