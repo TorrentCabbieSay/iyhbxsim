@@ -1,0 +1,4 @@
+.venv/
+.manga2video/
+__pycache__/
+*.mp4
