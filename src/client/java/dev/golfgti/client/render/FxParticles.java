@@ -1,0 +1,29 @@
+package dev.golfgti.client.render;
+
+import dev.golfgti.GolfGti;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+
+/** Registers the factory of every particle this mod adds. */
+public final class FxParticles {
+	private FxParticles() {
+	}
+
+	public static void register() {
+		ParticleFactoryRegistry registry = ParticleFactoryRegistry.getInstance();
+		registry.register(GolfGti.SHARD, ShardParticle.Factory::new);
+		registry.register(GolfGti.GLASS, ShardParticle.GlassFactory::new);
+		registry.register(GolfGti.SPARK, SparkParticle.Factory::new);
+		registry.register(GolfGti.EXHAUST, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.EXHAUST));
+		registry.register(GolfGti.TIRE_SMOKE, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.TIRE));
+		registry.register(GolfGti.SMOKE_DARK, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.DARK));
+		registry.register(GolfGti.STEAM, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.STEAM));
+		registry.register(GolfGti.DUST, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.DUST));
+		registry.register(GolfGti.MIST, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.MIST));
+		registry.register(GolfGti.DROPLET, sprites -> new DropletParticle.Factory(sprites, false));
+		registry.register(GolfGti.MUD, sprites -> new DropletParticle.Factory(sprites, true));
+		registry.register(GolfGti.FLAME, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FLAME));
+		registry.register(GolfGti.BACKFIRE, sprites -> new FlameParticle.Factory(sprites, FlameParticle.BACKFIRE));
+		registry.register(GolfGti.FIREBALL, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FIREBALL));
+		registry.register(GolfGti.FLASH, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FLASH));
+	}
+}

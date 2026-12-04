@@ -1,5 +1,6 @@
 package dev.golfgti.client.render;
 
+import dev.golfgti.GolfGti;
 import dev.golfgti.client.config.GolfGtiConfig;
 import dev.golfgti.entity.GolfEntity;
 import java.util.ArrayDeque;
@@ -7,11 +8,16 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
@@ -20,9 +26,13 @@ public final class SkidMarks {
 	private static final int LIFETIME = 1200;
 	private static final int LIMIT = 3000;
 	private static final float HALF_WIDTH = 0.11f;
+	private static final Identifier TEXTURE = GolfGti.id("textures/effect/skid.png");
+	/** Blocks of road for one repeat of the tread. */
+	private static final float REPEAT = 0.5f;
 
-	/** One stretch of mark: the two ends of its left and right edges, and when it was laid. */
-	private record Segment(float x0l, float z0l, float x0r, float z0r, float y0, float x1l, float z1l, float x1r, float z1r, float y1, long born) {
+	/** One stretch of mark: the two ends of its left and right edges, when it was laid, how far along the tread it is, how hard it was laid and the light on it. */
+	private record Segment(float x0l, float z0l, float x0r, float z0r, float y0, float x1l, float z1l, float x1r, float z1r, float y1, long born,
+			float v0, float v1, float strength, int light) {
 	}
 
 	/** Where a wheel last left a mark, so that the next one joins on to it. */
@@ -33,6 +43,7 @@ public final class SkidMarks {
 		final long[] time = new long[4];
 		final float[] nx = new float[4];
 		final float[] nz = new float[4];
+		final float[] along = new float[4];
 	}
 
 	private static final ArrayDeque<Segment> segments = new ArrayDeque<>();
@@ -89,9 +100,13 @@ public final class SkidMarks {
 		if (joins) {
 			float px = trail.nx[wheel] == 0f && trail.nz[wheel] == 0f ? nx : trail.nx[wheel];
 			float pz = trail.nx[wheel] == 0f && trail.nz[wheel] == 0f ? nz : trail.nz[wheel];
+			float v0 = trail.along[wheel] / REPEAT;
+			trail.along[wheel] += (float) length;
+			float strength = MathHelper.clamp(0.45f + Math.abs(car.getSpeed()) / 25f, 0.45f, 1f);
+			int light = WorldRenderer.getLightmapCoordinates(now, BlockPos.ofFloored(x, y + 0.2, z));
 			segments.addLast(new Segment(
 					(float) trail.x[wheel] + px, (float) trail.z[wheel] + pz, (float) trail.x[wheel] - px, (float) trail.z[wheel] - pz, (float) trail.y[wheel],
-					(float) x + nx, (float) z + nz, (float) x - nx, (float) z - nz, (float) y, time));
+					(float) x + nx, (float) z + nz, (float) x - nx, (float) z - nz, (float) y, time, v0, trail.along[wheel] / REPEAT, strength, light));
 			if (segments.size() > limit()) {
 				segments.removeFirst();
 			}
@@ -102,6 +117,9 @@ public final class SkidMarks {
 		trail.time[wheel] = time;
 		trail.nx[wheel] = joins ? nx : 0f;
 		trail.nz[wheel] = joins ? nz : 0f;
+		if (!joins) {
+			trail.along[wheel] = 0f;
+		}
 	}
 
 	private static void render(WorldRenderContext context) {
@@ -121,17 +139,22 @@ public final class SkidMarks {
 		matrices.push();
 		matrices.translate(-camera.x, -camera.y, -camera.z);
 		Matrix4f matrix = matrices.peek().getPositionMatrix();
-		VertexConsumer consumer = consumers.getBuffer(RenderLayer.getDebugQuads());
+		VertexConsumer consumer = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEXTURE));
+		MatrixStack.Entry entry = matrices.peek();
+		int total = lifetime();
 		for (Segment s : segments) {
 			if (camera.squaredDistanceTo(s.x1l, s.y1, s.z1l) > 96 * 96) {
 				continue;
 			}
-			float age = (time - s.born) / (float) lifetime();
-			int alpha = (int) (150 * Math.min(1f, (1f - age) * 4f));
-			consumer.vertex(matrix, s.x0l, s.y0, s.z0l).color(12, 12, 14, alpha);
-			consumer.vertex(matrix, s.x1l, s.y1, s.z1l).color(12, 12, 14, alpha);
-			consumer.vertex(matrix, s.x1r, s.y1, s.z1r).color(12, 12, 14, alpha);
-			consumer.vertex(matrix, s.x0r, s.y0, s.z0r).color(12, 12, 14, alpha);
+			float age = (time - s.born) / (float) total;
+			float fade = Math.min(1f, (1f - age) * 4f);
+			int alpha = (int) (255f * 0.8f * s.strength * fade);
+			float y0 = s.y0 + 0.01f;
+			float y1 = s.y1 + 0.01f;
+			consumer.vertex(matrix, s.x0l, y0, s.z0l).color(255, 255, 255, alpha).texture(0f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+			consumer.vertex(matrix, s.x1l, y1, s.z1l).color(255, 255, 255, alpha).texture(0f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+			consumer.vertex(matrix, s.x1r, y1, s.z1r).color(255, 255, 255, alpha).texture(1f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+			consumer.vertex(matrix, s.x0r, y0, s.z0r).color(255, 255, 255, alpha).texture(1f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
 		}
 		matrices.pop();
 	}

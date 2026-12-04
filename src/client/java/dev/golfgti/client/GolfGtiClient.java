@@ -6,7 +6,7 @@ import dev.golfgti.village.Village;
 import dev.golfgti.GolfGti;
 import dev.golfgti.client.render.CarMesh;
 import dev.golfgti.client.render.GolfRenderer;
-import dev.golfgti.client.render.SmokeParticle;
+import dev.golfgti.client.render.FxParticles;
 import dev.golfgti.entity.GolfEntity;
 import dev.golfgti.entity.VehicleSpec;
 import dev.golfgti.net.CarImpactPayload;
@@ -19,12 +19,10 @@ import dev.golfgti.client.render.SkidMarks;
 import dev.golfgti.client.radio.RadioPlayer;
 import dev.golfgti.client.render.CrashFx;
 import dev.golfgti.client.render.DebrisRenderer;
-import dev.golfgti.client.render.ShardParticle;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -48,7 +46,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CORPSE, dev.golfgti.client.render.CorpseRenderer::new);
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CAR_TRAILER, dev.golfgti.client.render.TrailerRenderer::new);
-		ParticleFactoryRegistry.getInstance().register(GolfGti.SHARD, ShardParticle.Factory::new);
+		FxParticles.register();
 		ClientPlayNetworking.registerGlobalReceiver(CrashFxPayload.ID, (payload, context) -> CrashFx.spawn(context.client().world, payload));
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.CarShovePayload.ID, (payload, context) -> {
 			if (context.client().world != null && context.client().world.getEntityById(payload.car()) instanceof GolfEntity car) {
@@ -66,8 +64,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		GolfEntity.clientSmashSender = pos -> ClientPlayNetworking.send(new SmashPayload(pos));
 		GolfEntity.clientSkid = SkidMarks::mark;
 		SkidMarks.register();
-		ParticleFactoryRegistry.getInstance().register(GolfGti.EXHAUST, SmokeParticle.Exhaust::new);
-		ParticleFactoryRegistry.getInstance().register(GolfGti.TIRE_SMOKE, SmokeParticle.TireSmoke::new);
+		dev.golfgti.client.render.LampGlow.register();
 
 		ResourceManagerHelper.get(ResourceType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
 			@Override
