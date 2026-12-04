@@ -105,6 +105,10 @@ public class GolfGti implements ModInitializer {
 					.ticksRandomly()
 					.pistonBehavior(PistonBehavior.DESTROY)));
 	public static final Item FUEL_CANISTER = Registry.register(Registries.ITEM, id("fuel_canister"), new dev.golfgti.item.FuelCanisterItem(new Item.Settings().maxCount(16)));
+	/** Weapons that are swung with the view: see {@link dev.golfgti.combat.Melee}. */
+	public static final Item LONGSWORD = Registry.register(Registries.ITEM, id("longsword"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.LONGSWORD));
+	public static final Item BATTLE_AXE = Registry.register(Registries.ITEM, id("battle_axe"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.BATTLE_AXE));
+	public static final Item FLANGED_MACE = Registry.register(Registries.ITEM, id("flanged_mace"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.FLANGED_MACE));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -247,6 +251,9 @@ public class GolfGti implements ModInitializer {
 				entries.add(COOLANT);
 				entries.add(MachineryRegistry.TOW_ROPE);
 				entries.add(MachineryRegistry.TRAILER_ITEM);
+				entries.add(LONGSWORD);
+				entries.add(BATTLE_AXE);
+				entries.add(FLANGED_MACE);
 			})
 			.build());
 
@@ -289,6 +296,7 @@ public class GolfGti implements ModInitializer {
 		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.CarShovePayload.ID, dev.golfgti.net.CarShovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RadioPayload.ID, RadioPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SmashPayload.ID, SmashPayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(dev.golfgti.net.StrikePayload.ID, dev.golfgti.net.StrikePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrackRequestPayload.ID, TrackRequestPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrackRequestPayload.ID, TrackRequestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrackChunkPayload.ID, TrackChunkPayload.CODEC);
@@ -298,6 +306,8 @@ public class GolfGti implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(TunePayload.ID, (payload, context) -> Customs.order(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(TrackRequestPayload.ID, (payload, context) -> TrackRelay.request(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> TrackRelay.receive(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.StrikePayload.ID, (payload, context) -> dev.golfgti.combat.Melee.strike(context.player(), payload));
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register(dev.golfgti.combat.Melee::guard);
 		ServerTickEvents.END_SERVER_TICK.register(TrackRelay::tick);
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TrackRelay.disconnect(handler.getPlayer().getUuid()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrackRelay.clear());

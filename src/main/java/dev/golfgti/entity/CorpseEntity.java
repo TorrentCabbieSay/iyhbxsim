@@ -98,6 +98,11 @@ public class CorpseEntity extends Entity {
 
 	/** Leaves the body of someone a vehicle has just killed, moving as the blow sent them. */
 	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
+		leave(dead, velocity, blood, violence, 0);
+	}
+
+	/** The same, of someone a weapon has killed: {@code cut} is what the blow itself took off. */
+	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
 		if (!(dead.getWorld() instanceof ServerWorld world) || dead.getWidth() > 4f) {
 			return;
 		}
@@ -123,8 +128,11 @@ public class CorpseEntity extends Entity {
 			dead.setInvisible(true);
 		}
 		// From some 70 km/h a body does not stay in one piece, and at 100 it loses most of what can come off
-		int torn = 0;
+		int torn = cut == ARM_L && (dead instanceof MerchantEntity || dead instanceof WitchEntity) ? ARM_R : cut;
 		int chunks = 0;
+		if (dead.isBaby()) {
+			torn = 0;
+		}
 		if (!dead.isBaby() && !(dead instanceof PlayerEntity player && player.isCreative())) {
 			int[] limbs = dead instanceof MerchantEntity || dead instanceof WitchEntity ? new int[] {HEAD, ARM_R, LEG_R, LEG_L} : new int[] {HEAD, ARM_R, ARM_L, LEG_R, LEG_L};
 			int count = violence >= 27f ? 2 + world.random.nextInt(3) : violence >= 20f ? 1 + world.random.nextInt(2) : 0;

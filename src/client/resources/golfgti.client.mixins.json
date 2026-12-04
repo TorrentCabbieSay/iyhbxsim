@@ -9,6 +9,7 @@
     "EntityRenderDispatcherMixin",
     "GameRendererMixin",
     "HeadFeatureRendererMixin",
+    "HeldItemRendererMixin",
     "LivingEntityRendererMixin",
     "ModelPartAccessor",
     "OwnFigureMixin",

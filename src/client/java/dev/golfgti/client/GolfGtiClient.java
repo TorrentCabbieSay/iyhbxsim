@@ -94,9 +94,10 @@ public class GolfGtiClient implements ClientModInitializer {
 		QualityClient.register();
 		RadioPlayer.register();
 		ClientTickEvents.START_CLIENT_TICK.register(GearLever::tick);
-		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> GearLever.claimsAttack());
+		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> GearLever.claimsAttack() || Swordplay.claimsAttack(player, clickCount));
 		ClientTickEvents.START_CLIENT_TICK.register(DriverControls::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(CarSounds::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(Swordplay::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(RainCars::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(CabinAcoustics::listen);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
@@ -104,5 +105,6 @@ public class GolfGtiClient implements ClientModInitializer {
 			dev.golfgti.client.render.MirrorRenderer.release();
 		});
 		HudRenderCallback.EVENT.register(DashHud::render);
+		HudRenderCallback.EVENT.register(Swordplay::render);
 	}
 }

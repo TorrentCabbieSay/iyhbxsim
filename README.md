@@ -51,6 +51,15 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 
 ![Ruts in sand and mud](docs/ruts.png)
 
+- **Weapons swung by hand** (since 1.32.0): a **Longsword**, a **Battle Axe** and a **Flanged Mace**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
+  - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
+  - **Three weapons, three uses.** The sword cuts (7) and thrusts (6). The axe cuts hardest (10) and bites through some armour. The mace (8) draws little blood and severs nothing, but each point of armour adds to its blow instead of taking from it, and a full swing to the head stuns.
+  - **Half-swording.** Hold the use button to guard: a blow from in front, struck by hand, does a third of its harm, and one shot from a bow three quarters; the guard is knocked down by each blow and has to be raised again. With the longsword held so, the attack button thrusts at once, a third harder and into the gaps of armour.
+  - **What is left.** Edges open wounds that go on bleeding, and blood is thrown where the blade went. A cut that kills takes off what it landed on, head, arm or leg, if it was hard enough: any full swing of the axe, only the hardest of the sword. Sprinting or dropping onto someone adds to a blow.
+  - Crafted from iron and a stick: the sword with the blade laid slantwise, the axe with a full row of iron, the mace with an iron block on top. In survival they wear out like tools.
+
+![A zombie beheaded with the battle axe](docs/melee.png)
+
 - **Struck vehicles and wreckage** (since 1.20.9): a vehicle that is run into is dented where it is hit, however heavy it is as a whole: the side of a bus struck by a car at 110 km/h is stove in as the car's own nose would be at 50, while the bus is shifted by under 3 m/s. Wreckage is stopped by the whole outline of a vehicle, not only by the square round its cabin, and what breaks off against something heavier falls back from it instead of flying on through.
 
 ## Golf Customs: the tuning workshop
@@ -766,7 +775,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.31.0 && git push origin v1.31.0
+git tag v1.32.0 && git push origin v1.32.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
