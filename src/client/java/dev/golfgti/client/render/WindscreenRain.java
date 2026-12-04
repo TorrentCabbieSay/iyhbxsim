@@ -171,7 +171,23 @@ public final class WindscreenRain {
 			int at = random.nextInt(out.length);
 			out[at] = Math.max(out[at], 0.45f + 0.5f * random.nextFloat());
 		}
-		return out;
+		// Each cell shares a little with its neighbours, so that a splash has a soft edge and not the shape of the cells
+		float[] soft = new float[out.length];
+		for (int row = 0; row < ROWS; row++) {
+			for (int col = 0; col < COLS; col++) {
+				float sum = 0f;
+				float weight = 0f;
+				for (int r = Math.max(0, row - 1); r <= Math.min(ROWS - 1, row + 1); r++) {
+					for (int c = Math.max(0, col - 1); c <= Math.min(COLS - 1, col + 1); c++) {
+						float w = r == row && c == col ? 4f : r == row || c == col ? 2f : 1f;
+						sum += out[r * COLS + c] * w;
+						weight += w;
+					}
+				}
+				soft[row * COLS + col] = Math.max(out[row * COLS + col] * 0.8f, sum / weight);
+			}
+		}
+		return soft;
 	}
 
 	/** Moves the state on to the frame being drawn: rain falls on the glass, the blades clear what they pass over. */

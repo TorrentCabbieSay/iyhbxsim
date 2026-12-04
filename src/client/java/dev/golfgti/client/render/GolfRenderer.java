@@ -26,6 +26,8 @@ import static dev.golfgti.client.render.CarPanels.*;
 public class GolfRenderer extends EntityRenderer<GolfEntity> {
 	private static final Identifier CRACKS = GolfGti.id("textures/entity/cracks.png");
 	private static final Identifier DIRT = GolfGti.id("textures/entity/dirt.png");
+	private static final Identifier BLOOD_SPATTER = GolfGti.id("textures/entity/blood_spatter.png");
+	private static final Identifier BLOOD_SOAK = GolfGti.id("textures/entity/blood_soak.png");
 	private static final Identifier SCRATCHES = GolfGti.id("textures/entity/scratches.png");
 	static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
 	static final Identifier SHEEN = GolfGti.id("textures/entity/sheen.png");
@@ -340,17 +342,16 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		float bloodTop = car.getBlood(GolfEntity.BLOOD_TOP) * (1f - charred);
 		float bloodTail = car.getBlood(GolfEntity.BLOOD_TAIL) * (1f - charred);
 		if (Math.max(bloodNose, Math.max(bloodTop, bloodTail)) > 0.02f) {
-			VertexConsumer stains = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(DIRT));
 			CarMeshDraw.frontZ = (float) car.spec.nose;
 			CarMeshDraw.rearZ = (float) car.spec.tail;
-			CarMeshDraw.drawGrime("body_paint", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
-			if (!WindscreenRain.available()) {
-				// A vehicle whose windscreen has no cells of its own: over the glass as over the paint
-				CarMeshDraw.drawGrime("glass", body, stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, 0f, bloodTop, 0f);
-			}
-			for (int i = 0; i < PANELS.length; i++) {
-				if (stock[i]) {
-					CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], stains, light, NO_OVERLAY, CarMeshDraw.GRIME_BLOOD, bloodNose, bloodTop, bloodTail);
+			// Spatter first, then the smear that only a heavy blow leaves
+			for (int kind = CarMeshDraw.GRIME_BLOOD; kind <= CarMeshDraw.GRIME_GORE; kind++) {
+				VertexConsumer stains = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(kind == CarMeshDraw.GRIME_BLOOD ? BLOOD_SPATTER : BLOOD_SOAK));
+				CarMeshDraw.drawGrime("body_paint", body, stains, light, NO_OVERLAY, kind, bloodNose, bloodTop, bloodTail);
+				for (int i = 0; i < PANELS.length; i++) {
+					if (stock[i]) {
+						CarMeshDraw.drawGrime(PANELS[i] + "_paint", at[i], stains, light, NO_OVERLAY, kind, bloodNose, bloodTop, bloodTail);
+					}
 				}
 			}
 		}
@@ -476,6 +477,20 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 				CarMeshDraw.glassGlint = false;
 			}
 			CarMeshDraw.glassSheen = 0f;
+		}
+		if (present != 0 && Math.max(bloodTop, bloodTail) > 0.02f) {
+			// The windows that are left take blood as the paint does; the windscreen has its own, which the wipers clear
+			CarMeshDraw.skipPanes = ~present & 15 | (WindscreenRain.available() ? CarMesh.PANE_FRONT : 0);
+			for (int kind = CarMeshDraw.GRIME_BLOOD; kind <= CarMeshDraw.GRIME_GORE; kind++) {
+				VertexConsumer stains = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(kind == CarMeshDraw.GRIME_BLOOD ? BLOOD_SPATTER : BLOOD_SOAK));
+				CarMeshDraw.drawGrime("glass", body, stains, light, NO_OVERLAY, kind, 0f, bloodTop, bloodTail);
+				for (int i = 0; i < PANELS.length; i++) {
+					if (glazed[i]) {
+						CarMeshDraw.drawGrime(PANELS[i] + "_glass", glassAt[i], stains, light, NO_OVERLAY, kind, 0f, bloodTop, bloodTail);
+					}
+				}
+			}
+			CarMeshDraw.skipPanes = 0;
 		}
 
 		if (!burnt) {
