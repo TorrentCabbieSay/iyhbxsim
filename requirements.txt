@@ -1,0 +1,5 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+easyocr>=1.7
+edge-tts>=7.0
+requests>=2.31
+Pillow>=10
