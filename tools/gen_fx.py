@@ -115,11 +115,11 @@ def puff(n, seed, t, grain=0.0, hard=1.0, soft=False):
 
 def gen_smoke():
     for i in range(8):
-        save(puff(32, 11, i / 7.0), os.path.join(PART, "smoke_%d.png" % i))
+        save(puff(64, 11, i / 7.0), os.path.join(PART, "smoke_%d.png" % i))
     for i in range(6):
-        save(puff(32, 53, i / 5.0, grain=0.22, hard=1.3), os.path.join(PART, "dust_%d.png" % i))
+        save(puff(64, 53, i / 5.0, grain=0.22, hard=1.3), os.path.join(PART, "dust_%d.png" % i))
     for i in range(4):
-        save(puff(32, 91, i / 3.0 * 0.8, soft=True), os.path.join(PART, "mist_%d.png" % i))
+        save(puff(64, 91, i / 3.0 * 0.8, soft=True), os.path.join(PART, "mist_%d.png" % i))
 
 
 # ---------------------------------------------------------------- fire
@@ -165,7 +165,7 @@ def gen_fire():
     for i in range(4):
         save(flame(32, 33, i / 3.0, JET, width=0.62), os.path.join(PART, "jet_%d.png" % i))
     for i in range(8):
-        save(fireball(32, 41, i / 7.0), os.path.join(PART, "fireball_%d.png" % i))
+        save(fireball(64, 41, i / 7.0), os.path.join(PART, "fireball_%d.png" % i))
     # flash: hot core, soft halo and a four-point star
     n = 32
     x, y = grid(n)

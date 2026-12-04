@@ -104,7 +104,7 @@ public class GolfGti implements ModInitializer {
 	public static final Item BRAKE_PADS = Registry.register(Registries.ITEM, id("brake_pads"), new Item(new Item.Settings().maxCount(16)));
 	public static final Item COOLANT = Registry.register(Registries.ITEM, id("coolant"), new Item(new Item.Settings().maxCount(16)));
 	public static final Block FUEL_PUMP = Registry.register(Registries.BLOCK, id("fuel_pump"),
-			new FuelPumpBlock(AbstractBlock.Settings.create().strength(3.5f).requiresTool().sounds(BlockSoundGroup.METAL)));
+			new FuelPumpBlock(AbstractBlock.Settings.create().strength(3.5f).requiresTool().nonOpaque().sounds(BlockSoundGroup.METAL)));
 	public static final Item FUEL_PUMP_ITEM = Registry.register(Registries.ITEM, id("fuel_pump"), new BlockItem(FUEL_PUMP, new Item.Settings()));
 
 	/** The customs workshop: the tool chest that takes the orders, the floor of its bay and the sign over the door. */

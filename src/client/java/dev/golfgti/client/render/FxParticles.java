@@ -9,6 +9,11 @@ public final class FxParticles {
 	}
 
 	public static void register() {
+		java.util.List<net.minecraft.client.particle.ParticleTextureSheet> sheets = new java.util.ArrayList<>(dev.golfgti.client.mixin.ParticleManagerAccessor.golfgti$getSheets());
+		if (!sheets.contains(FxSheet.ADDITIVE)) {
+			sheets.add(FxSheet.ADDITIVE);
+			dev.golfgti.client.mixin.ParticleManagerAccessor.golfgti$setSheets(java.util.List.copyOf(sheets));
+		}
 		ParticleFactoryRegistry registry = ParticleFactoryRegistry.getInstance();
 		registry.register(GolfGti.SHARD, ShardParticle.Factory::new);
 		registry.register(GolfGti.GLASS, ShardParticle.GlassFactory::new);

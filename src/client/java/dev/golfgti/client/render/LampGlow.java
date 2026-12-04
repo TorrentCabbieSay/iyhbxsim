@@ -179,9 +179,9 @@ public final class LampGlow {
 			pools[i + v * 3 + 1] = groundY;
 			pools[i + v * 3 + 2] = scratch.z;
 		}
-		pools[i + 12] = colour[0] * strength;
-		pools[i + 13] = colour[1] * strength;
-		pools[i + 14] = colour[2] * strength;
+		pools[i + 12] = colour[0] * strength * 0.55f;
+		pools[i + 13] = colour[1] * strength * 0.55f;
+		pools[i + 14] = colour[2] * strength * 0.55f;
 		poolTime[poolCount++] = System.nanoTime();
 	}
 
