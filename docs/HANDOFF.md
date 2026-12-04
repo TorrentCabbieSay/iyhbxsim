@@ -630,3 +630,14 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - The saloon, coupe, estate and pickup gained bumper mouldings, lamp and plate frames, arch flares and side strips
   in `tools/gen_fleet.py`; their interiors are unchanged. Run the generators with the pinned packages in
   `tools/requirements.txt`, or `regen_all.py --check` reports differences.
+
+## 1.28.0: Monza scenery and blood on vehicles
+
+- Monza: `tools/gen_tracks.py` dresses the site (`Site.verges`, `walls`, `main_stands`, `terraces`, `gantry`,
+  `banking`, `marshals`, denser `trees`). The road, kerbs, gravel, timing and pit lane are as before; the banking
+  asserts that it does not run into the lap. Built and looked over in a dev client; no timed lap was driven.
+- Blood: `tools/gen_damage.py` writes `blood_spatter.png` and `blood_soak.png` (both tile seamlessly) and a
+  finer `screen_blood.png`. `CarMeshDraw.drawGrime` draws them as `GRIME_BLOOD` (spatter, from any level) and
+  `GRIME_GORE` (the smear, from a heavy blow); `GolfRenderer` lays both over the paint and, after the glass, over
+  the windows that are present, with `CarMeshDraw.skipPanes` keeping them off the windscreen, which
+  `WindscreenRain` covers. What the server stores is unchanged. Checked on the Golf from outside only.
