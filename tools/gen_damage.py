@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the crash-damage textures: shattered glass, scraped paint and road dirt, and the water and blood
-that the windscreen collects.
+"""Draws the crash-damage textures: shattered glass, scraped paint and road dirt, the blood a body leaves on
+paint and glass, and the water and blood that the windscreen collects.
 
 Run from the repository root:  python3 tools/gen_damage.py
 The crack texture is stretched over each pane by the renderer, so it is one self-contained pane of cracks.
@@ -278,36 +278,133 @@ def drops(rng):
     print("wrote drops.png")
 
 
-def screen_blood(rng):
-    """Blood on glass: a film with thin, bright patches, dark clots with a wet glint, spatter and runs."""
-    tiles, size, ss = 4, 64, 4
-    full = tiles * size * ss
-    img = Image.new("RGBA", (full, full), (146, 10, 12, 228))
-    d = ImageDraw.Draw(img)
-    half = size // 2 * ss
-    for ox, oy in quarters(tiles, size):
-        ox, oy = ox * ss, oy * ss
+# ---------------------------------------------------------------- blood
 
-        def at(margin):
-            return ox + rng.uniform(margin, half - margin), oy + rng.uniform(margin, half - margin)
-        for _ in range(rng.randint(1, 2)):                         # where it lies thin, and the light comes through
-            cx, cy = at(8 * ss)
-            r = rng.uniform(3.0, 6.0) * ss
-            d.ellipse([cx - r, cy - r * rng.uniform(0.6, 1.0), cx + r, cy + r], fill=(190, 28, 22, 110))
-        for _ in range(rng.randint(1, 3)):                         # clots with runs below them
-            cx, cy = at(7 * ss)
-            r = rng.uniform(1.6, 4.2) * ss
-            run = rng.uniform(2, 7) * ss
-            if rng.random() < 0.6:
-                d.rectangle([cx - r * 0.3, cy, cx + r * 0.3, min(oy + half - ss, cy + run)], fill=(96, 4, 8, 235))
-            d.ellipse([cx - r, cy - r, cx + r, cy + r * rng.uniform(1.0, 1.4)], fill=(84, 2, 6, 250))
-            d.ellipse([cx - r * 0.55, cy - r * 0.65, cx - r * 0.1, cy - r * 0.25], fill=(206, 78, 70, 220))                 # wet glint
-        for _ in range(rng.randint(6, 10)):                        # spatter
-            cx, cy = at(2 * ss)
-            r = rng.uniform(0.4, 1.1) * ss
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(104, 4, 8, 244))
-    img = img.filter(ImageFilter.GaussianBlur(ss * 0.45)).resize((tiles * size, tiles * size), Image.LANCZOS)
-    img.save(os.path.join(TEX, "screen_blood.png"))
+def blood_colour(h, noise):
+    """Blood by its depth: thin and bright at a drop's edge, nearly black where it stands thick, with a wet glint
+    on the side of each bead that faces the light."""
+    deep = smooth(0.15, 0.9, h)
+    r = 0.70 - 0.42 * deep + 0.06 * (noise - 0.5)
+    g = 0.07 - 0.05 * deep
+    b = 0.06 - 0.03 * deep
+    gy, gx = np.gradient(h)
+    glint = np.clip(-(gx + gy) * 2.2 - 0.25, 0, 1) * smooth(0.2, 0.5, h)
+    return np.dstack([r + glint * 0.5, g + glint * 0.45, b + glint * 0.4])
+
+
+def blood_field(n, rs, edge, drops_n, splats, runs):
+    """A seamless height field of blood on a panel: fine spatter, splashes with fingers thrown out of them and
+    beads that have run down (towards +y) from the larger ones."""
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32)
+    h = np.zeros((n, n), np.float32)
+
+    def wrap(d):
+        return (d + n / 2) % n - n / 2
+
+    def blob(cx, cy, rx, ry, top=1.0):
+        d = np.sqrt((wrap(xs - cx) / rx) ** 2 + (wrap(ys - cy) / ry) ** 2)
+        np.maximum(h, np.clip(1.25 - d + (edge - 0.5) * 0.7, 0, 1) * top * (d < 1.6), out=h)
+
+    def run(cx, cy, width, length):
+        dy = (ys - cy) % n
+        dx = np.abs(wrap(xs - cx))
+        along = np.clip(dy / length, 0, 1)
+        w = width * (1.0 - 0.6 * along)
+        body = np.clip(1.1 - dx / w, 0, 1) * (dy < length) * (0.55 + 0.2 * along)
+        np.maximum(h, body, out=h)
+        blob(cx, cy + length, width * 1.25, width * 1.7, 0.95)        # the bead at the foot of the run
+
+    for _ in range(drops_n):
+        r = rs.choice([1.3, 1.6, 2.0, 2.0, 2.6, 3.4, 4.5, 6.0])
+        blob(rs.uniform(0, n), rs.uniform(0, n), r, r * rs.choice([1.0, 1.0, 1.3, 1.8]), rs.uniform(0.6, 1.0))
+    for _ in range(splats):
+        cx, cy, r = rs.uniform(0, n), rs.uniform(0, n), rs.uniform(11, 26)
+        blob(cx, cy, r, r * rs.uniform(0.8, 1.15))
+        for _ in range(rs.randint(7, 14)):                              # fingers, each ending in thrown drops
+            a = rs.uniform(0, math.tau)
+            reach = r * rs.uniform(1.2, 2.6)
+            for t in np.linspace(0.3, 1.0, 16):
+                size = r * 0.2 * (1.2 - t)
+                blob(cx + math.cos(a) * reach * t, cy + math.sin(a) * reach * t, size + 1.0, size + 1.0, 0.8)
+            blob(cx + math.cos(a) * reach * 1.15, cy + math.sin(a) * reach * 1.15, 2.2, 2.2, 0.9)
+        if rs.uniform() < runs:
+            for _ in range(rs.randint(1, 3)):
+                run(cx + rs.uniform(-0.6, 0.6) * r, cy + r * 0.5, rs.uniform(1.8, 3.2), rs.uniform(25, 110))
+    return h
+
+
+def blood(seed):
+    """Blood on paint and glass, both repeating seamlessly: the spatter of a light blow, and what a heavy one
+    leaves, smeared thick with streaks dragged through it and runs below."""
+    n = 512
+    rs = np.random.RandomState(seed)
+    edge = periodic_noise(n, seed + 1, 1.8, 4)
+    tone = periodic_noise(n, seed + 2, 1.4)
+
+    h = blood_field(n, rs, edge, 260, 9, 0.7)
+    arr = np.dstack([blood_colour(h, tone), smooth(0.02, 0.3, h) * (0.82 + 0.16 * smooth(0.2, 0.8, h))])
+    to_image(np.clip(arr, 0, 1)).save(os.path.join(TEX, "blood_spatter.png"))
+    print("wrote blood_spatter.png")
+
+    # the smear: patches joined up, torn by streaks that run down the panel
+    patches = periodic_noise(n, seed + 3, 1.9)
+    streak = periodic_noise(n, seed + 4, 0.9, 3)
+    streak = sum(np.roll(streak, k, axis=0) for k in range(-28, 29)) / 57.0
+    streak = (streak - streak.min()) / (streak.max() - streak.min())
+    film = smooth(0.38, 0.62, patches * 0.75 + streak * 0.45 + (edge - 0.5) * 0.25)
+    thick = smooth(0.5, 0.85, patches * 0.6 + streak * 0.5)
+    clots = blood_field(n, rs, edge, 170, 6, 1.0)
+    depth = np.maximum(clots, film * (0.3 + 0.45 * thick))
+    rgb = blood_colour(depth, tone)
+    # where the smear has dried thin it is a browner red than the wet beads lying in it
+    dry = (film * (1 - smooth(0.1, 0.4, clots)) * (1 - thick))[..., None]
+    rgb = rgb * (1 - 0.35 * dry) + np.array([0.33, 0.07, 0.05]) * 0.35 * dry
+    alpha = np.maximum(smooth(0.02, 0.3, clots) * 0.95, film * (0.62 + 0.33 * thick))
+    to_image(np.clip(np.dstack([rgb, alpha]), 0, 1)).save(os.path.join(TEX, "blood_soak.png"))
+    print("wrote blood_soak.png")
+
+
+def screen_blood(rng):
+    """Blood on glass: an uneven film the light comes through, dark clots with a wet glint and a run below them,
+    and spatter. Every quarter of a tile has the same film under it, which repeats, so any two lie together."""
+    tiles, size = 4, 128
+    half = size // 2
+    full = tiles * size
+    rs = np.random.RandomState(rng.randint(0, 1 << 30))
+    ys, xs = np.mgrid[0:half, 0:half].astype(np.float32)
+    cloud = periodic_noise(half, rs.randint(0, 1 << 30), 2.2)
+    vary = (cloud - 0.5) * 2.0
+    out = np.zeros((full, full, 4), np.float32)
+    for ox, oy in quarters(tiles, size):
+        seed = rs.randint(0, 1 << 30)
+        edge = periodic_noise(half, seed, 1.8, 2)
+        h = np.zeros((half, half), np.float32)
+
+        def blob(cx, cy, rx, ry, top=1.0):
+            d = np.sqrt(((xs - cx) / rx) ** 2 + ((ys - cy) / ry) ** 2)
+            np.maximum(h, np.clip(1.25 - d + (edge - 0.5) * 0.7, 0, 1) * top * (d < 1.6), out=h)
+
+        for _ in range(rs.randint(1, 4)):                          # clots, some with a run below
+            r = rs.uniform(3.0, 8.0)
+            cx, cy = rs.uniform(14, half - 14), rs.uniform(18, half - 22)
+            blob(cx, cy, r, r * rs.uniform(1.0, 1.35))
+            if rs.uniform() < 0.6:
+                length = min(rs.uniform(6, 22), half - 9 - cy)
+                dy, dx = ys - cy, np.abs(xs - cx)
+                w = r * 0.38 * (1.0 - 0.5 * np.clip(dy / length, 0, 1))
+                np.maximum(h, np.clip(1.1 - dx / w, 0, 1) * ((dy > 0) & (dy < length)) * 0.7, out=h)
+                blob(cx, cy + length, r * 0.45, r * 0.6, 0.9)
+        for _ in range(rs.randint(4, 10)):                         # spatter
+            r = rs.choice([0.9, 1.2, 1.2, 1.6, 2.2, 3.0])
+            blob(rs.uniform(8, half - 8), rs.uniform(8, half - 8), r, r * rs.choice([1.0, 1.0, 1.5]), rs.uniform(0.6, 1.0))
+        # the film: thin and bright in places, thicker and darker in others
+        film_rgb = np.dstack([0.52 + 0.07 * vary, 0.035 + 0.05 * np.clip(vary, 0, 1), 0.04 + 0.03 * np.clip(vary, 0, 1)])
+        film_a = 0.80 - 0.16 * vary
+        cover = smooth(0.02, 0.3, h)[..., None]
+        rgb = film_rgb * (1 - cover) + blood_colour(h, cloud) * cover
+        alpha = film_a * (1 - cover[..., 0]) + 0.97 * cover[..., 0]
+        out[oy:oy + half, ox:ox + half] = np.dstack([rgb, alpha])
+    to_image(np.clip(out, 0, 1)).save(os.path.join(TEX, "screen_blood.png"))
     print("wrote screen_blood.png")
 
 
@@ -319,6 +416,7 @@ def main():
     # their own dice, so that adding one never changes the others
     drops(random.Random(7))
     screen_blood(random.Random(11))
+    blood(53)
 
 
 if __name__ == "__main__":

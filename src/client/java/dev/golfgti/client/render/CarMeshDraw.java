@@ -236,6 +236,9 @@ final class CarMeshDraw {
 	public static final int GRIME_DIRT = 0;
 	public static final int GRIME_SCRAPES = 1;
 	public static final int GRIME_BLOOD = 2;
+	public static final int GRIME_GORE = 3;
+	/** Panes of glass that {@link #drawGrime} is to leave alone; set only while glass is drawn. */
+	public static int skipPanes;
 	/** Where the mesh being drawn ends, for what is spattered on its nose and tail. */
 	public static float frontZ = 2.3f;
 	public static float rearZ = -2.3f;
@@ -254,8 +257,9 @@ final class CarMeshDraw {
 		if (data == null) {
 			return;
 		}
+		boolean blood = kind == GRIME_BLOOD || kind == GRIME_GORE;
 		for (int q = 0; q + QUAD_FLOATS <= data.length; q += QUAD_FLOATS) {
-			if (hidden(part, data, q)) {
+			if (hidden(part, data, q) || skipPanes != 0 && (CarMesh.paneOf(data, q) & skipPanes) != 0) {
 				continue;
 			}
 			float nx = Math.abs(data[q + 20]);
@@ -270,12 +274,14 @@ final class CarMeshDraw {
 				if (kind == GRIME_DIRT) {
 					// Thick along the sills and behind the wheels, thinning out towards the roof
 					alpha = a * (1f - smooth((y - 0.5f) / 0.8f)) + Math.max(0f, a - 0.7f) * 0.8f;
-				} else if (kind == GRIME_BLOOD) {
+				} else if (kind == GRIME_BLOOD || kind == GRIME_GORE) {
 					// On the nose (a), up over the bonnet and the windscreen (b), and on the tail (c)
 					float front = a * smooth((z - (frontZ - 1.2f)) / 0.9f);
 					float top = b * smooth((y - 0.7f) / 0.3f) * smooth((z - (frontZ - 3.0f)) / 1.2f);
 					float rear = c * smooth((rearZ + 1.2f - z) / 0.9f);
-					alpha = Math.max(front, Math.max(top, rear)) * 1.5f;
+					float level = Math.max(front, Math.max(top, rear)) * 1.5f;
+					// A light blow leaves spatter; the smear comes only where a good deal has landed
+					alpha = kind == GRIME_BLOOD ? level * 2.2f : smooth((level - 0.3f) / 0.7f);
 				} else {
 					alpha = Math.max(a * smooth((y - 1.4f) / 0.2f), (x > 0f ? b : c) * smooth((Math.abs(x) - 0.75f) / 0.15f));
 				}
@@ -287,19 +293,17 @@ final class CarMeshDraw {
 				} else if (nz >= ny) {
 					CUSTOM_U[v] = x * 0.5f;
 					CUSTOM_V[v] = -y * 0.5f;
+				} else if (blood) {
+					// On a bonnet or a roof the runs in the texture lie the way the wind drags them, rearwards
+					CUSTOM_U[v] = x * 0.5f;
+					CUSTOM_V[v] = -z * 0.5f;
 				} else {
 					CUSTOM_U[v] = z * 0.5f;
 					CUSTOM_V[v] = x * 0.5f;
 				}
 			}
 			if (most > 0.03f) {
-				if (kind == GRIME_BLOOD) {
-					// Twice over: thicker than road dirt, and darker
-					emit(data, q, entry, consumer, light, overlay, 0.55f, 0f, 0f, 255, null, true);
-					emit(data, q, entry, consumer, light, overlay, 0.55f, 0f, 0f, 255, null, true);
-				} else {
-					emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
-				}
+				emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
 			}
 		}
 	}
