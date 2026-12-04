@@ -1131,6 +1131,51 @@ def bumper(part, z, w, y0, y1, sgn, mat="plastic", depth=0.09, wrap=0.25, plate_
     return f
 
 
+def rub(part, x0, x1, y0, y1, z, sgn, mat="plastic", rise=0.02, slope=0.014):
+    """A moulding standing proud of the nose or tail, its top and bottom sloped back to the panel; returns its front plane."""
+    n = max(1, int(math.ceil((x1 - x0) / 0.13)))
+    zf = z + sgn * rise
+    ya, yb = y0 + slope, y1 - slope
+    for i in range(n):
+        xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+        face(part, [V(xa, ya, zf), V(xb, ya, zf), V(xb, yb, zf), V(xa, yb, zf)], mat, (0, 0, sgn))
+        face(part, [V(xa, yb, zf), V(xb, yb, zf), V(xb, y1, z), V(xa, y1, z)], mat, (0, 1, sgn * 0.5))
+        face(part, [V(xa, y0, z), V(xb, y0, z), V(xb, ya, zf), V(xa, ya, zf)], mat, (0, -1, sgn * 0.5))
+    for x, s in ((x0, -1), (x1, 1)):
+        face(part, [V(x, y0, z), V(x, ya, zf), V(x, yb, zf), V(x, y1, z)], mat, (s, 0, 0))
+    return zf
+
+
+def bezel(part, x0, x1, y0, y1, z, sgn, mat="black", t=0.014, d=0.02, top=None, sides=(1, -1)):
+    """A housing round a lamp or plate: a frame standing d proud of the plane z, mirrored across the car."""
+    za, zb = sorted((z - sgn * 0.003, z + sgn * d))
+    skip = ("z-",) if sgn > 0 else ("z+",)
+    for sx in sides:
+        xa, xb = sorted((sx * x0, sx * x1))
+        box(part, (xa - t, y1, za), (xb + t, y1 + t, zb), top or mat, skip=skip)
+        box(part, (xa - t, y0 - t, za), (xb + t, y0, zb), mat, skip=skip)
+        box(part, (xa - t, y0, za), (xa, y1, zb), mat, skip=skip)
+        box(part, (xb, y0, za), (xb + t, y1, zb), mat, skip=skip)
+
+
+def arch_flare(B, axle, mat="paint", width=0.04, proud=0.02, n=14):
+    """A flared wheel-arch lip with a rolled outer wall, so the arch has depth rather than a painted-on edge."""
+    v = B.v
+    a_min = math.asin(max(0.0, min(1.0, (v["sill"] - v["R"]) / B.Ra)))
+    for i in range(n):
+        a0 = a_min + (math.pi - 2 * a_min) * i / n
+        a1 = a_min + (math.pi - 2 * a_min) * (i + 1) / n
+        am = (a0 + a1) / 2
+        for sx in (1, -1):
+            def P(a, r, pr):
+                y, z = v["R"] + r * math.sin(a), axle + r * math.cos(a)
+                return V(sx * (B.skin(z, y) + pr), y, z)
+            face("body", [P(a0, B.Ra, proud), P(a1, B.Ra, proud), P(a1, B.Ra + width, proud), P(a0, B.Ra + width, proud)], mat, (sx, 0, 0))
+            face("body", [P(a0, B.Ra + width, proud), P(a1, B.Ra + width, proud), P(a1, B.Ra + width, 0), P(a0, B.Ra + width, 0)], mat, (0, math.sin(am), math.cos(am)))
+            face("body", [P(a0, B.Ra, proud), P(a1, B.Ra, proud), P(a1, B.Ra, proud) - V(sx * (proud + 0.02), 0, 0), P(a0, B.Ra, proud) - V(sx * (proud + 0.02), 0, 0)], mat,
+                 (0, -math.sin(am), -math.cos(am)))
+
+
 def steering_wheel(rim=0.185, spokes=4, pad=0.05, n=14):
     """In its own plane, turned and tilted by the renderer."""
     for i in range(n):
@@ -1929,6 +1974,8 @@ def nose_944(v, B):
         zquad("lt_park", sx * 0.30, sx * 0.52, 0.376, 0.456, f + 0.005, GLOW["park"], 1)
     lamp("ind", 0.54, 0.72, 0.376, 0.456, f, ART["ind_f"], part="bumper_front")
     zquad("bumper_front", -0.26, 0.26, 0.376, 0.486, f, ART["plate_f"], 1)
+    bezel("bumper_front", -0.26, 0.26, 0.376, 0.486, f, 1, "black", t=0.01, d=0.006, sides=(1,))
+    bezel("bumper_front", 0.30, 0.72, 0.376, 0.456, f, 1, "black", t=0.012, d=0.008)
     # Side repeater on the wing and the bumper's shut line
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.006, zn - wrap - 0.09, zn - wrap - 0.03, 0.47, 0.51, ART["amber_side"], part="body")
 
@@ -2000,7 +2047,7 @@ def flanks_944(v, B):
     d0, d1 = v["doors"]
     z_cowl, z_header, z_rh, z_base = [p[0] for p in v["roof"]]
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.06, 0.014)
+        arch_flare(B, a, "paint", 0.06, 0.014)
     # Rubbing strips and the sill covers that carry the S2's side skirts
     side_strip(B, 0.435, 0.485, zn - 0.5, zt + 0.5, "black", proud=0.010, part="body")
     side_strip(B, 0.205, 0.31, B.arches[0] - B.Ra, B.arches[1] + B.Ra, "paint", proud=0.028, part="body")
@@ -2155,12 +2202,14 @@ def tail_944(v, B):
         zquad("bumper_rear", a, b, 0.392, 0.432, fz, ART["rubstrip"], -1)
     zquad("bumper_rear", -0.275, 0.275, 0.330, 0.452, fz - 0.001, "black", -1)
     zquad("bumper_rear", -0.26, 0.26, 0.336, 0.446, fz - 0.002, ART["plate_r"], -1)
+    bezel("bumper_rear", -0.26, 0.26, 0.336, 0.446, fz - 0.002, -1, "black", t=0.01, d=0.006, sides=(1,))
     for x in (-0.20, 0.20):
         zquad("bumper_rear", x - 0.05, x + 0.05, 0.462, 0.492, fz, ART["platelamp"], -1)
     for sx in (1, -1):
         zquad("bumper_rear", sx * 0.62, sx * 0.69, 0.305, 0.335, fz, ART["reflector"], -1)
     # Lamp band
     zquad("body", -0.42, 0.42, 0.63, 0.77, r, ART["tail_ctr"], -1)
+    bezel("body", 0.42, 0.78, 0.625, 0.775, r, -1, "black", t=0.012, d=0.014)
     lamp("ind", 0.66, 0.78, 0.625, 0.775, r, ART["tail_amber"], -1)
     lamp("brake", 0.50, 0.66, 0.625, 0.775, r, ART["tail_red"], -1)
     lamp("rev", 0.42, 0.50, 0.625, 0.775, r, ART["tail_white"], -1)
@@ -3504,16 +3553,16 @@ def details_190e(v, B):
     lamp("head", 0.31, 0.63, 0.555, 0.74, f, A["head_l"], sides=(1,))
     lamp("head", 0.31, 0.63, 0.555, 0.74, f, A["head_r"], sides=(-1,))
     lamp("ind", 0.63, 0.742, 0.555, 0.74, f, A["ind_f"])
-    for sx in (1, -1):
-        box("body", (min(sx * 0.30, sx * 0.745), 0.74, zn - 0.01), (max(sx * 0.30, sx * 0.745), 0.752, zn + 0.012), "chrome")
-        box("body", (min(sx * 0.30, sx * 0.745), 0.543, zn - 0.01), (max(sx * 0.30, sx * 0.745), 0.555, zn + 0.012), "black")
+    bezel("body", 0.30, 0.745, 0.555, 0.74, f, 1, "black", t=0.014, d=0.024, top="chrome")
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.004, zn - 0.005, zn - 0.14, 0.57, 0.73, A["ind_f"])
     beams(0.47, 0.65, f + 0.05)
     # Bumper: grey moulding with the rubber insert, the plate, the tow-eye cover and the slotted apron
-    fb = bumper("bumper_front", zn, w, 0.225, 0.47, 1, "cladding", plate_tex=A["plate_f"])
+    fb = bumper("bumper_front", zn, w, 0.225, 0.47, 1, "cladding", depth=0.076, plate_tex=A["plate_f"])
     for x0, x1 in ((-w + 0.06, -0.30), (0.30, w - 0.06)):
-        zquad("bumper_front", x0, x1, 0.315, 0.375, fb + 0.002, A["rub"], 1)
-    zquad("bumper_front", -0.30, 0.30, 0.425, 0.455, fb + 0.002, A["rub"], 1)
+        fr = rub("bumper_front", x0, x1, 0.305, 0.385, fb, 1, "plastic", 0.018, 0.016)
+        zquad("bumper_front", x0 + 0.012, x1 - 0.012, 0.326, 0.364, fr + 0.002, A["rub"], 1)
+    rub("bumper_front", -w + 0.01, w - 0.01, 0.452, 0.474, fb, 1, "chrome", 0.012, 0.008)
+    bezel("bumper_front", -0.26, 0.26, 0.2875, 0.4075, fb + 0.004, 1, "black", t=0.012, d=0.01, sides=(1,))
     zquad("bumper_front", 0.46, 0.54, 0.395, 0.435, fb + 0.003, A["tow"], 1)
     box("bumper_front", (-0.62, 0.17, zn - 0.08), (0.62, 0.225, zn + 0.05), "black", mats={"z+": A["apron"]})
     # Bonnet: the raised centre running up from the grille, washer jets and the scuttle grille
@@ -3537,9 +3586,11 @@ def details_190e(v, B):
     # Flanks: grey cladding with a bright top edge, shut lines on a four-door body, handles in recesses
     side_strip(B, 0.20, 0.40, zn - 0.36, zt + 0.36, "cladding", proud=0.014)
     side_strip(B, 0.40, 0.409, zn - 0.36, zt + 0.36, "chrome", proud=0.014)
+    side_strip(B, 0.585, 0.635, zn - 0.30, zt + 0.30, "plastic", proud=0.012)
+    side_strip(B, 0.606, 0.614, zn - 0.30, zt + 0.30, "chrome", proud=0.013)
     side_strip(B, 0.905, 0.925, v["roof"][0][0] - 0.05, v["roof"][3][0] + 0.05, "chrome", proud=0.006)
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.03, 0.008)
+        arch_flare(B, a, "paint", 0.04, 0.008)
     for zh, key in ((d1 + 0.16, "handle_f"), (-0.86, "handle_r")):
         yh = B.ring(zh)[2][1] - 0.15
         for i, sx in enumerate((1, -1)):
@@ -3568,9 +3619,11 @@ def details_190e(v, B):
         Q("body", [V(-0.31, roof_y(B, zz, -0.31) + 0.009, zz), V(0.31, roof_y(B, zz, 0.31) + 0.009, zz), V(0.31, roof_y(B, zz - 0.02, 0.31) + 0.009, zz - 0.02), V(-0.31, roof_y(B, zz - 0.02, -0.31) + 0.009, zz - 0.02)], MAT["seam"], (0, 1, 0))
     # Tail: ribbed lamps across the corners, the plate between them, bumper with its rubber insert
     wr = B.width(zt) + 0.012
-    rf = bumper("bumper_rear", zt, wr, 0.25, 0.47, -1, "cladding", plate_tex=None)
+    rf = bumper("bumper_rear", zt, wr, 0.25, 0.47, -1, "cladding", depth=0.076, plate_tex=None)
     for x0, x1 in ((-wr + 0.06, -0.30), (0.30, wr - 0.06)):
-        zquad("bumper_rear", x0, x1, 0.315, 0.375, rf - 0.002, A["rub"], -1)
+        fr = rub("bumper_rear", x0, x1, 0.305, 0.385, rf, -1, "plastic", 0.018, 0.016)
+        zquad("bumper_rear", x0 + 0.012, x1 - 0.012, 0.326, 0.364, fr - 0.002, A["rub"], -1)
+    rub("bumper_rear", -wr + 0.01, wr - 0.01, 0.452, 0.474, rf, -1, "chrome", 0.012, 0.008)
     box("bumper_rear", (-0.62, 0.20, zt - 0.07), (0.62, 0.25, zt + 0.05), "black")
     r = zt - 0.006
     lamp("ind", 0.62, 0.75, 0.60, 0.80, r, A["tail_amber"], -1)
@@ -3578,6 +3631,8 @@ def details_190e(v, B):
     lamp("rev", 0.33, 0.44, 0.60, 0.80, r, A["tail_rev"], -1)
     zquad("body", -0.33, 0.33, 0.58, 0.82, r + 0.003, "black", -1)
     zquad("body", -0.26, 0.26, 0.62, 0.73, r, A["plate_r"], -1)
+    bezel("body", -0.26, 0.26, 0.62, 0.73, r, -1, "black", t=0.012, d=0.012, sides=(1,))
+    bezel("body", 0.33, 0.75, 0.60, 0.80, r, -1, "black", t=0.014, d=0.02, top="chrome")
     for sx in (1, -1):
         box("body", (sx * 0.235 - 0.03, 0.745, zt - 0.014), (sx * 0.235 + 0.03, 0.775, zt + 0.004), "chrome")
     zquad("hatch", -0.045, 0.045, 0.85, 0.94, r, A["ring"], -1)
@@ -4534,13 +4589,15 @@ def front_ram(v, B):
     lamp("head", 0.43, 0.745, 0.850, 1.022, f, A["head_l"], sides=(1,))
     lamp("head", 0.43, 0.745, 0.850, 1.022, f, A["head_r"], sides=(-1,))
     lamp("ind", 0.43, 0.745, 0.765, 0.835, f, A["park"])
-    for sx in (1, -1):
-        for yy, mat in ((1.022, "chrome"), (0.843, "chrome"), (0.757, "black")):
-            box("body", (min(sx * 0.425, sx * 0.752), yy, zn - 0.012), (max(sx * 0.425, sx * 0.752), yy + 0.008, zn + 0.014), mat)
+    bezel("body", 0.425, 0.752, 0.85, 1.022, f, 1, "chrome", t=0.009, d=0.024)
+    bezel("body", 0.425, 0.752, 0.765, 0.835, f, 1, "black", t=0.009, d=0.02, top="chrome")
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.004, zn - 0.005, zn - 0.15, 0.765, 0.835, A["marker"])
     beams(0.59, 0.935, f + 0.05)
     # Chrome bumper with its black top strip, the plate, the valance with fog lamps and tow hooks
-    fb = bumper("bumper_front", zn, w, 0.455, 0.675, 1, "chrome", depth=0.125, wrap=0.22)
+    fb = bumper("bumper_front", zn, w, 0.455, 0.675, 1, "chrome", depth=0.109, wrap=0.22)
+    for x0, x1 in ((0.215, w - 0.04), (-w + 0.04, -0.215)):
+        rub("bumper_front", x0, x1, 0.53, 0.61, fb, 1, "dark_steel", 0.016, 0.014)
+    bezel("bumper_front", -0.153, 0.153, 0.490, 0.640, fb + 0.003, 1, "black", t=0.01, d=0.01, sides=(1,))
     box("bumper_front", (-w + 0.02, 0.675, zn - 0.04), (w - 0.02, 0.69, zn + 0.095), "black")
     zquad("bumper_front", -0.153, 0.153, 0.490, 0.640, fb + 0.003, A["plate_f"], 1)
     for sx in (1, -1):
@@ -4564,7 +4621,7 @@ def flanks_ram(v, B):
     zb0 = v["bed"][0]
     # Bold flares round every arch
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.06, 0.028)
+        arch_flare(B, a, "paint", 0.06, 0.028)
     for a in v["axles"][1:]:
         mud_flap(B, a, 0.2)
     # Badges: RAM 1500 on the door, V8 MAGNUM on the wing behind the arch, 4x4 on the bed side
@@ -4672,9 +4729,7 @@ def tail_ram(v, B):
     lamp("ind", 0.805, 0.945, 1.055, 1.225, r, A["tail_amber"], -1)
     lamp("brake", 0.805, 0.945, 0.875, 1.055, r, A["tail_red"], -1)
     lamp("rev", 0.805, 0.945, 0.755, 0.875, r, A["tail_rev"], -1)
-    for sx in (1, -1):
-        for yy in (0.75, 1.225):
-            box("body", (min(sx * 0.80, sx * 0.95), yy, zt - 0.012), (max(sx * 0.80, sx * 0.95), yy + 0.01, zt + 0.004), "chrome")
+    bezel("body", 0.805, 0.945, 0.755, 1.225, r, -1, "black", t=0.012, d=0.02, top="chrome")
     # Tailgate: stamped, handle, lock and the name
     zquad("hatch", -0.78, 0.78, 0.755, 1.235, r - 0.001, A["gate"], -1)
     # Chrome step bumper, black step pad with the tow-ball hole, plate with its lamps
@@ -4685,6 +4740,7 @@ def tail_ram(v, B):
     cyl("bumper_rear", (0.0, 0.657, zt - 0.03), 1, 0.026, 0.003, 12, "chrome")
     cyl("bumper_rear", (0.0, 0.658, zt - 0.03), 1, 0.018, 0.003, 12, "black")
     zquad("bumper_rear", -0.153, 0.153, 0.470, 0.620, rf - 0.003, A["plate_r"], -1)
+    bezel("bumper_rear", -0.153, 0.153, 0.470, 0.620, rf - 0.003, -1, "black", t=0.01, d=0.009, sides=(1,))
     for sx in (1, -1):
         box("bumper_rear", (sx * 0.20 - 0.025, 0.605, rf - 0.012), (sx * 0.20 + 0.025, 0.635, rf), "black")
     box("bumper_rear", (-0.50, 0.40, zt - 0.10), (0.50, 0.44, zt + 0.02), "black")
@@ -5829,24 +5885,27 @@ def details_240(v, B):
     box("body", (-0.365, 0.555, zn - 0.02), (0.365, 0.805, zn + 0.024), "chrome", skip=("z-",), mats={"z+": A["grille"]})
     lamp("head", 0.37, 0.67, 0.58, 0.79, f, A["head"])
     lamp("ind", 0.67, 0.775, 0.58, 0.79, f, A["ind_f"])
-    for sx in (1, -1):
-        xa, xb = sorted((sx * 0.368, sx * 0.78))
-        box("body", (xa, 0.79, zn - 0.01), (xb, 0.802, zn + 0.014), "chrome")
-        box("body", (xa, 0.568, zn - 0.01), (xb, 0.58, zn + 0.014), "chrome")
+    bezel("body", 0.368, 0.78, 0.58, 0.79, f, 1, "chrome", t=0.013, d=0.022)
+    bezel("body", 0.372, 0.665, 0.585, 0.785, f + 0.004, 1, "black", t=0.008, d=0.008, sides=(1, -1))
     side_lamp("ind", skin, zn - 0.005, zn - 0.17, 0.58, 0.78, A["ind_s"])
     side_lamp("ind", skin, 1.88, 1.82, 0.66, 0.69, A["rep"])
     beams(0.52, 0.685, f + 0.05)
     # Bumpers: deep black mouldings with a bright strip, the plate, the air dam with its slots under the front one
-    fb = bumper("bumper_front", zn, w, 0.36, 0.53, 1, "plastic", depth=0.15, wrap=0.3, plate_tex=A["plate_f"])
-    zquad("bumper_front", -w + 0.02, w - 0.02, 0.490, 0.512, fb + 0.002, A["bright"], 1)
+    fb = bumper("bumper_front", zn, w, 0.36, 0.53, 1, "plastic", depth=0.136, wrap=0.3, plate_tex=A["plate_f"])
+    fr = rub("bumper_front", -w + 0.02, w - 0.02, 0.482, 0.52, fb, 1, "chrome", 0.012, 0.009)
+    zquad("bumper_front", -w + 0.03, w - 0.03, 0.492, 0.51, fr + 0.002, A["bright"], 1)
     for x0, x1 in ((-w + 0.05, -0.30), (0.30, w - 0.05)):
-        zquad("bumper_front", x0, x1, 0.40, 0.46, fb + 0.002, A["rub"], 1)
+        fr = rub("bumper_front", x0, x1, 0.39, 0.47, fb, 1, "black", 0.012, 0.014)
+        zquad("bumper_front", x0 + 0.012, x1 - 0.012, 0.41, 0.45, fr + 0.002, A["rub"], 1)
+    bezel("bumper_front", -0.26, 0.26, 0.385, 0.505, fb + 0.004, 1, "black", t=0.012, d=0.008, sides=(1,))
     box("bumper_front", (-0.62, 0.22, zn - 0.06), (0.62, 0.36, zn + 0.03), "black", mats={"z+": A["apron"]})
     for sx in (1, -1):
         box("bumper_front", (sx * 0.50 - 0.02, 0.19, zn - 0.02), (sx * 0.50 + 0.02, 0.24, zn + 0.035), "dark_steel")
-    rb = bumper("bumper_rear", zt, w, 0.36, 0.53, -1, "plastic", depth=0.15, wrap=0.3)
-    zquad("bumper_rear", -w + 0.02, w - 0.02, 0.490, 0.512, rb - 0.002, A["bright"], -1)
-    zquad("bumper_rear", -w + 0.05, w - 0.05, 0.40, 0.46, rb - 0.002, A["rub"], -1)
+    rb = bumper("bumper_rear", zt, w, 0.36, 0.53, -1, "plastic", depth=0.136, wrap=0.3)
+    fr = rub("bumper_rear", -w + 0.02, w - 0.02, 0.482, 0.52, rb, -1, "chrome", 0.012, 0.009)
+    zquad("bumper_rear", -w + 0.03, w - 0.03, 0.492, 0.51, fr - 0.002, A["bright"], -1)
+    fr = rub("bumper_rear", -w + 0.05, w - 0.05, 0.39, 0.47, rb, -1, "black", 0.012, 0.014)
+    zquad("bumper_rear", -w + 0.062, w - 0.062, 0.41, 0.45, fr - 0.002, A["rub"], -1)
     box("bumper_rear", (-0.55, 0.24, zt - 0.06), (0.55, 0.36, zt + 0.06), "black")
     # Bonnet: the raised centre, washer jets, the grille under the screen, the wiper spindles
     z0, z1 = zn - 0.05, z_cowl + 0.18
@@ -5875,7 +5934,8 @@ def details_240(v, B):
     glass_strip(B, d1 - 0.005, d1 - 0.05, 0.0, 1.0, "black")
     side_decal(B, "body", -1.86, -2.02, 0.70, 0.86, A["flap"], -1, proud=0.0062)
     for a in B.arches:
-        arch_lip(B, a, "chrome", 0.014, 0.006)
+        arch_flare(B, a, "paint", 0.034, 0.006)
+        arch_lip(B, a, "black", 0.012, 0.007)
     for a in v["axles"]:
         mud_flap(B, a, 0.22)
     # Roof: drip rails, the pressed ribs, the load rails on their feet
@@ -5905,6 +5965,8 @@ def details_240(v, B):
     lamp("tail", 0.65, 0.775, 0.56, 0.63, r, A["tail_fog"], -1)
     zquad("hatch", -0.30, 0.30, 0.585, 0.735, r + 0.002, "black", -1)
     zquad("hatch", -0.26, 0.26, 0.60, 0.72, r, A["plate_r"], -1)
+    bezel("hatch", -0.26, 0.26, 0.60, 0.72, r, -1, "black", t=0.012, d=0.012, sides=(1,))
+    bezel("body", 0.65, 0.775, 0.56, 0.895, r, -1, "black", t=0.012, d=0.018, top="chrome")
     zquad("hatch", 0.30, 0.56, 0.80, 0.86, r, A["b_volvo"], -1)
     zquad("hatch", -0.58, -0.34, 0.80, 0.86, r, A["b_240"], -1)
     zquad("hatch", -0.15, 0.15, 0.76, 0.82, r, A["gate_handle"], -1)
@@ -6869,7 +6931,7 @@ FLEET = [
          name="Mercedes-Benz 190 E", name_ru="Mercedes-Benz 190 E",
          tip="2.0 l · 122 PS · rear-wheel drive, 5-speed", tip_ru="2,0 л · 122 л.с. · задний привод, 5 передач",
          W=0.839, sill=0.19, R=0.305, tw=0.185, track=0.718, track_rear=0.709, axles=[1.40, -1.265], taper=0.05, crease=0.56,
-         round=0.045, bow=0.07, bow_rear=0.05, rake=0.10, rake_rear=0.05, crown=0.045, deck_crown=0.028, window_trim="chrome",
+         round=0.06, shoulder=0.05, tuck=0.06, bow=0.07, bow_rear=0.05, rake=0.10, rake_rear=0.05, crown=0.045, deck_crown=0.028, window_trim="chrome",
          belt=[(2.17, 0.78), (0.90, 0.93), (-1.50, 0.93), (-1.60, 0.975), (-2.25, 0.955)],
          roof=[(0.90, 0.93), (0.28, 1.375), (-1.08, 1.365), (-1.60, 0.975)], tumble=0.13,
          pillars=[(-0.12, -0.20)], pillar_mat="black", doors=(0.82, -0.16), seams=(-1.02,), handles=(-0.86,), hatch_z=-1.60, shelf=True, bench=True,
@@ -6885,7 +6947,7 @@ FLEET = [
          name="Volvo 240 Estate", name_ru="Volvo 240 универсал",
          tip="2.3 l · 116 PS · rear-wheel drive, 45-slot load bay", tip_ru="2,3 л · 116 л.с. · задний привод, багажник на 45 ячеек",
          W=0.855, sill=0.20, R=0.315, tw=0.185, track=0.71, track_rear=0.675, axles=[1.36, -1.28], taper=0.04, taper_len=0.16, crease=0.60, crown=0.03,
-         round=0.03, bow=0.035, bow_rear=0.025, rake=0.03, deck_crown=0.022,
+         round=0.045, shoulder=0.04, tuck=0.05, bow=0.035, bow_rear=0.025, rake=0.03, deck_crown=0.022,
          belt=[(2.29, 0.84), (0.95, 0.93), (-2.495, 0.93)],
          roof=[(0.95, 0.93), (0.45, 1.44), (-2.28, 1.44), (-2.47, 0.93)], tumble=0.10,
          pillars=[(-0.04, -0.12), (-0.98, -1.07)], doors=(0.88, -0.08), seams=(-1.03,), handles=(-0.87,), hatch_z=-2.28, hatch_cap=True, load_floor=True, bench=True,
@@ -6899,7 +6961,7 @@ FLEET = [
          name="Porsche 944 S2", name_ru="Porsche 944 S2",
          tip="3.0 l · 211 PS · rear transaxle, pop-up headlamps", tip_ru="3,0 л · 211 л.с. · трансэксл, подъёмные фары",
          W=0.8675, sill=0.16, R=0.316, tw=0.215, track=0.738, track_rear=0.725, axles=[1.27, -1.13], taper=0.06, taper_len=0.40, crease=0.50, nose_lift=0.03,
-         round=0.07, bow=0.16, bow_rear=0.09, rake_rear=0.04, bow_len=0.85, crown=0.05, deck_crown=0.04, dish=0.3,
+         round=0.07, shoulder=0.05, tuck=0.05, bow=0.16, bow_rear=0.09, rake_rear=0.04, bow_len=0.85, crown=0.05, deck_crown=0.04, dish=0.3,
          belt=[(2.12, 0.56), (1.30, 0.73), (0.55, 0.86), (-0.90, 0.92), (-1.82, 0.93), (-2.11, 0.87)],
          roof=[(0.55, 0.86), (-0.05, 1.25), (-0.70, 1.24), (-1.82, 0.93)], tumble=0.17,
          doors=(0.48, -0.62), hatch_z=-0.70, quarter_glass=True, handle_mat="black",
