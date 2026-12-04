@@ -281,6 +281,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static final int BLOOD_TOP = 1;
 	public static final int BLOOD_TAIL = 2;
 	public static final int BLOOD_WHEELS = 3;
+	/** Blood on each tyre, a byte for each of the four wheels: what they have rolled through, and print on the road. */
+	static final TrackedData<Integer> TYRE_BLOOD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Blood on the windscreen, a byte each: where the wipers reach, and round the edges where they do not. */
 	static final TrackedData<Integer> SCREEN_BLOOD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Fastened seat belts, one bit per seat. */
@@ -332,6 +334,15 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	/** Set by the client entrypoint; lays down a piece of skid mark under one wheel. */
 	public static SkidSink clientSkid = (car, wheel, x, y, z) -> {
 	};
+
+	/** Set by the client entrypoint; prints the tread of a tyre with this much blood on it on the ground under one wheel. */
+	public static TrackSink clientBloodTrack = (car, wheel, x, y, z, blood) -> {
+	};
+
+	@FunctionalInterface
+	public interface TrackSink {
+		void mark(GolfEntity car, int wheel, double x, double y, double z, float blood);
+	}
 
 	@FunctionalInterface
 	public interface SkidSink {
@@ -398,6 +409,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	/** The player the car was first locked by; nobody else can have a key cut for it. */
 	UUID owner;
 	float dirtExact;
+	/** How far the tyres have rolled since blood last wore off them. */
+	float bloodRolled;
 	/** Ticks of fire after which the fuel tank goes up, or -1. */
 	int fuse = -1;
 	// Lap timing, kept by the server for as long as the car is loaded
@@ -513,6 +526,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(DIRT, 0f);
 		builder.add(SCRAPES, 0);
 		builder.add(BLOOD, 0);
+		builder.add(TYRE_BLOOD, 0);
 		builder.add(SCREEN_BLOOD, 0);
 		builder.add(BELTS, 0);
 		builder.add(MODS, 0L);
@@ -857,6 +871,9 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	}
 
 	public float getBlood(int where) {
+		if (where == BLOOD_WHEELS) {
+			return (getTyreBlood(0) + getTyreBlood(1) + getTyreBlood(2) + getTyreBlood(3)) / 4f;
+		}
 		return (this.dataTracker.get(BLOOD) >>> (where * 8) & 0xFF) / 255f;
 	}
 
@@ -872,7 +889,33 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.dataTracker.set(SCREEN_BLOOD, packed & ~(0xFF << shift) | level << shift);
 	}
 
+	/** Blood on the tyre of one wheel, 0 to 1. */
+	public float getTyreBlood(int wheel) {
+		return (this.dataTracker.get(TYRE_BLOOD) >>> (wheel * 8) & 0xFF) / 255f;
+	}
+
+	public void addTyreBlood(int wheel, float amount) {
+		int packed = this.dataTracker.get(TYRE_BLOOD);
+		int level = MathHelper.clamp((packed >>> (wheel * 8) & 0xFF) + Math.round(amount * 255f), 0, 255);
+		this.dataTracker.set(TYRE_BLOOD, packed & ~(0xFF << (wheel * 8)) | level << (wheel * 8));
+	}
+
+	/** Where a wheel is in the car's own frame: to the left of its middle line, and ahead of its middle. */
+	public double wheelAcross(int wheel) {
+		return wheel % 2 == 0 ? this.spec.track : -this.spec.track;
+	}
+
+	public double wheelAlong(int wheel) {
+		return wheel < 2 ? this.spec.frontAxle : this.spec.rearAxle;
+	}
+
 	public void addBlood(int where, float amount) {
+		if (where == BLOOD_WHEELS) {
+			for (int wheel = 0; wheel < 4; wheel++) {
+				addTyreBlood(wheel, amount);
+			}
+			return;
+		}
 		if (where == BLOOD_TOP && amount > 0f && !this.spec.bike) {
 			// What comes up over the bonnet lands on the glass as well
 			addScreenBlood(true, amount * 1.6f);

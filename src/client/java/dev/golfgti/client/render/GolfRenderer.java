@@ -417,6 +417,14 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 				CarMeshDraw.draw("mod_exhaust_" + exhaust, pipe, custom, light, NO_OVERLAY, dull, dull, dull, 1f);
 			}
 		}
+		if (car.getBlood(GolfEntity.BLOOD_WHEELS) > 0f && charred < 0.6f) {
+			// Tyres that have rolled through blood are red with it
+			CarMesh.setDeform(null);
+			CarMesh.setCut(0);
+			CarWheels.drawTyreBlood(car, tickDelta, matrices, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(BLOOD_SOAK)), light, heave - drop, mods, this.wheelScale);
+			CarMesh.setDeform(crash);
+			CarMesh.setCut(torn);
+		}
 
 		// Glass cracks first; crushed far enough, or in a fire, the pane is gone altogether
 		float nose = Math.max(car.getZoneDamage(GolfEntity.Z_FRONT_L), car.getZoneDamage(GolfEntity.Z_FRONT_R));

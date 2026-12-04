@@ -77,12 +77,11 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 		float squash = corpse.squash();
 		int piece = corpse.piece();
 		if (piece == CorpseEntity.STAIN) {
-			pool(corpse, matrices, vertexConsumers, corpse.blood() * 1.25f + squash * 0.5f, light);
+			pool(corpse, matrices, vertexConsumers, corpse.pool(tickDelta), light);
 			return;
 		}
 		if (corpse.onRoad()) {
-			float spread = corpse.blood() * (0.35f + 0.9f * Math.min(1f, (corpse.age + tickDelta) / 300f)) + squash * (piece == 0 ? 0.5f : 0.15f);
-			pool(corpse, matrices, vertexConsumers, spread, light);
+			pool(corpse, matrices, vertexConsumers, corpse.pool(tickDelta), light);
 		}
 		Entity body = drawn(corpse);
 		if (body == null && piece == 0) {
@@ -147,15 +146,25 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 		}
 	}
 
-	/** A ragged pool, the same for a body every time it is drawn. */
+	/** A ragged pool with drops thrown out round it, the same for a body every time it is drawn. */
 	private static void pool(CorpseEntity corpse, MatrixStack matrices, VertexConsumerProvider vertexConsumers, float spread, int light) {
 		if (spread < 0.05f) {
 			return;
 		}
 		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE));
 		MatrixStack.Entry entry = matrices.peek();
-		int points = 10;
 		long seed = corpse.getId() * 0x9E3779B97F4A7C15L;
+		seed = blot(buffer, entry, 0f, 0f, spread, 10, 0.02f, seed, light);
+		for (int drop = 0, drops = 4 + (corpse.getId() & 3); drop < drops; drop++) {
+			seed = seed * 6364136223846793005L + 1442695040888963407L;
+			float angle = MathHelper.TAU * ((seed >>> 40) & 0xFFFF) / 65535f;
+			float out = spread * (1.05f + 0.55f * ((seed >>> 24) & 0xFF) / 255f);
+			float size = Math.min(0.16f, spread * (0.07f + 0.12f * ((seed >>> 16) & 0xFF) / 255f));
+			seed = blot(buffer, entry, MathHelper.cos(angle) * out, MathHelper.sin(angle) * out, size, 6, 0.021f, seed, light);
+		}
+	}
+
+	private static long blot(VertexConsumer buffer, MatrixStack.Entry entry, float x, float z, float spread, int points, float y, long seed, int light) {
 		float[] reach = new float[points + 1];
 		for (int i = 0; i < points; i++) {
 			seed = seed * 6364136223846793005L + 1442695040888963407L;
@@ -165,19 +174,20 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 		for (int i = 0; i < points; i++) {
 			float a = MathHelper.TAU * i / points;
 			float b = MathHelper.TAU * (i + 1) / points;
-			float ax = MathHelper.cos(a) * reach[i];
-			float az = MathHelper.sin(a) * reach[i];
-			float bx = MathHelper.cos(b) * reach[i + 1];
-			float bz = MathHelper.sin(b) * reach[i + 1];
-			point(buffer, entry, 0f, 0f, light);
-			point(buffer, entry, ax, az, light);
-			point(buffer, entry, bx, bz, light);
-			point(buffer, entry, bx, bz, light);
+			float ax = x + MathHelper.cos(a) * reach[i];
+			float az = z + MathHelper.sin(a) * reach[i];
+			float bx = x + MathHelper.cos(b) * reach[i + 1];
+			float bz = z + MathHelper.sin(b) * reach[i + 1];
+			point(buffer, entry, x, y, z, light);
+			point(buffer, entry, ax, y, az, light);
+			point(buffer, entry, bx, y, bz, light);
+			point(buffer, entry, bx, y, bz, light);
 		}
+		return seed;
 	}
 
-	private static void point(VertexConsumer buffer, MatrixStack.Entry entry, float x, float z, int light) {
-		buffer.vertex(entry, x, 0.02f, z).color(96, 4, 4, 225).texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, 0f, 1f, 0f);
+	private static void point(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z, int light) {
+		buffer.vertex(entry, x, y, z).color(96, 4, 4, 225).texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, 0f, 1f, 0f);
 	}
 
 	@Override

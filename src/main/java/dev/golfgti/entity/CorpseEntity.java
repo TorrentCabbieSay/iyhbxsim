@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
@@ -35,6 +37,10 @@ import org.joml.Vector3f;
  * rides there until the car turns or brakes from under it; one that lies in the road is run over by whatever comes
  * next, flatter each time, and the blade of a bulldozer shoves it along. It lies for ten minutes, or until someone
  * clears it away with a blow.
+ *
+ * <p>A bumper that meets a body in the road knocks it on ahead; only the wheel that actually passes over it crushes
+ * it, and what that wheel bears on comes off or bursts. Bodies and pieces shoulder one another aside instead of
+ * lying in one spot. Blood stays wet for a while: tyres that roll through it carry it off, each for itself.
  */
 public class CorpseEntity extends Entity {
 	/** The creature as it was saved when it died, by which each client draws it. Empty for a player. */
@@ -61,10 +67,21 @@ public class CorpseEntity extends Entity {
 	public static final int STAIN = 64;
 
 	private static final int LIFETIME = 12000;
+	/** How long a splash on the road lasts, where no body lay. */
+	private static final int SPLASH_LIFETIME = 4800;
 	private static final float BLOOD_RED = 0.42f;
+	/** No more pieces are made of a body where this many already lie about. */
+	private static final int CROWD = 48;
+	private static final EntityDimensions LIMB = EntityDimensions.fixed(0.4f, 0.22f);
+	private static final EntityDimensions SCRAP = EntityDimensions.fixed(0.22f, 0.14f);
+	private static final EntityDimensions FLAT = EntityDimensions.fixed(0.8f, 0.06f);
 
 	private double weight = 80;
 	private int crushedAt = -100;
+	private int crushedBy = -1;
+	private int struckAt = -100;
+	/** Ticks for which its blood is still wet enough to come off on a tyre. */
+	private int wet;
 	private int lerpSteps;
 	private double lerpX;
 	private double lerpY;
@@ -120,14 +137,16 @@ public class CorpseEntity extends Entity {
 		corpse.dataTracker.set(BLOOD, MathHelper.clamp(blood + (torn != 0 ? 0.3f : 0f), 0.2f, 1f));
 		corpse.refreshPositionAndAngles(dead.getX(), dead.getY(), dead.getZ(), dead.getYaw(), 0f);
 		corpse.setVelocity(velocity);
+		corpse.wet = 2400;
 		world.spawnEntity(corpse);
+		Vec3d from = dead.getPos().add(0, dead.getHeight() * 0.5, 0);
 		for (int part = HEAD; part <= LEG_L; part <<= 1) {
 			if ((torn & part) != 0) {
-				corpse.shed(world, dead, part, velocity);
+				corpse.shed(world, part == HEAD ? from.add(0, dead.getHeight() * 0.35, 0) : from, part, velocity, 0.5);
 			}
 		}
 		for (int i = 0; i < chunks; i++) {
-			corpse.shed(world, dead, CHUNK, velocity);
+			corpse.shed(world, from, CHUNK, velocity, 0.5);
 		}
 		if (torn != 0) {
 			bleed(world, dead.getPos().add(0, dead.getHeight() * 0.6, 0), 10);
@@ -135,8 +154,11 @@ public class CorpseEntity extends Entity {
 		}
 	}
 
-	/** What is torn off flies on by itself, a little apart from the rest. */
-	private void shed(ServerWorld world, LivingEntity dead, int part, Vec3d velocity) {
+	/** What is torn off flies on by itself, a little apart from the rest, scattered by as much as {@code scatter}. */
+	private void shed(ServerWorld world, Vec3d from, int part, Vec3d velocity, double scatter) {
+		if (world.getEntitiesByClass(CorpseEntity.class, Box.of(from, 12, 6, 12), other -> other.piece() != STAIN).size() >= CROWD) {
+			return;
+		}
 		CorpseEntity piece = new CorpseEntity(MachineryRegistry.CORPSE, world);
 		piece.dataTracker.set(BODY, body().copy());
 		piece.dataTracker.set(PLAYER, player());
@@ -144,11 +166,35 @@ public class CorpseEntity extends Entity {
 		piece.dataTracker.set(PIECE, part);
 		piece.dataTracker.set(BLOOD, part == CHUNK ? 0.15f : 0.3f);
 		piece.weight = part == CHUNK ? 2 : 7;
-		piece.refreshPositionAndAngles(dead.getX(), dead.getY() + dead.getHeight() * (part == HEAD ? 0.85 : 0.5), dead.getZ(), world.random.nextFloat() * 360f, 0f);
+		piece.wet = 900;
+		piece.refreshPositionAndAngles(from.x, from.y, from.z, world.random.nextFloat() * 360f, 0f);
 		double keep = 0.6 + world.random.nextDouble() * 0.6;
-		piece.setVelocity(velocity.x * keep + (world.random.nextDouble() - 0.5) * 0.5, Math.max(0, velocity.y) + 0.15 + world.random.nextDouble() * 0.35,
-				velocity.z * keep + (world.random.nextDouble() - 0.5) * 0.5);
+		piece.setVelocity(velocity.x * keep + (world.random.nextDouble() - 0.5) * scatter, Math.max(0, velocity.y) + 0.15 + world.random.nextDouble() * 0.7 * scatter,
+				velocity.z * keep + (world.random.nextDouble() - 0.5) * scatter);
 		world.spawnEntity(piece);
+	}
+
+	/**
+	 * Blood left on the ground where nobody lies: where someone was hit, where a body came down, where flesh burst
+	 * under a wheel. A splash that lands on another runs together with it.
+	 */
+	public static void splash(World at, double x, double y, double z, float blood) {
+		if (!(at instanceof ServerWorld world) || blood <= 0.02f) {
+			return;
+		}
+		for (CorpseEntity near : world.getEntitiesByClass(CorpseEntity.class, new Box(x - 0.7, y - 0.5, z - 0.7, x + 0.7, y + 0.5, z + 0.7), other -> other.piece() == STAIN)) {
+			near.dataTracker.set(BLOOD, Math.min(1f, near.blood() + blood * 0.5f));
+			near.wet = Math.max(near.wet, 600);
+			near.age = Math.min(near.age, LIFETIME - SPLASH_LIFETIME);
+			return;
+		}
+		CorpseEntity stain = new CorpseEntity(MachineryRegistry.CORPSE, world);
+		stain.dataTracker.set(PIECE, STAIN);
+		stain.dataTracker.set(BLOOD, Math.min(1f, blood));
+		stain.wet = 600;
+		stain.age = LIFETIME - SPLASH_LIFETIME;
+		stain.refreshPositionAndAngles(x, y, z, world.random.nextFloat() * 360f, 0f);
+		world.spawnEntity(stain);
 	}
 
 	/** Blood where someone was hit: the harder, the more of it. */
@@ -194,6 +240,35 @@ public class CorpseEntity extends Entity {
 		return piece() == STAIN || isOnGround() && this.dataTracker.get(RIDES) < 0f;
 	}
 
+	/** How far its blood has run out round it on the ground, in blocks from its middle. */
+	public float pool(float tickDelta) {
+		int piece = piece();
+		if (piece == STAIN) {
+			return blood() * 1.25f + squash() * 0.5f;
+		}
+		return blood() * (0.35f + 0.9f * Math.min(1f, (this.age + tickDelta) / 300f)) + squash() * (piece == 0 ? 0.5f : 0.15f);
+	}
+
+	/** Half its width as it lies, for what passes over it. */
+	private double reach() {
+		int piece = piece();
+		return piece == 0 ? 0.4 : piece == CHUNK ? 0.1 : 0.2;
+	}
+
+	@Override
+	public EntityDimensions getDimensions(EntityPose pose) {
+		int piece = piece();
+		return piece == 0 ? super.getDimensions(pose) : piece == STAIN ? FLAT : piece == CHUNK ? SCRAP : LIMB;
+	}
+
+	@Override
+	public void onTrackedDataSet(TrackedData<?> data) {
+		super.onTrackedDataSet(data);
+		if (PIECE.equals(data)) {
+			calculateDimensions();
+		}
+	}
+
 	@Override
 	protected void initDataTracker(DataTracker.Builder builder) {
 		builder.add(BODY, new NbtCompound());
@@ -229,6 +304,9 @@ public class CorpseEntity extends Entity {
 			}
 			return;
 		}
+		if (this.wet > 0) {
+			this.wet -= getWorld().hasRain(getBlockPos().up()) ? 5 : 1;
+		}
 		if (piece() == STAIN) {
 			stain();
 			return;
@@ -262,8 +340,14 @@ public class CorpseEntity extends Entity {
 				under = car;
 				top = slice[3];
 			} else if (feet < 0.5 && isOnGround() && this.age > 4) {
-				beneath(car, across);
+				beneath(car, across, along);
+				if (isRemoved()) {
+					return;
+				}
 			}
+		}
+		if (onRoad()) {
+			wetTyres();
 		}
 		Vec3d velocity = getVelocity();
 		if (under != null && velocity.y <= 0.05) {
@@ -306,6 +390,7 @@ public class CorpseEntity extends Entity {
 				// Landing
 				bleed(getWorld(), getPos().add(0, 0.2, 0), -wanted.y * 6);
 				playSound(SoundEvents.ENTITY_PLAYER_BIG_FALL, 0.7f, 0.8f);
+				splash(getWorld(), getX(), getY(), getZ(), (float) Math.min(0.45, -wanted.y * 0.5) * (piece() == 0 ? 1f : 0.5f));
 			}
 			vy = wanted.y < -0.35 ? -wanted.y * 0.18 : 0;
 			vx *= 0.74;
@@ -313,12 +398,81 @@ public class CorpseEntity extends Entity {
 			// Sliding, it leaves a smear behind it
 			if (speed > 0.12 && this.age % 2 == 0 && getWorld() instanceof ServerWorld world) {
 				world.spawnParticles(new DustParticleEffect(new Vector3f(BLOOD_RED, 0f, 0f), 1.2f), getX(), getY() + 0.1, getZ(), 2, 0.15, 0.02, 0.15, 0);
+				if (this.age % 4 == 0 && piece() != CHUNK) {
+					splash(world, getX(), getY(), getZ(), 0.12f);
+				}
 			}
 		} else {
 			vx *= 0.985;
 			vz *= 0.985;
 		}
 		setVelocity(Math.abs(vx) < 0.003 ? 0 : vx, vy, Math.abs(vz) < 0.003 ? 0 : vz);
+		jostle();
+	}
+
+	/** Bodies and pieces do not lie in one another: what meets is slowed and what overlaps is eased apart. */
+	private void jostle() {
+		for (CorpseEntity other : getWorld().getEntitiesByClass(CorpseEntity.class, getBoundingBox(), other -> other != this && other.piece() != STAIN && other.isAlive())) {
+			double dx = other.getX() - getX();
+			double dz = other.getZ() - getZ();
+			double apart = Math.sqrt(dx * dx + dz * dz);
+			double room = (getWidth() + other.getWidth()) * 0.4;
+			if (apart >= room) {
+				continue;
+			}
+			double overlap = room - apart;
+			if (apart < 1.0e-3) {
+				// One on top of the other: any way out will do, but each must pick the opposite one
+				float way = (getId() < other.getId() ? 0f : 180f) + (getId() ^ other.getId()) % 90;
+				dx = MathHelper.cos(way * MathHelper.RADIANS_PER_DEGREE);
+				dz = MathHelper.sin(way * MathHelper.RADIANS_PER_DEGREE);
+				apart = 1;
+			}
+			double nx = dx / apart;
+			double nz = dz / apart;
+			double mine = other.weight / (this.weight + other.weight);
+			Vec3d own = getVelocity();
+			Vec3d theirs = other.getVelocity();
+			// Flesh on flesh: most of the speed they meet with is shared out by weight, and none of it comes back
+			double closing = Math.max(0, (own.x - theirs.x) * nx + (own.z - theirs.z) * nz) * 0.6;
+			double ease = Math.min(0.02, overlap * 0.06);
+			double push = closing + ease;
+			setVelocity(own.x - nx * push * mine, own.y, own.z - nz * push * mine);
+			other.setVelocity(theirs.x + nx * push * (1 - mine), theirs.y, theirs.z + nz * push * (1 - mine));
+		}
+	}
+
+	/** Tyres that roll through the blood while it is wet carry it off, each wheel for itself. */
+	private void wetTyres() {
+		float spread = pool(0f);
+		if (this.wet <= 0 || spread < 0.1f) {
+			return;
+		}
+		float gives = 0.12f * Math.min(1f, blood() + 0.2f) * Math.min(1f, this.wet / 400f);
+		for (GolfEntity car : getWorld().getEntitiesByClass(GolfEntity.class, getBoundingBox().expand(spread + 6.0, 1.0, spread + 6.0), Entity::isAlive)) {
+			double carX = car.getX() - car.prevX;
+			double carZ = car.getZ() - car.prevZ;
+			if (carX * carX + carZ * carZ < 0.0004 || Math.abs(car.getY() - getY()) > 0.8) {
+				continue;
+			}
+			double yaw = Math.toRadians(car.getYaw());
+			double fx = -Math.sin(yaw);
+			double fz = Math.cos(yaw);
+			double along = (getX() - car.getX()) * fx + (getZ() - car.getZ()) * fz;
+			double across = (getX() - car.getX()) * fz - (getZ() - car.getZ()) * fx;
+			for (int wheel = 0; wheel < 4; wheel++) {
+				if (car.isWheelLost(wheel)) {
+					continue;
+				}
+				double side = across - car.wheelAcross(wheel);
+				// A crawler's track lies on the ground from one end to the other
+				double fore = car.spec.tracked ? Math.max(0, Math.abs(along) - car.spec.wheelbase / 2) : along - car.wheelAlong(wheel);
+				double near = spread + Impact.TREAD;
+				if (side * side + fore * fore < near * near) {
+					car.addTyreBlood(wheel, gives);
+				}
+			}
+		}
 	}
 
 	/** When the body goes, its blood stays on the road. */
@@ -326,6 +480,7 @@ public class CorpseEntity extends Entity {
 		if (piece() == 0 && isOnGround() && this.dataTracker.get(RIDES) < 0f) {
 			this.dataTracker.set(PIECE, STAIN);
 			this.age = 0;
+			this.wet = Math.max(this.wet, 1200);
 			setVelocity(Vec3d.ZERO);
 		} else {
 			discard();
@@ -341,17 +496,14 @@ public class CorpseEntity extends Entity {
 			discard();
 			return;
 		}
-		if (this.age < 1200 && this.age % 4 == 0) {
-			for (GolfEntity car : getWorld().getEntitiesByClass(GolfEntity.class, getBoundingBox().expand(0.6, 0.5, 0.6), Entity::isAlive)) {
-				if (Math.abs(car.getSpeed()) > 1f) {
-					car.addBlood(GolfEntity.BLOOD_WHEELS, 0.06f);
-				}
-			}
-		}
+		wetTyres();
 	}
 
-	/** A vehicle is over the body: the blade shoves it along, a wheel flattens it, and a low floor drags it. */
-	private void beneath(GolfEntity car, double across) {
+	/**
+	 * A vehicle is over the body: the blade shoves it along, a bumper that reaches it knocks it on, the wheel that
+	 * passes over it flattens it, and a low floor drags it.
+	 */
+	private void beneath(GolfEntity car, double across, double along) {
 		double carX = car.getX() - car.prevX;
 		double carZ = car.getZ() - car.prevZ;
 		double moving = Math.sqrt(carX * carX + carZ * carZ);
@@ -362,41 +514,152 @@ public class CorpseEntity extends Entity {
 			setVelocity(carX * 1.02, getVelocity().y, carZ * 1.02);
 			return;
 		}
-		if (this.age - this.crushedAt < 14) {
+		int piece = piece();
+		double yaw = Math.toRadians(car.getYaw());
+		double forward = -Math.sin(yaw) * carX + Math.cos(yaw) * carZ;
+		// How far it is behind the end of the car that leads
+		double behind = forward >= 0 ? car.outlineNose() - along : along - car.outlineTail();
+		double stands = getHeight() * (1f - 0.82f * squash());
+		if (piece == 0 && moving >= 0.15 && behind < 0.5 + moving && stands > car.spec.wheelRadius * 0.55 && this.age - this.struckAt > 30) {
+			struck(car, carX, carZ, moving, forward >= 0);
 			return;
 		}
-		boolean wheel = car.spec.tracked ? Math.abs(across) > car.spec.track - 0.6 : Math.abs(Math.abs(across) - car.spec.track) < 0.55;
-		if (!wheel) {
-			if (car.spec.wheelRadius < 0.45f) {
+		int wheel;
+		if (car.spec.tracked) {
+			wheel = Math.abs(across) > car.spec.track - 0.6 ? across > 0 ? 0 : 1 : -1;
+		} else {
+			wheel = Impact.wheelOver(across, along, car.spec.track, car.spec.frontAxle, car.spec.rearAxle, reach(), moving);
+		}
+		if (wheel >= 0 && car.isWheelLost(wheel)) {
+			wheel = -1;
+		}
+		if (wheel < 0) {
+			if (car.spec.wheelRadius < 0.45f && piece == 0) {
 				// Caught under a low car and dragged a little way
 				setVelocity(carX * 0.5, getVelocity().y, carZ * 0.5);
 			}
 			return;
 		}
+		// One wheel bears on it once as it passes; the one behind it on the same side does so again
+		if (this.age - this.crushedAt < (wheel == this.crushedBy ? 14 : 2)) {
+			return;
+		}
 		this.crushedAt = this.age;
-		car.addBlood(GolfEntity.BLOOD_WHEELS, piece() == CHUNK ? 0.08f : 0.35f);
+		this.crushedBy = wheel;
+		this.wet = Math.max(this.wet, 1200);
+		ServerWorld world = (ServerWorld) getWorld();
+		// What is squeezed out goes sideways, away from under the tyre
+		double out = across >= car.wheelAcross(wheel) ? 1 : -1;
+		Vec3d spurt = new Vec3d(carX * 0.3 + Math.cos(yaw) * out * 0.12, 0, carZ * 0.3 + Math.sin(yaw) * out * 0.12);
+		float press = (float) MathHelper.clamp(car.effectiveMass() / 6000, 0.12, 1.0);
+		if (piece == CHUNK) {
+			// Flesh bursts and is gone
+			car.addTyreBlood(wheel, 0.12f);
+			bleed(world, getPos().add(0, 0.1, 0), 2);
+			playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 0.6f, 1.1f);
+			splash(world, getX(), getY(), getZ(), 0.18f);
+			discard();
+			return;
+		}
+		car.addTyreBlood(wheel, piece == 0 ? 0.45f : 0.25f);
 		float was = squash();
-		float now = Math.min(1f, was + (float) MathHelper.clamp(car.effectiveMass() / 6000, 0.12, 1.0));
+		float now = Math.min(1f, was + (piece == 0 ? press : Math.max(0.5f, press)));
 		this.dataTracker.set(SQUASH, now);
 		this.dataTracker.set(BLOOD, Math.min(1f, blood() + 0.25f));
-		bleed(getWorld(), getPos().add(0, 0.2, 0), 3 + now * 8);
+		bleed(world, getPos().add(0, 0.2, 0), 3 + now * 8);
 		playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 1f, 0.6f);
 		playSound(SoundEvents.ENTITY_GENERIC_BIG_FALL, 0.6f, 0.5f);
 		// The car feels the bump by how much the body weighs against it
 		double drag = Math.min(0.6, this.weight / car.effectiveMass() * moving * 20);
 		car.crash.shove(-carX / moving * drag, -carZ / moving * drag, 0f);
-		if (now >= 1f && was < 1f && piece() == 0) {
+		if (piece != 0) {
+			if (now >= 1f) {
+				// A limb gone over twice is no longer one
+				shed(world, getPos().add(0, 0.1, 0), CHUNK, spurt, 0.25);
+				splash(world, getX(), getY(), getZ(), 0.25f);
+				playSound(SoundEvents.ENTITY_TURTLE_EGG_BREAK, 0.8f, 0.7f);
+				discard();
+				return;
+			}
+			setVelocity(carX * 0.25, 0, carZ * 0.25);
+			return;
+		}
+		boolean whole = tears();
+		if (whole && this.random.nextFloat() < MathHelper.clamp(car.effectiveMass() / 2500, 0.3, 1.0)) {
+			// What the wheel bears on comes away from the rest
+			sever(world, spurt, 1);
+			shed(world, getPos().add(0, 0.15, 0), CHUNK, spurt, 0.3);
+		}
+		if (now >= 1f && was < 1f) {
 			// Nothing left that holds together
 			playSound(SoundEvents.ENTITY_TURTLE_EGG_BREAK, 1f, 0.5f);
-			bleed(getWorld(), getPos().add(0, 0.3, 0), 10);
+			bleed(world, getPos().add(0, 0.3, 0), 10);
+			if (whole) {
+				sever(world, spurt, 5);
+				for (int i = 0, scraps = 2 + this.random.nextInt(3); i < scraps; i++) {
+					shed(world, getPos().add(0, 0.15, 0), CHUNK, spurt, 0.5);
+				}
+			}
 			for (int i = 0, bones = 1 + this.random.nextInt(2); i < bones; i++) {
-				ItemEntity bone = new ItemEntity(getWorld(), getX(), getY() + 0.3, getZ(), new ItemStack(Items.BONE));
+				ItemEntity bone = new ItemEntity(world, getX(), getY() + 0.3, getZ(), new ItemStack(Items.BONE));
 				bone.setVelocity(carX * 0.6 + (this.random.nextDouble() - 0.5) * 0.3, 0.25 + this.random.nextDouble() * 0.15, carZ * 0.6 + (this.random.nextDouble() - 0.5) * 0.3);
 				bone.setPickupDelay(40);
-				getWorld().spawnEntity(bone);
+				world.spawnEntity(bone);
 			}
 		}
 		setVelocity(carX * 0.25, 0, carZ * 0.25);
+	}
+
+	/** Whether it is of a kind that comes apart: the young are left in one piece. */
+	private boolean tears() {
+		NbtCompound body = body();
+		return player().isPresent() || !body.isEmpty() && !body.getBoolean("IsBaby") && body.getInt("Age") >= 0;
+	}
+
+	/** Villagers and witches keep their arms folded in one part, which goes as the right one. */
+	private boolean foldedArms() {
+		String kind = body().getString("id");
+		return kind.equals("minecraft:villager") || kind.equals("minecraft:wandering_trader") || kind.equals("minecraft:witch");
+	}
+
+	/** Takes up to this many of the limbs the body still has off it, to lie beside it. */
+	private void sever(ServerWorld world, Vec3d velocity, int limbs) {
+		int missing = missing();
+		for (int part = HEAD; part <= LEG_L && limbs > 0; part <<= 1) {
+			// Tried from a different limb each time, so that it is not always the head
+			int pick = HEAD << (Integer.numberOfTrailingZeros(part) + this.age) % 5;
+			if ((missing & pick) == 0 && !(pick == ARM_L && foldedArms())) {
+				missing |= pick;
+				limbs--;
+				shed(world, getPos().add(0, 0.15, 0), pick, velocity, 0.2);
+			}
+		}
+		this.dataTracker.set(MISSING, missing);
+	}
+
+	/**
+	 * The end of a moving vehicle meets the body where it lies: it is knocked on ahead and up, turning over again,
+	 * and the vehicle catches it up and goes over it.
+	 */
+	private void struck(GolfEntity car, double carX, double carZ, double moving, boolean nose) {
+		this.struckAt = this.age;
+		this.wet = Math.max(this.wet, 600);
+		double share = Impact.share(this.weight, car.effectiveMass());
+		double keep = (0.75 + this.random.nextDouble() * 0.35) * Math.min(1.0, share * 1.6);
+		setVelocity(carX * keep + (this.random.nextDouble() - 0.5) * 0.08, 0.08 + Math.min(0.12, moving * 0.15), carZ * keep + (this.random.nextDouble() - 0.5) * 0.08);
+		setOnGround(false);
+		this.dataTracker.set(SQUASH, Math.min(0.6f, squash() + 0.08f));
+		bleed(getWorld(), getPos().add(0, 0.3, 0), 2 + moving * 10);
+		playSound(SoundEvents.ENTITY_PLAYER_BIG_FALL, 0.9f, 0.6f);
+		car.addBlood(nose ? GolfEntity.BLOOD_NOSE : GolfEntity.BLOOD_TAIL, (float) Math.min(0.2, moving * 0.25));
+		double loss = (1 - share) * moving * 20 * 0.5;
+		if (loss > 0.2) {
+			car.crash.shove(-carX / moving * loss, -carZ / moving * loss, 0f);
+		}
+		// From some 60 km/h the blow takes a limb off it
+		if (moving >= 0.85 && getWorld() instanceof ServerWorld world && tears()) {
+			sever(world, getVelocity(), 1);
+		}
 	}
 
 	@Override
@@ -445,6 +708,7 @@ public class CorpseEntity extends Entity {
 		this.dataTracker.set(MISSING, nbt.getInt("Missing"));
 		this.weight = nbt.contains("Weight") ? nbt.getDouble("Weight") : 80;
 		this.age = nbt.getInt("Age");
+		this.wet = nbt.getInt("Wet");
 	}
 
 	@Override
@@ -458,5 +722,6 @@ public class CorpseEntity extends Entity {
 		nbt.putInt("Missing", missing());
 		nbt.putDouble("Weight", this.weight);
 		nbt.putInt("Age", this.age);
+		nbt.putInt("Wet", this.wet);
 	}
 }

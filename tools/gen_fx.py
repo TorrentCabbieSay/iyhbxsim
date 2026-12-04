@@ -300,6 +300,13 @@ def gen_effects():
     tone = 0.07 + 0.05 * grain
     save(rgba(np.dstack([tone, tone, tone * 1.15]), a), os.path.join(EFFECT, "skid.png"))
 
+    # the same tread printed in blood: only the blocks print, unevenly, and the grooves stay clean
+    blot = noise(64, 6, 173)[:h, :w]
+    wet = smooth(0.25, 0.7, blot + 0.35 * grain)
+    a = np.clip((0.25 + 0.75 * block) * (1.0 - np.clip(groove, 0, 1)) * shoulder * (0.35 + 0.65 * wet), 0, 1)
+    red = 0.42 + 0.16 * blot
+    save(rgba(np.dstack([red, red * 0.06, red * 0.05]), a), os.path.join(EFFECT, "blood_track.png"))
+
 
 # ---------------------------------------------------------------- sprite lists
 

@@ -54,6 +54,25 @@ final class Impact {
 		return crushSpeed / crushFactor(mine, theirs, stiffness);
 	}
 
+	/** Half the width of a tyre's tread on the road. */
+	static final double TREAD = 0.16;
+
+	/**
+	 * The wheel (front left, front right, rear left, rear right) that goes over something lying under a vehicle, or
+	 * -1 if it lies between or clear of them. Where it lies is given in the vehicle's frame; {@code reach} is half
+	 * its own width, and {@code step} how far the vehicle moves in a tick, so that a fast one does not skip it.
+	 */
+	static int wheelOver(double across, double along, double track, double frontAxle, double rearAxle, double reach, double step) {
+		for (int wheel = 0; wheel < 4; wheel++) {
+			double side = wheel % 2 == 0 ? track : -track;
+			double axle = wheel < 2 ? frontAxle : rearAxle;
+			if (Math.abs(across - side) < TREAD + reach && Math.abs(along - axle) < 0.25 + reach * 0.5 + step) {
+				return wheel;
+			}
+		}
+		return -1;
+	}
+
 	/**
 	 * What a creature weighs, from the room it takes up: some 85 kg for a player, 150 for a cow, 400 for a horse,
 	 * a tonne for a ravager. One that cannot be knocked back stands like so much more.

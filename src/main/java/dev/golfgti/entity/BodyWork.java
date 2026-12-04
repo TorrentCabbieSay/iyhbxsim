@@ -215,13 +215,19 @@ final class BodyWork {
 		car.dirtExact = MathHelper.clamp(car.dirtExact, 0f, 1f);
 		syncCoarse(DIRT, car.dirtExact);
 		// Rain washes the blood off slowly and water at once; on the tyres it also wears off on the road
-		if (car.getDataTracker().get(BLOOD) != 0) {
+		if (car.getDataTracker().get(BLOOD) != 0 || car.getDataTracker().get(TYRE_BLOOD) != 0) {
 			float wash = car.isTouchingWater() ? -0.02f : rain && car.age % 20 == 0 ? -0.004f : 0f;
 			for (int where = BLOOD_NOSE; wash < 0f && where <= BLOOD_WHEELS; where++) {
 				car.addBlood(where, wash);
 			}
-			if (ground && absSpeed > 2f && car.age % 40 == 0) {
-				car.addBlood(BLOOD_WHEELS, -0.004f);
+			if (ground && car.getDataTracker().get(TYRE_BLOOD) != 0) {
+				// A soaked tyre prints itself dry in some 130 blocks
+				car.bloodRolled += (float) Math.hypot(car.getX() - car.prevX, car.getZ() - car.prevZ);
+				int steps = (int) (car.bloodRolled * 2f);
+				if (steps > 0) {
+					car.bloodRolled -= steps / 2f;
+					car.addBlood(BLOOD_WHEELS, -steps / 255f);
+				}
 			}
 		}
 		// On the windscreen the wipers take it off in a few sweeps, quicker in rain, but only where they reach;

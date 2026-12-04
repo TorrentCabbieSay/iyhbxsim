@@ -125,6 +125,10 @@ final class CrashDamage {
 		body.velocityModified = true;
 		if (harm > 0) {
 			CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, body.getHeight() * 0.6, 0), harm);
+			if (body.isOnGround()) {
+				// Some of it stays where they stood
+				CorpseEntity.splash(car.getWorld(), body.getX(), body.getY(), body.getZ(), Math.min(0.5f, harm / 40f));
+			}
 			float stain = Math.min(0.6f, harm / 30f) * Math.min(1.5f, body.getWidth() + 0.4f);
 			car.addBlood(dir >= 0 ? BLOOD_NOSE : BLOOD_TAIL, stain);
 			if (scooped && dir >= 0) {
@@ -182,7 +186,15 @@ final class CrashDamage {
 		}
 		this.crushed.put(body, car.age);
 		CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, 0.2, 0), harm);
-		car.addBlood(BLOOD_WHEELS, wheel ? 0.4f : 0.1f);
+		CorpseEntity.splash(car.getWorld(), body.getX(), body.getY(), body.getZ(), Math.min(0.6f, harm / 25f));
+		// It is on the tyres of the side that went over them; from under the floor, a little on all four
+		for (int tyre = 0; tyre < 4; tyre++) {
+			if (!wheel) {
+				car.addTyreBlood(tyre, 0.1f);
+			} else if (car.spec.tracked || car.wheelAcross(tyre) > 0 == across > 0) {
+				car.addTyreBlood(tyre, 0.45f);
+			}
+		}
 		if (body.isDead()) {
 			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f, 0f);
 		}

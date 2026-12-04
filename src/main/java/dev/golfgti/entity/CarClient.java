@@ -276,6 +276,16 @@ final class CarClient {
 			BlockState below = world.getBlockState(car.getVelocityAffectingPos());
 			// Wheelspin is at the driven front wheels, a slide shows at the rear
 			int first = spin ? 0 : 2;
+			if (car.getDataTracker().get(TYRE_BLOOD) != 0 && absSpeed > 0.3f && !car.spec.tracked && !car.isTouchingWater()) {
+				// Tyres that have been through blood print their tread on the ground until it has worn off them
+				for (int wheel = 0; wheel < 4; wheel++) {
+					float blood = car.getTyreBlood(wheel);
+					if (blood >= 0.04f && !car.isWheelLost(wheel)) {
+						Vec3d p = toWorld(car.wheelAcross(wheel), 0.08, car.wheelAlong(wheel));
+						clientBloodTrack.mark(car, wheel, p.x, car.wheelGround[wheel] + 0.02, p.z, blood);
+					}
+				}
+			}
 			if (sliding && !surface.loose) {
 				for (int wheel = first; wheel < first + 2; wheel++) {
 					if (car.isWheelLost(wheel)) {
