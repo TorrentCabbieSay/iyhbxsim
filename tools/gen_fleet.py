@@ -4624,6 +4624,10 @@ def flanks_ram(v, B):
         arch_flare(B, a, "paint", 0.06, 0.028)
     for a in v["axles"][1:]:
         mud_flap(B, a, 0.2)
+    # Rocker panel and a body-side moulding running from the wing to the tail
+    side_strip(B, 0.425, 0.50, B.arches[0] - B.Ra, B.arches[1] + B.Ra, "plastic", proud=0.022, part="body")
+    side_strip(B, 0.70, 0.76, zn - 0.25, zt + 0.15, "plastic", proud=0.012, part="body")
+    side_strip(B, 0.722, 0.738, zn - 0.25, zt + 0.15, "chrome", proud=0.014, part="body")
     # Badges: RAM 1500 on the door, V8 MAGNUM on the wing behind the arch, 4x4 on the bed side
     for i, sx in enumerate((1, -1)):
         door = ("door_l", "door_r")[i]
