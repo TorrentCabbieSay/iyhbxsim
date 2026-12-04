@@ -11,7 +11,8 @@ def main(argv=None):
         prog="manga2video",
         description="Download a manga, narrate every page and render a video.",
     )
-    p.add_argument("source", help="link to the manga, or a folder / zip / cbz of page images")
+    p.add_argument("source", help="link to the manga, a page saved from the browser (.html), "
+                                "or a folder / zip / cbz of page images")
     p.add_argument("-o", "--output", default="manga.mp4")
     p.add_argument("--workdir", help="where pages, script and audio are cached (default: .manga2video/<id>)")
     p.add_argument("--languages", default="ru,en", help="languages to read on the pages (default: ru,en)")

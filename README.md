@@ -23,9 +23,11 @@ On Windows the virtual environment's programs are in `.venv\Scripts`, so use
 .venv/bin/python -m manga2video "https://example.org/some-manga.html" -o manga.mp4
 ```
 
-The source can also be a folder of page images or a `.zip` / `.cbz` archive. Use that when a
-site refuses automated downloads (the tool tells you when it does): save the pages from your
-browser and pass the folder.
+The source can also be a page saved from the browser, a folder of page images or a `.zip` /
+`.cbz` archive. Use that when a site refuses automated downloads (the tool tells you when it
+does): open the manga in your browser, scroll to the end so every page loads, save it with
+"Save as → Webpage, Complete", and pass the saved `.html` file. Keep the `..._files` folder the
+browser saves next to it; the page images are in there.
 
 Only process manga you have the right to use, and keep the result private unless you hold the
 rights to publish it.
