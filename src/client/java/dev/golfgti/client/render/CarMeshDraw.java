@@ -241,6 +241,8 @@ final class CarMeshDraw {
 	public static final int GRIME_TYRE = 4;
 	/** Panes of glass that {@link #drawGrime} is to leave alone; set only while glass is drawn. */
 	public static int skipPanes;
+	/** Blood thrown up by the wheels, low along the sides: laid with the rest of the blood while it is set. */
+	public static float sillBlood;
 	/** Where the mesh being drawn ends, for what is spattered on its nose and tail. */
 	public static float frontZ = 2.3f;
 	public static float rearZ = -2.3f;
@@ -284,7 +286,9 @@ final class CarMeshDraw {
 					float front = a * smooth((z - (frontZ - 1.2f)) / 0.9f);
 					float top = b * smooth((y - 0.7f) / 0.3f) * smooth((z - (frontZ - 3.0f)) / 1.2f);
 					float rear = c * smooth((rearZ + 1.2f - z) / 0.9f);
-					float level = Math.max(front, Math.max(top, rear)) * 1.5f;
+					// What the wheels throw up: thick along the sills and round the arches, gone by the door handles
+					float low = sillBlood * (1f - smooth((y - 0.4f) / 0.55f)) * smooth((Math.abs(x) - 0.35f) / 0.3f);
+					float level = Math.max(Math.max(front, low), Math.max(top, rear)) * 1.5f;
 					// A light blow leaves spatter; the smear comes only where a good deal has landed
 					alpha = kind == GRIME_BLOOD ? level * 2.2f : smooth((level - 0.3f) / 0.7f);
 				} else {

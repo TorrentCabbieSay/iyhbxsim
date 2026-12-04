@@ -1,11 +1,15 @@
 package dev.golfgti.client.render;
 
+import dev.golfgti.client.mixin.ModelPartAccessor;
 import dev.golfgti.client.mixin.QuadrupedEntityModelAccessor;
 import dev.golfgti.entity.CorpseEntity;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -15,12 +19,22 @@ import net.minecraft.client.render.entity.model.SinglePartEntityModel;
 
 /**
  * Draws a body without the parts it has lost, or one of those parts by itself, by hiding the rest of the creature's
- * own model for the length of one drawing. Two-legged and four-legged models and those built from named parts are
- * known; of any other creature nothing is hidden, and its pieces are drawn as flesh.
+ * own model for the length of one drawing. Two-legged and four-legged models are known by their build. Any model
+ * made of named parts is read by those names, however deep they sit in it: a head is a head, and whatever is called
+ * a leg, an arm, a wing, a fin, a tentacle or a claw is a limb, so that spiders, bees, squid, frogs and the like come
+ * apart as well. Of a creature with nothing of the kind, nothing is hidden, and its pieces are drawn as flesh.
  */
 public final class Dismember {
-	private static final String[] REST = {"body", "arms", "hat", "tail", "neck", "upper_body", "mane", "torso", "jacket", "nose", "left_ear", "right_ear"};
-	private static final List<ModelPart> HIDDEN = new ArrayList<>();
+	/** What a model is made of: its head and limbs by the piece they are, and the rest of it under 0. */
+	private static final class Layout {
+		final Map<Integer, List<ModelPart>> parts = new HashMap<>();
+		/** Where a part that sits inside others has its joint, those others' own included. */
+		final Map<ModelPart, float[]> joints = new IdentityHashMap<>();
+	}
+
+	private static final Map<EntityModel<?>, Layout> LAYOUTS = new WeakHashMap<>();
+	private static final List<ModelPart> UNSEEN = new ArrayList<>();
+	private static final List<ModelPart> BARE = new ArrayList<>();
 	private static int missing;
 	private static int only;
 
@@ -49,14 +63,21 @@ public final class Dismember {
 		if (missing == 0 && only == 0) {
 			return;
 		}
-		for (Map.Entry<Integer, List<ModelPart>> entry : parts(model).entrySet()) {
+		for (Map.Entry<Integer, List<ModelPart>> entry : layout(model).parts.entrySet()) {
 			int part = entry.getKey();
-			if (only != 0 ? part != only : (missing & part) != 0) {
-				for (ModelPart hide : entry.getValue()) {
-					if (hide.visible) {
-						hide.visible = false;
-						HIDDEN.add(hide);
+			if (only != 0 ? part == only : (missing & part) == 0) {
+				continue;
+			}
+			for (ModelPart hide : entry.getValue()) {
+				if (part == 0) {
+					// The trunk may hold the part that is drawn: only its own boxes are left out
+					if (!hide.hidden) {
+						hide.hidden = true;
+						BARE.add(hide);
 					}
+				} else if (hide.visible) {
+					hide.visible = false;
+					UNSEEN.add(hide);
 				}
 			}
 		}
@@ -64,20 +85,35 @@ public final class Dismember {
 
 	/** Called once the creature is drawn: the model is shared with the living. */
 	public static void restore() {
-		for (ModelPart part : HIDDEN) {
+		for (ModelPart part : UNSEEN) {
 			part.visible = true;
 		}
-		HIDDEN.clear();
+		UNSEEN.clear();
+		for (ModelPart part : BARE) {
+			part.hidden = false;
+		}
+		BARE.clear();
 	}
 
 	/** The part of this model that a piece is drawn as, or null if the model has none such. */
 	public static ModelPart find(EntityModel<?> model, int part) {
-		List<ModelPart> found = parts(model).get(part);
+		List<ModelPart> found = layout(model).parts.get(part);
 		return found == null || found.isEmpty() ? null : found.get(0);
 	}
 
-	private static Map<Integer, List<ModelPart>> parts(EntityModel<?> model) {
-		Map<Integer, List<ModelPart>> parts = new HashMap<>();
+	/** Where that part's joint is in the model, in sixteenths of a block. */
+	public static float[] joint(EntityModel<?> model, ModelPart part) {
+		float[] joint = layout(model).joints.get(part);
+		return joint != null ? joint : new float[] {part.pivotX, part.pivotY, part.pivotZ};
+	}
+
+	private static Layout layout(EntityModel<?> model) {
+		return LAYOUTS.computeIfAbsent(model, Dismember::read);
+	}
+
+	private static Layout read(EntityModel<?> model) {
+		Layout layout = new Layout();
+		Map<Integer, List<ModelPart>> parts = layout.parts;
 		if (model instanceof BipedEntityModel<?> biped) {
 			put(parts, CorpseEntity.HEAD, biped.head, biped.hat);
 			put(parts, CorpseEntity.ARM_R, biped.rightArm);
@@ -101,28 +137,54 @@ public final class Dismember {
 			put(parts, CorpseEntity.LEG_L, legs.golfgti$leftHindLeg());
 			put(parts, 0, legs.golfgti$body());
 		} else if (model instanceof SinglePartEntityModel<?> single) {
-			ModelPart root = single.getPart();
-			named(parts, root, CorpseEntity.HEAD, "head");
-			named(parts, root, CorpseEntity.ARM_R, "right_arm", "right_front_leg", "right_wing");
-			named(parts, root, CorpseEntity.ARM_L, "left_arm", "left_front_leg", "left_wing");
-			named(parts, root, CorpseEntity.LEG_R, "right_leg", "right_hind_leg");
-			named(parts, root, CorpseEntity.LEG_L, "left_leg", "left_hind_leg");
-			named(parts, root, 0, REST);
-			// Folded arms are one part: they go with the right one
-			if (!root.hasChild("right_arm") && root.hasChild("arms")) {
-				parts.get(0).remove(root.getChild("arms"));
-				put(parts, CorpseEntity.ARM_R, root.getChild("arms"));
-			}
+			named(layout, single.getPart(), 0f, 0f, 0f, new int[1], 0);
 		}
-		return parts;
+		return layout;
 	}
 
-	private static void named(Map<Integer, List<ModelPart>> parts, ModelPart root, int part, String... names) {
-		parts.computeIfAbsent(part, key -> new ArrayList<>());
-		for (String name : names) {
-			if (root.hasChild(name)) {
-				put(parts, part, root.getChild(name));
+	/**
+	 * Which piece a part of this name is: {@link CorpseEntity#HEAD}, a limb, or 0 for the trunk and whatever else.
+	 * A limb that is neither left nor right, as a squid's tentacles are, is given a place by its turn among them.
+	 */
+	static int pieceOf(String name, int turn) {
+		if (name.equals("head") || name.startsWith("head_") && !name.contains("leg")) {
+			return CorpseEntity.HEAD;
+		}
+		boolean loose = name.contains("tentacle") || name.contains("fin") && !name.contains("finger") || name.startsWith("rod");
+		boolean limb = loose || name.contains("arm") || name.contains("wing") || name.contains("claw") || name.contains("leg") || name.contains("foot");
+		if (!limb || name.contains("armor")) {
+			return 0;
+		}
+		boolean upper = name.contains("arm") || name.contains("wing") || name.contains("claw") || name.contains("front") || name.contains("fore");
+		boolean left = name.contains("left");
+		boolean right = name.contains("right");
+		if (loose || !left && !right) {
+			return CorpseEntity.ARM_R << (turn & 3);
+		}
+		return upper ? left ? CorpseEntity.ARM_L : CorpseEntity.ARM_R : left ? CorpseEntity.LEG_L : CorpseEntity.LEG_R;
+	}
+
+	private static void named(Layout layout, ModelPart part, float x, float y, float z, int[] turn, int depth) {
+		put(layout.parts, 0, part);
+		if (depth > 6) {
+			return;
+		}
+		// By name, so that the turn of each limb is the same every time
+		for (Map.Entry<String, ModelPart> child : new TreeMap<>(((ModelPartAccessor) (Object) part).golfgti$children()).entrySet()) {
+			ModelPart found = child.getValue();
+			int piece = pieceOf(child.getKey(), turn[0]);
+			float jx = x + found.pivotX;
+			float jy = y + found.pivotY;
+			float jz = z + found.pivotZ;
+			if (piece == 0) {
+				named(layout, found, jx, jy, jz, turn, depth + 1);
+				continue;
 			}
+			if (piece != CorpseEntity.HEAD && (!child.getKey().contains("left") && !child.getKey().contains("right") || child.getKey().contains("tentacle") || child.getKey().contains("fin"))) {
+				turn[0]++;
+			}
+			put(layout.parts, piece, found);
+			layout.joints.put(found, new float[] {jx, jy, jz});
 		}
 	}
 

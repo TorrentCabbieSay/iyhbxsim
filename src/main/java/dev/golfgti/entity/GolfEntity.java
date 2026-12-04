@@ -281,6 +281,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static final int BLOOD_TOP = 1;
 	public static final int BLOOD_TAIL = 2;
 	public static final int BLOOD_WHEELS = 3;
+	/** Low on the sides, the sills and the arches, where the wheels throw it; kept in the byte the wheels once had. */
+	public static final int BLOOD_SILLS = 4;
 	/** Blood on each tyre, a byte for each of the four wheels: what they have rolled through, and print on the road. */
 	static final TrackedData<Integer> TYRE_BLOOD = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** Blood on the windscreen, a byte each: where the wipers reach, and round the edges where they do not. */
@@ -335,14 +337,6 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	public static SkidSink clientSkid = (car, wheel, x, y, z) -> {
 	};
 
-	/** Set by the client entrypoint; prints the tread of a tyre with this much blood on it on the ground under one wheel. */
-	public static TrackSink clientBloodTrack = (car, wheel, x, y, z, blood) -> {
-	};
-
-	@FunctionalInterface
-	public interface TrackSink {
-		void mark(GolfEntity car, int wheel, double x, double y, double z, float blood);
-	}
 
 	@FunctionalInterface
 	public interface SkidSink {
@@ -876,7 +870,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		if (where == BLOOD_WHEELS) {
 			return (getTyreBlood(0) + getTyreBlood(1) + getTyreBlood(2) + getTyreBlood(3)) / 4f;
 		}
-		return (this.dataTracker.get(BLOOD) >>> (where * 8) & 0xFF) / 255f;
+		return (this.dataTracker.get(BLOOD) >>> bloodShift(where) & 0xFF) / 255f;
 	}
 
 	/** Blood on the windscreen, 0 to 1: in the part the wipers sweep, or outside it. */
@@ -942,8 +936,13 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 			addScreenBlood(false, amount * 1.6f);
 		}
 		int packed = this.dataTracker.get(BLOOD);
-		int level = MathHelper.clamp((packed >>> (where * 8) & 0xFF) + Math.round(amount * 255f), 0, 255);
-		this.dataTracker.set(BLOOD, packed & ~(0xFF << (where * 8)) | level << (where * 8));
+		int shift = bloodShift(where);
+		int level = MathHelper.clamp((packed >>> shift & 0xFF) + Math.round(amount * 255f), 0, 255);
+		this.dataTracker.set(BLOOD, packed & ~(0xFF << shift) | level << shift);
+	}
+
+	private static int bloodShift(int where) {
+		return (where == BLOOD_SILLS ? 3 : where) * 8;
 	}
 
 	public float getDirt() {

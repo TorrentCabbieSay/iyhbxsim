@@ -1,8 +1,8 @@
 package dev.golfgti.entity;
 
+import dev.golfgti.GolfGti;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
@@ -20,11 +20,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.particle.BlockStateParticleEffect;
 import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -56,6 +53,8 @@ public class CorpseEntity extends Entity {
 	/** Which part of a body this is by itself (0 for the body), and which parts the body has lost. */
 	private static final TrackedData<Integer> PIECE = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MISSING = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
+	/** How wet its blood still is, in tenths, for how it is drawn. */
+	private static final TrackedData<Integer> WETNESS = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	public static final int HEAD = 1;
 	public static final int ARM_R = 2;
 	public static final int ARM_L = 4;
@@ -90,6 +89,8 @@ public class CorpseEntity extends Entity {
 	public float tumble;
 	public float prevTumble;
 	public Object drawn;
+	/** Client: the ground under its pool, as it was last looked up. */
+	public Object pooled;
 
 	public CorpseEntity(EntityType<? extends CorpseEntity> type, World world) {
 		super(type, world);
@@ -150,7 +151,7 @@ public class CorpseEntity extends Entity {
 		}
 		if (torn != 0) {
 			bleed(world, dead.getPos().add(0, dead.getHeight() * 0.6, 0), 10);
-			world.playSound(null, dead.getX(), dead.getY(), dead.getZ(), SoundEvents.ENTITY_TURTLE_EGG_BREAK, dead.getSoundCategory(), 1f, 0.5f);
+			world.playSound(null, dead.getX(), dead.getY(), dead.getZ(), GolfGti.GORE_SPLAT, dead.getSoundCategory(), 1f, 0.8f);
 		}
 	}
 
@@ -203,8 +204,8 @@ public class CorpseEntity extends Entity {
 			return;
 		}
 		int drops = MathHelper.clamp((int) (amount * 6), 2, 60);
-		world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.getDefaultState()), where.x, where.y, where.z, drops, 0.25, 0.25, 0.25, 0.12);
-		world.spawnParticles(new DustParticleEffect(new Vector3f(BLOOD_RED, 0f, 0f), 1.4f), where.x, where.y, where.z, drops / 2 + 1, 0.3, 0.3, 0.3, 0.02);
+		world.spawnParticles(GolfGti.BLOOD, where.x, where.y, where.z, drops, 0.2, 0.2, 0.2, 0.16);
+		world.spawnParticles(new DustParticleEffect(new Vector3f(BLOOD_RED, 0f, 0f), 1.4f), where.x, where.y, where.z, drops / 4 + 1, 0.3, 0.3, 0.3, 0.02);
 	}
 
 	public NbtCompound body() {
@@ -221,6 +222,11 @@ public class CorpseEntity extends Entity {
 
 	public int piece() {
 		return this.dataTracker.get(PIECE);
+	}
+
+	/** How wet its blood still is, 0 to 1. */
+	public float wetness() {
+		return this.dataTracker.get(WETNESS) / 10f;
 	}
 
 	public int missing() {
@@ -279,6 +285,7 @@ public class CorpseEntity extends Entity {
 		builder.add(RIDES, -1f);
 		builder.add(PIECE, 0);
 		builder.add(MISSING, 0);
+		builder.add(WETNESS, 10);
 	}
 
 	@Override
@@ -306,6 +313,10 @@ public class CorpseEntity extends Entity {
 		}
 		if (this.wet > 0) {
 			this.wet -= getWorld().hasRain(getBlockPos().up()) ? 5 : 1;
+		}
+		int wetness = MathHelper.clamp((this.wet + 59) / 60, 0, 10);
+		if (wetness != this.dataTracker.get(WETNESS)) {
+			this.dataTracker.set(WETNESS, wetness);
 		}
 		if (piece() == STAIN) {
 			stain();
@@ -383,13 +394,13 @@ public class CorpseEntity extends Entity {
 		double speed = Math.sqrt(wanted.x * wanted.x + wanted.z * wanted.z);
 		if (struck && speed > 0.25) {
 			bleed(getWorld(), getPos().add(0, 0.4, 0), speed * 8);
-			playSound(SoundEvents.ENTITY_PLAYER_BIG_FALL, 0.8f, 0.7f);
+			playSound(GolfGti.BODY_HIT, 0.7f, 0.8f);
 		}
 		if (isOnGround()) {
 			if (wanted.y < -0.3) {
 				// Landing
 				bleed(getWorld(), getPos().add(0, 0.2, 0), -wanted.y * 6);
-				playSound(SoundEvents.ENTITY_PLAYER_BIG_FALL, 0.7f, 0.8f);
+				playSound(piece() == 0 ? GolfGti.BODY_HIT : GolfGti.GORE_SPLAT, 0.7f, 0.85f);
 				splash(getWorld(), getX(), getY(), getZ(), (float) Math.min(0.45, -wanted.y * 0.5) * (piece() == 0 ? 1f : 0.5f));
 			}
 			vy = wanted.y < -0.35 ? -wanted.y * 0.18 : 0;
@@ -470,6 +481,10 @@ public class CorpseEntity extends Entity {
 				double near = spread + Impact.TREAD;
 				if (side * side + fore * fore < near * near) {
 					car.addTyreBlood(wheel, gives);
+					if (carX * carX + carZ * carZ > 0.04) {
+						// At speed it is thrown up into the arch as well
+						car.addBlood(GolfEntity.BLOOD_SILLS, gives * 0.5f);
+					}
 				}
 			}
 		}
@@ -556,19 +571,19 @@ public class CorpseEntity extends Entity {
 			// Flesh bursts and is gone
 			car.addTyreBlood(wheel, 0.12f);
 			bleed(world, getPos().add(0, 0.1, 0), 2);
-			playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 0.6f, 1.1f);
+			playSound(GolfGti.GORE_SPLAT, 0.8f, 1.2f);
 			splash(world, getX(), getY(), getZ(), 0.18f);
 			discard();
 			return;
 		}
 		car.addTyreBlood(wheel, piece == 0 ? 0.45f : 0.25f);
+		car.addBlood(GolfEntity.BLOOD_SILLS, piece == 0 ? 0.15f : 0.06f);
 		float was = squash();
 		float now = Math.min(1f, was + (piece == 0 ? press : Math.max(0.5f, press)));
 		this.dataTracker.set(SQUASH, now);
 		this.dataTracker.set(BLOOD, Math.min(1f, blood() + 0.25f));
 		bleed(world, getPos().add(0, 0.2, 0), 3 + now * 8);
-		playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 1f, 0.6f);
-		playSound(SoundEvents.ENTITY_GENERIC_BIG_FALL, 0.6f, 0.5f);
+		playSound(GolfGti.BODY_CRUSH, 1f, 0.9f + this.random.nextFloat() * 0.2f);
 		// The car feels the bump by how much the body weighs against it
 		double drag = Math.min(0.6, this.weight / car.effectiveMass() * moving * 20);
 		car.crash.shove(-carX / moving * drag, -carZ / moving * drag, 0f);
@@ -577,7 +592,7 @@ public class CorpseEntity extends Entity {
 				// A limb gone over twice is no longer one
 				shed(world, getPos().add(0, 0.1, 0), CHUNK, spurt, 0.25);
 				splash(world, getX(), getY(), getZ(), 0.25f);
-				playSound(SoundEvents.ENTITY_TURTLE_EGG_BREAK, 0.8f, 0.7f);
+				playSound(GolfGti.GORE_SPLAT, 1f, 0.8f);
 				discard();
 				return;
 			}
@@ -592,7 +607,7 @@ public class CorpseEntity extends Entity {
 		}
 		if (now >= 1f && was < 1f) {
 			// Nothing left that holds together
-			playSound(SoundEvents.ENTITY_TURTLE_EGG_BREAK, 1f, 0.5f);
+			playSound(GolfGti.BODY_CRUSH, 1f, 0.7f);
 			bleed(world, getPos().add(0, 0.3, 0), 10);
 			if (whole) {
 				sever(world, spurt, 5);
@@ -650,7 +665,7 @@ public class CorpseEntity extends Entity {
 		setOnGround(false);
 		this.dataTracker.set(SQUASH, Math.min(0.6f, squash() + 0.08f));
 		bleed(getWorld(), getPos().add(0, 0.3, 0), 2 + moving * 10);
-		playSound(SoundEvents.ENTITY_PLAYER_BIG_FALL, 0.9f, 0.6f);
+		playSound(GolfGti.BODY_HIT, 0.9f, 0.85f);
 		car.addBlood(nose ? GolfEntity.BLOOD_NOSE : GolfEntity.BLOOD_TAIL, (float) Math.min(0.2, moving * 0.25));
 		double loss = (1 - share) * moving * 20 * 0.5;
 		if (loss > 0.2) {
@@ -679,7 +694,7 @@ public class CorpseEntity extends Entity {
 			return false;
 		}
 		bleed(getWorld(), getPos().add(0, 0.3, 0), 2);
-		playSound(SoundEvents.BLOCK_SLIME_BLOCK_BREAK, 0.7f, 0.9f);
+		playSound(GolfGti.GORE_SPLAT, 0.7f, 1f);
 		fade();
 		return true;
 	}

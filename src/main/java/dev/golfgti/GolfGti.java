@@ -154,6 +154,9 @@ public class GolfGti implements ModInitializer {
 	public static final SoundEvent BELT = sound("belt");
 	public static final SoundEvent SCRAPE = sound("scrape");
 	public static final SoundEvent BURST = sound("burst");
+	public static final SoundEvent BODY_HIT = sound("body_hit");
+	public static final SoundEvent BODY_CRUSH = sound("body_crush");
+	public static final SoundEvent GORE_SPLAT = sound("gore_splat");
 	public static final SoundEvent WIND = sound("wind");
 	public static final SoundEvent GRAVEL = sound("gravel");
 	public static final SoundEvent CABIN = sound("cabin");
@@ -195,6 +198,8 @@ public class GolfGti implements ModInitializer {
 	public static final SimpleParticleType DUST = particle("dust");
 	public static final SimpleParticleType MIST = particle("mist");
 	public static final SimpleParticleType DROPLET = particle("droplet");
+	/** A drop of blood; where it lands, the client leaves a spot. */
+	public static final SimpleParticleType BLOOD = particle("blood");
 	public static final SimpleParticleType MUD = particle("mud");
 	public static final SimpleParticleType FLAME = particle("flame");
 	public static final SimpleParticleType BACKFIRE = particle("backfire");
@@ -268,6 +273,7 @@ public class GolfGti implements ModInitializer {
 		PayloadTypeRegistry.playC2S().register(CarActionPayload.ID, CarActionPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarImpactPayload.ID, CarImpactPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CrashFxPayload.ID, CrashFxPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.BloodTrackPayload.ID, dev.golfgti.net.BloodTrackPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.CarShovePayload.ID, dev.golfgti.net.CarShovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RadioPayload.ID, RadioPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SmashPayload.ID, SmashPayload.CODEC);
@@ -284,6 +290,12 @@ public class GolfGti implements ModInitializer {
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TrackRelay.disconnect(handler.getPlayer().getUuid()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrackRelay.clear());
 		ServerTickEvents.END_SERVER_TICK.register(ManualGiver::tick);
+		ServerTickEvents.END_WORLD_TICK.register(world -> {
+			dev.golfgti.entity.BloodTracks.tick(world);
+			dev.golfgti.entity.Wounds.tick(world);
+		});
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.golfgti.entity.BloodTracks.sendAll(handler.getPlayer()));
+		net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> dev.golfgti.entity.BloodTracks.sendAll(player));
 
 		// Only the player in the driver's seat may steer the car's state.
 		ServerPlayNetworking.registerGlobalReceiver(CarStatePayload.ID, (payload, context) -> {

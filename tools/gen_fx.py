@@ -308,11 +308,63 @@ def gen_effects():
     save(rgba(np.dstack([red, red * 0.06, red * 0.05]), a), os.path.join(EFFECT, "blood_track.png"))
 
 
+def blot(n, seed, rad=0.6, wobble=0.16, ragged=0.22):
+    """A ragged round stain: its cover (0..1) and how far in from its edge each point is (0 at the edge, 1 at the middle)."""
+    x, y = grid(n)
+    ang = np.arctan2(y, x)
+    rs = np.random.RandomState(seed)
+    wob = sum(rs.rand() * wobble * np.cos(ang * f + rs.rand() * 6.28) for f in (2, 3, 5, 7))
+    edge = rad + wob + (fbm(n, seed + 1, 4, 3) - 0.5) * ragged
+    r = np.sqrt(x * x + y * y)
+    return smooth(0.0, 0.07, edge - r), np.clip((edge - r) / np.maximum(edge, 1e-3), 0, 1)
+
+
+def gen_blood():
+    # drops in flight: a dark bead, a little longer than wide, with a wet glint
+    for k in range(4):
+        n = 8
+        x, y = grid(n)
+        r = np.sqrt((x * (1.0 + 0.2 * (k % 2))) ** 2 + (y / (1.0 + 0.15 * k)) ** 2)
+        a = 1.0 - smooth(0.6, 0.95, r)
+        glint = np.exp(-(((x + 0.3) ** 2 + (y + 0.35) ** 2) * 16))
+        v = 0.42 + 0.1 * (1.0 - r) + glint * 0.35
+        save(rgba(np.dstack([v, v * 0.05 + glint * 0.12, v * 0.04 + glint * 0.1]), a), os.path.join(PART, "blood_%d.png" % k))
+
+    # where a drop lands: four spots on one sheet, each a small stain with a few specks thrown out round it
+    cell = 32
+    sheet = np.zeros((cell * 2, cell * 2, 4), np.float32)
+    for k in range(4):
+        cover, depth = blot(cell, 300 + k * 7, 0.34 + 0.05 * (k % 2), 0.1, 0.25)
+        x, y = grid(cell)
+        rs = np.random.RandomState(340 + k)
+        for _ in range(5 + k):
+            ang, out, size = rs.rand() * 6.28, 0.5 + rs.rand() * 0.4, 0.04 + rs.rand() * 0.06
+            speck = 1.0 - smooth(size * 0.6, size, np.sqrt((x - np.cos(ang) * out) ** 2 + (y - np.sin(ang) * out) ** 2))
+            cover = np.maximum(cover, speck)
+            depth = np.maximum(depth, speck * 0.5)
+        v = 0.40 + 0.16 * depth
+        spot = rgba(np.dstack([v, v * 0.05, v * 0.04]), cover * (0.82 + 0.18 * depth))
+        sheet[(k // 2) * cell:(k // 2 + 1) * cell, (k % 2) * cell:(k % 2 + 1) * cell] = spot
+    save(sheet, os.path.join(EFFECT, "blood_spot.png"))
+
+    # a pool: thick and dark in the middle, a thin edge that has run out unevenly, and the sheen of something wet
+    n = 128
+    cover, depth = blot(n, 410, 0.72, 0.12, 0.3)
+    thick = smooth(0.0, 0.35, depth)
+    sheen = lit(blur(fbm(n, 420, 5, 3) * 0.6 + depth * 0.8, 2), 9.0)
+    v = 0.52 - 0.2 * thick + 0.22 * smooth(0.72, 0.95, sheen) * thick
+    rim = smooth(0.0, 0.08, depth) * (1.0 - smooth(0.08, 0.2, depth))
+    v = v * (1.0 - 0.25 * rim)
+    alpha = cover * (0.55 + 0.4 * thick)
+    save(rgba(np.dstack([v, v * 0.05 + 0.02 * thick, v * 0.04 + 0.02 * thick]), alpha), os.path.join(EFFECT, "blood_pool.png"))
+
+
 # ---------------------------------------------------------------- sprite lists
 
 def gen_json():
     os.makedirs(PJSON, exist_ok=True)
     sets = {
+        "blood": ["blood_%d" % i for i in range(4)],
         "exhaust": ["smoke_%d" % i for i in range(8)],
         "tire_smoke": ["smoke_%d" % i for i in range(8)],
         "smoke_dark": ["smoke_%d" % i for i in range(8)],
@@ -341,6 +393,7 @@ def main():
     gen_small()
     gen_shards()
     gen_effects()
+    gen_blood()
     gen_json()
     print("wrote particle and effect textures")
 

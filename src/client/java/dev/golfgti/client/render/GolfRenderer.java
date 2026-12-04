@@ -341,7 +341,9 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		float bloodNose = car.getBlood(GolfEntity.BLOOD_NOSE) * (1f - charred);
 		float bloodTop = car.getBlood(GolfEntity.BLOOD_TOP) * (1f - charred);
 		float bloodTail = car.getBlood(GolfEntity.BLOOD_TAIL) * (1f - charred);
-		if (Math.max(bloodNose, Math.max(bloodTop, bloodTail)) > 0.02f) {
+		float bloodSill = car.getBlood(GolfEntity.BLOOD_SILLS) * (1f - charred);
+		if (Math.max(Math.max(bloodNose, bloodSill), Math.max(bloodTop, bloodTail)) > 0.02f) {
+			CarMeshDraw.sillBlood = bloodSill;
 			CarMeshDraw.frontZ = (float) car.spec.nose;
 			CarMeshDraw.rearZ = (float) car.spec.tail;
 			// Spatter first, then the smear that only a heavy blow leaves
@@ -354,6 +356,7 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 					}
 				}
 			}
+			CarMeshDraw.sillBlood = 0f;
 		}
 
 		VertexConsumer solid = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));

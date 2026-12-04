@@ -61,6 +61,7 @@ final class BodyWork {
 		car.getDataTracker().set(PAD_WEAR, 0f);
 		car.getDataTracker().set(DIRT, 0f);
 		car.getDataTracker().set(BLOOD, 0);
+		car.getDataTracker().set(TYRE_BLOOD, 0);
 		car.getDataTracker().set(SCREEN_BLOOD, 0);
 		car.getDataTracker().set(TEMP, Math.min(1f, car.tempExact));
 	}
@@ -217,7 +218,7 @@ final class BodyWork {
 		// Rain washes the blood off slowly and water at once; on the tyres it also wears off on the road
 		if (car.getDataTracker().get(BLOOD) != 0 || car.getDataTracker().get(TYRE_BLOOD) != 0) {
 			float wash = car.isTouchingWater() ? -0.02f : rain && car.age % 20 == 0 ? -0.004f : 0f;
-			for (int where = BLOOD_NOSE; wash < 0f && where <= BLOOD_WHEELS; where++) {
+			for (int where = BLOOD_NOSE; wash < 0f && where <= BLOOD_SILLS; where++) {
 				car.addBlood(where, wash);
 			}
 			if (ground && car.getDataTracker().get(TYRE_BLOOD) != 0) {
@@ -225,9 +226,14 @@ final class BodyWork {
 				car.bloodRolled += (float) Math.hypot(car.stepX(), car.stepZ());
 				int steps = (int) (car.bloodRolled * TYRE_BLOOD_WEAR);
 				if (steps > 0) {
+					if (car.getBlood(BLOOD_WHEELS) > 0.3f && absSpeed > 4f) {
+						// At speed some of what leaves the tyres is thrown up into the arches and along the sills
+						car.addBlood(BLOOD_SILLS, steps * 0.6f / 255f);
+					}
 					car.bloodRolled -= steps / TYRE_BLOOD_WEAR;
 					car.addBlood(BLOOD_WHEELS, -steps / 255f);
 				}
+				BloodTracks.roll(car);
 			}
 		}
 		// On the windscreen the wipers take it off in a few sweeps, quicker in rain, but only where they reach;

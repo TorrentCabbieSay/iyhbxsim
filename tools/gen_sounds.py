@@ -363,6 +363,46 @@ def gravel():
     return np.tanh(0.7 * y / y.std())
 
 
+def body_hit():
+    """A bumper meets a body: a dull thump with flesh in it, and nothing that rings."""
+    own = np.random.default_rng(1987_3)
+    t = tt(0.45)
+    n = len(t)
+    thump = np.sin(TAU * 62 * t * (1 - 0.5 * t)) * np.exp(-t * 16) * 1.4
+    slap = bandpass(fnoise(n, 120, 2600, 0.8, own), 150, 2200) * np.exp(-t * 34) * np.clip(t / 0.001, 0, 1)
+    wet = bandpass(fnoise(n, 600, 5000, 0.4, own), 700, 4500) * np.exp(-t * 22) * 0.35 * (0.6 + 0.4 * np.sin(TAU * 23 * t))
+    y = thump + 1.1 * slap + wet
+    return env_fade(np.tanh(1.8 * y / np.abs(y).max()), 0.0005, 0.08)
+
+
+def body_crush():
+    """A wheel goes over a body: something gives with a crack or two, and what is squeezed out is wet."""
+    own = np.random.default_rng(1987_4)
+    t = tt(0.75)
+    n = len(t)
+    squelch = bandpass(fnoise(n, 250, 6000, 0.5, own), 300, 5200)
+    squelch *= (np.exp(-((t - 0.16) / 0.11) ** 2) + 0.5 * np.exp(-((t - 0.4) / 0.14) ** 2)) * (0.55 + 0.45 * np.sin(TAU * 17 * t + 1))
+    weight = np.sin(TAU * 48 * t) * np.exp(-t * 9) * 0.9 + lowpass(fnoise(n, 20, 220, 0.0, own), 160) * np.exp(-t * 6) * 0.5
+    y = squelch + weight
+    for at in (0.05, 0.11, 0.19, 0.3):                      # what breaks
+        tc = tt(0.05)
+        crack = bandpass(fnoise(len(tc), 900, 7000, 0.0, own), 1000, 6000) * np.exp(-tc * 150)
+        place(y, crack * own.uniform(0.7, 1.3), at + own.uniform(-0.01, 0.01))
+    return env_fade(np.tanh(2.0 * y / np.abs(y).max()), 0.002, 0.12)
+
+
+def gore_splat():
+    """What was thrown comes down: a short wet slap."""
+    own = np.random.default_rng(1987_5)
+    t = tt(0.32)
+    n = len(t)
+    slap = bandpass(fnoise(n, 300, 7000, 0.3, own), 400, 6000) * np.exp(-t * 30) * np.clip(t / 0.0015, 0, 1)
+    drip = bandpass(fnoise(n, 900, 5000, 0.0, own), 1200, 4200) * np.exp(-((t - 0.09) / 0.05) ** 2) * 0.4
+    body = np.sin(TAU * 95 * t) * np.exp(-t * 28) * 0.7
+    y = slap + drip + body
+    return env_fade(np.tanh(1.6 * y / np.abs(y).max()), 0.0005, 0.06)
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -383,6 +423,7 @@ def main(only=()):
         "gravel": (gravel, -7, 1), "cabin": (cabin, -5, 1),
         "air_brake": (air_brake, -4, 0),
         "siren": (siren, -3, 1), "siren_yelp": (siren_yelp, -3, 1),
+        "body_hit": (body_hit, -4, 0), "body_crush": (body_crush, -4, 0), "gore_splat": (gore_splat, -8, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:

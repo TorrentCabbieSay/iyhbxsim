@@ -101,9 +101,10 @@ final class CarSave {
 		car.getDataTracker().set(TYRE_WEAR, car.tyreWearExact);
 		car.getDataTracker().set(DIRT, car.dirtExact);
 		car.getDataTracker().set(SCRAPES, nbt.getInt("Scrapes") & 0xFFFFFF);
-		car.getDataTracker().set(BLOOD, nbt.getInt("Blood") & 0xFFFFFF);
-		// Before each tyre had its own, the four shared the top byte of the bodywork's
-		car.getDataTracker().set(TYRE_BLOOD, nbt.contains("TyreBlood", NbtElement.INT_TYPE) ? nbt.getInt("TyreBlood") : (nbt.getInt("Blood") >>> 24) * 0x01010101);
+		boolean perTyre = nbt.contains("TyreBlood", NbtElement.INT_TYPE);
+		car.getDataTracker().set(BLOOD, perTyre ? nbt.getInt("Blood") : nbt.getInt("Blood") & 0xFFFFFF);
+		// Before each tyre had its own, the four shared the top byte of the bodywork's, which the sills have now
+		car.getDataTracker().set(TYRE_BLOOD, perTyre ? nbt.getInt("TyreBlood") : (nbt.getInt("Blood") >>> 24) * 0x01010101);
 		car.getDataTracker().set(SCREEN_BLOOD, nbt.getInt("ScreenBlood") & 0xFFFF);
 		if (nbt.contains("RadioVolume", NbtElement.INT_TYPE)) {
 			car.setRadio(nbt.getString("RadioTrack"), nbt.getInt("RadioVolume"), false, Math.max(0, nbt.getInt("RadioPosition")), null);
