@@ -726,3 +726,23 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   pig and a villager got out of the way; a husk was thrown over the bonnet turning over. Not checked: the horn
   and a driven car (no driver in these runs), spray from a ford or a wet road, ruts in rain-wet earth, a second
   client.
+
+## 1.32.0: weapons swung by hand
+
+- `WeaponItem` (three `Kind`s) and `Melee` in `dev.golfgti.combat`. The client decides only that the weapon met
+  someone and where: `Swordplay` (client tick) sweeps the line of sight between this tick's look and the last
+  one's in five steps while attack is held, and sends `StrikePayload` (target, thrust, degrees a tick, height and
+  side on the target). `ClientPreAttackCallback` swallows the game's own click with a weapon in hand.
+- The server (`Melee.strike`) checks reach and line of sight, keeps its own readiness per player (the game's
+  attack cooldown is reset by every hand swing, so it cannot be used), and reckons harm from `swing`, `zone`,
+  `pierce` and `harm`, all unit-tested. Killing blows call `CorpseEntity.leave(..., cut)`, which takes the part
+  the blow landed on; survivors get `Wounds.open`.
+- Guarding is `UseAction.BLOCK` plus `ServerLivingEntityEvents.ALLOW_DAMAGE`: the blow is dealt again at a
+  fraction and the item is put down first, because the game treats anything held up with that action as a full
+  shield. Difficulty scaling is undone before the blow is dealt again (`Melee.unscaled`).
+- `HeldItemRendererMixin` brings the weapon up and leans it while attack is held (`Swordplay.pose`).
+- Checked in-game (dev server and client under Xvfb, mouse by xdotool): a longsword thrust took 5.9 and a cut
+  10.3 off a husk and lamed it; an axe swing at the neck of a zombie left a body without a head and the head
+  beside it; against a husk in iron a sword cut did 3.4 and a mace blow 5.6; guarding against a husk for five
+  seconds left 13.7 health where not guarding left 8. Not checked: the stun, the disarming, the half-sword
+  thrust, players fighting each other, a second client. Guarding has no pose of its own in first person.

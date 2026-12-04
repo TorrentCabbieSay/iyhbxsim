@@ -49,8 +49,6 @@ public final class Swordplay {
 	private static float prevLeanTurn;
 	private static float leanDrop;
 	private static float prevLeanDrop;
-	private static float guard;
-	private static float prevGuard;
 
 	private Swordplay() {
 	}
@@ -74,11 +72,10 @@ public final class Swordplay {
 		prevRaised = raised;
 		prevLeanTurn = leanTurn;
 		prevLeanDrop = leanDrop;
-		prevGuard = guard;
 		if (weapon == null || client.currentScreen != null || !player.isAlive()) {
 			held = false;
 			power = 0f;
-			raised = leanTurn = leanDrop = guard = 0f;
+			raised = leanTurn = leanDrop = 0f;
 			return;
 		}
 		boolean pressed = client.options.attackKey.isPressed();
@@ -91,7 +88,6 @@ public final class Swordplay {
 		float yaw = player.getYaw();
 		float pitch = player.getPitch();
 		raised += ((pressed ? 1f : 0f) - raised) * 0.35f;
-		guard += ((player.isUsingItem() ? 1f : 0f) - guard) * 0.4f;
 		leanTurn += ((pressed && held ? MathHelper.wrapDegrees(yaw - lastYaw) : 0f) - leanTurn) * 0.5f;
 		leanDrop += ((pressed && held ? pitch - lastPitch : 0f) - leanDrop) * 0.5f;
 		if (pressed && !held) {
@@ -172,12 +168,6 @@ public final class Swordplay {
 	 * held, trailing a little behind the turn of the view and leaning into it, so that the swing is seen.
 	 */
 	public static void pose(MatrixStack matrices, float tickDelta) {
-		float held = MathHelper.lerp(tickDelta, prevGuard, guard);
-		if (held > 0.01f) {
-			// On guard the weapon is held across the body, between it and what is coming
-			matrices.translate(-0.34f * held, 0.16f * held, -0.05f * held);
-			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(62f * held));
-		}
 		float up = MathHelper.lerp(tickDelta, prevRaised, raised);
 		if (up < 0.01f) {
 			return;
