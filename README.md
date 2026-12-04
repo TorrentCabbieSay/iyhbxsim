@@ -244,6 +244,13 @@ Monza's layout is drawn from the shape of the circuit, not surveyed: the order, 
 corners and straights are the real ones, the chicanes are opened out to what an eleven-block road can turn, and it
 is flat, as the real one very nearly is.
 
+Monza is also dressed as the park it stands in: woodland and undergrowth close to the road, grass verges, sponsor
+hoardings and catch fences along the walls, roofed grandstands on the main straight and terraces at the corners, a
+paddock behind the pits, a podium, a tricolour gantry, marshals' posts, and a length of the old banking crossing the
+road after the Serraglio on its stilts.
+
+![Monza's main straight at night](docs/track_monza_straight.png)
+
 ## The city
 
 Since 1.21.0 a whole city to drive in is built by a command, the way the race tracks are:

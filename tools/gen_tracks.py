@@ -55,6 +55,15 @@ LAMP = "minecraft:sea_lantern"
 GLASS = "minecraft:light_blue_stained_glass"
 LINE = "golfgti:timing_line"
 SECTOR = "golfgti:timing_sector"
+GREEN = "minecraft:green_concrete"
+MOSS = "minecraft:moss_block"
+PODZOL = "minecraft:podzol"
+COARSE = "minecraft:coarse_dirt"
+BARS = "minecraft:iron_bars"
+BRICKS = "minecraft:stone_bricks"
+BUSH = "minecraft:oak_leaves[persistent=true]"
+UNDERGROWTH = ("minecraft:short_grass",) * 7 + ("minecraft:fern",) * 2 + (BUSH,) * 2 + (
+    "minecraft:oxeye_daisy", "minecraft:dandelion", "minecraft:poppy", "minecraft:cornflower")
 
 
 def trace(segments):
@@ -114,6 +123,8 @@ def smooth(values, blocks):
 
 
 class Site:
+    REACH = 36      # how far from the centre line the lap is measured
+
     def __init__(self, name, title, segments, straight, trees, seed):
         self.name, self.title = name, title
         self.world = {}
@@ -181,7 +192,7 @@ class Site:
         """For every block of the site: how far it is from the centre line, which sample is nearest, which side it is on."""
         self.dist = np.full((self.nx, self.nz), 1e9)
         self.idx = np.zeros((self.nx, self.nz), dtype=np.int32)
-        reach = 36
+        reach = self.REACH
         for i in range(self.n):
             cx, cz = self.X[i] + self.hx, self.Z[i] + self.hz
             x0, x1 = max(0, int(cx) - reach), min(self.nx, int(cx) + reach + 1)
@@ -397,9 +408,10 @@ class Site:
                 if self.world.get((x, 0, z)) in (GRASS, GRAVEL) and (x, 1, z) not in self.world:
                     self.world[(x, 0, z)] = LAMP
 
+    KINDS = (("minecraft:oak_log", "minecraft:oak_leaves[persistent=true]"), ("minecraft:birch_log", "minecraft:birch_leaves[persistent=true]"),
+             ("minecraft:spruce_log", "minecraft:spruce_leaves[persistent=true]"), ("minecraft:oak_log", "minecraft:oak_leaves[persistent=true]"))
+
     def trees(self, count):
-        kinds = (("minecraft:oak_log", "minecraft:oak_leaves[persistent=true]"), ("minecraft:birch_log", "minecraft:birch_leaves[persistent=true]"),
-                 ("minecraft:spruce_log", "minecraft:spruce_leaves[persistent=true]"), ("minecraft:oak_log", "minecraft:oak_leaves[persistent=true]"))
         planted = 0
         for _ in range(count * 30):
             if planted == count:
@@ -409,24 +421,27 @@ class Site:
                 continue
             if any(self.world.get((x + a, 0, z + b)) != GRASS or (x + a, z + b) in self.reserved for a in range(-3, 4) for b in range(-3, 4)):
                 continue
-            log, leaves = kinds[self.rng.randrange(len(kinds))]
-            height = self.rng.randint(4, 7)
-            spruce = "spruce" in log
-            for y in range(1, height + 1):
-                self.put(x, y, z, log)
-            for layer, y in enumerate(range(height - 2 if not spruce else 3, height + 2)):
-                top = height + 1 - y
-                radius = min(2, top + (0 if spruce else 1)) if not spruce else (2 if top % 2 == 1 and top > 0 else 1 if top else 0)
-                if not spruce and top == 0:
-                    radius = 1
-                for a in range(-radius, radius + 1):
-                    for b in range(-radius, radius + 1):
-                        if (a, b) != (0, 0) or y > height:
-                            if abs(a) + abs(b) < 2 * radius or radius == 0 or (a + b + y) % 2 == 0:
-                                self.put(x + a, y, z + b, leaves)
-            if spruce:
-                self.put(x, height + 2, z, leaves)
+            self.tree(x, z)
             planted += 1
+
+    def tree(self, x, z, taller=0):
+        log, leaves = self.KINDS[self.rng.randrange(len(self.KINDS))]
+        height = self.rng.randint(4, 7) + taller
+        spruce = "spruce" in log
+        for y in range(1, height + 1):
+            self.put(x, y, z, log)
+        for layer, y in enumerate(range(height - 2 if not spruce else 3, height + 2)):
+            top = height + 1 - y
+            radius = min(2, top + (0 if spruce else 1)) if not spruce else (2 if top % 2 == 1 and top > 0 else 1 if top else 0)
+            if not spruce and top == 0:
+                radius = 1
+            for a in range(-radius, radius + 1):
+                for b in range(-radius, radius + 1):
+                    if (a, b) != (0, 0) or y > height:
+                        if abs(a) + abs(b) < 2 * radius or radius == 0 or (a + b + y) % 2 == 0:
+                            self.put(x + a, y, z + b, leaves)
+        if spruce:
+            self.put(x, height + 2, z, leaves)
 
     # ------------------------------------------------------------ output
     def tiles(self):
@@ -500,7 +515,10 @@ class Site:
     def plan(self, scale=2):
         colours = {ROAD: (88, 90, 94), WHITE: (232, 232, 228), YELLOW: (240, 190, 40), RED: (170, 40, 36), BLACK: (24, 24, 28), PAVING: (150, 150, 146),
                    GRASS: (88, 132, 58), GRAVEL: (196, 180, 140), SLAB: (176, 176, 172), LAMP: (190, 230, 220), GLASS: (120, 170, 210),
-                   LINE: (250, 250, 250), SECTOR: (240, 150, 30)}
+                   LINE: (250, 250, 250), SECTOR: (240, 150, 30), GREEN: (58, 112, 50), MOSS: (98, 140, 58), PODZOL: (104, 92, 52),
+                   COARSE: (120, 100, 70), "minecraft:orange_concrete": (224, 110, 20), "minecraft:green_wool": (58, 112, 50),
+                   "minecraft:white_wool": (232, 232, 228), "minecraft:red_wool": (170, 40, 36), "minecraft:gold_block": (240, 200, 60)}
+        colours.update({plant: (78, 124, 52) for plant in UNDERGROWTH if "leaves" not in plant})
         image = Image.new("RGB", (self.nx * scale, self.nz * scale))
         px = image.load()
         tops = {}
@@ -516,6 +534,294 @@ class Site:
                 for b in range(scale):
                     px[(x + self.hx) * scale + a, (z + self.hz) * scale + b] = colour
         image.save(os.path.join("docs", "track_%s.png" % self.name), optimize=True)
+
+
+class Monza(Site):
+    """
+    Monza dressed as the place it is: green behind the kerbs, hoardings on the walls and catch
+    fences by the crowd, roofed stands along the straight and terraces in the flag's colours at the corners, a
+    paddock behind the pits, the old banking crossing the Serraglio on its bridge, and the royal park's woods
+    close up to the walls.
+    """
+    REACH = 48
+    TRICOLOUR = (GREEN, WHITE, RED)
+    FLAG = ("minecraft:green_wool", "minecraft:white_wool", "minecraft:red_wool")
+    SOIL = (GRASS, MOSS, PODZOL, COARSE)
+    LANE = 14
+
+    def frame(self):
+        """The line, the row of the main straight, and where the pit lane starts and ends."""
+        xs, zs = int(round(self.X[0])), int(math.floor(self.Z[0]))
+        before, after = self.straight
+        return xs, zs, xs + before, xs - after
+
+    # ------------------------------------------------------------ pits
+    def pits(self):
+        super().pits()
+        xs, zs, east, west = self.frame()
+        g0, g1 = west + 12, east - 12
+        zf, zb = zs - self.LANE - 5, zs - self.LANE - 14
+
+        # Paddock: an apron behind the garages, walled in, with the teams' lorries backed up to them
+        for x in range(g0 - 6, g1 + 7):
+            for z in range(zb - 26, zb):
+                if self.world.get((x, 0, z)) == GRASS:
+                    self.world[(x, 0, z)] = PAVING
+                self.reserved.add((x, z))
+        for x in range(g0 - 7, g1 + 8):
+            if not xs + 10 <= x <= xs + 15:
+                self.put(x, 1, zb - 27, PAVING)
+                self.put(x, 2, zb - 27, SLAB)
+        for z in range(zb - 26, zb):
+            for x in (g0 - 7, g1 + 7):
+                self.put(x, 1, z, PAVING)
+                self.put(x, 2, z, SLAB)
+        teams = (RED, "minecraft:blue_concrete", YELLOW, WHITE, GREEN, BLACK, "minecraft:orange_concrete", "minecraft:light_blue_concrete")
+        for k, x0 in enumerate(range(g0 + 3, g1 - 22, 8)):
+            if abs(x0 + 1 - xs) < 8:
+                continue
+            colour = teams[k % len(teams)]
+            self.fill(x0, x0 + 2, 1, 1, zb - 21, zb - 10, BLACK)
+            self.fill(x0, x0 + 2, 2, 4, zb - 21, zb - 14, colour)
+            self.fill(x0, x0 + 2, 2, 3, zb - 12, zb - 10, RED if colour == WHITE else WHITE)
+            self.fill(x0, x0 + 2, 3, 3, zb - 10, zb - 10, GLASS)
+        cx, cz = g1 - 9, zb - 15
+        for a in range(-6, 7):
+            for b in range(-6, 7):
+                if 4.6 <= math.hypot(a, b) < 5.6:
+                    self.world[(cx + a, 0, cz + b)] = YELLOW
+        self.text("H", cx - 1, cz - 2)
+
+        # The podium, out over the pit lane beside the line
+        for x in range(xs - 13, xs - 5):
+            self.put(x, 5, zf + 2, PAVING)
+            self.put(x, 6, zf + 2, BARS)
+        for x, block, tall in ((xs - 10, "minecraft:iron_block", 1), (xs - 9, "minecraft:gold_block", 2), (xs - 8, "minecraft:copper_block", 1)):
+            self.fill(x, x, 6, 5 + tall, zf + 1, zf + 1, block)
+
+    # ------------------------------------------------------------ dressing
+    def lamps(self):
+        super().lamps()
+        run = np.where(self.right, self.run_right[self.idx], self.run_left[self.idx])
+        run[run < 3] = 0
+        # How far a block lies behind the wall; negative between the wall and the road
+        self.beyond = self.dist - (HW + 4 + run)
+        self.verges()
+        self.walls()
+        self.main_stands()
+        self.terraces()
+        self.gantry()
+        self.banking()
+        self.marshals()
+
+    def verges(self):
+        """Green paint behind the kerbs."""
+        for gx in range(self.nx):
+            for gz in range(self.nz):
+                d, i = self.dist[gx, gz], self.idx[gx, gz]
+                if d > HW + 4:
+                    continue
+                key = (gx - self.hx, 0, gz - self.hz)
+                block = self.world[key]
+                if self.kerbed[i] and HW + 2 < d <= HW + 3.3 and block in (GRASS, GRAVEL):
+                    self.world[key] = GREEN
+
+    def walls(self):
+        """Hoardings on the walls of the straights; catch fences on the pit wall and before the main stands."""
+        xs, zs, east, west = self.frame()
+        panels = (RED, WHITE, GREEN, YELLOW, "minecraft:blue_concrete", WHITE)
+        for gx, gz in np.argwhere(self.barrier):
+            x, z, i = int(gx) - self.hx, int(gz) - self.hz, self.idx[gx, gz]
+            if self.world.get((x, 2, z)) != SLAB:
+                continue
+            if abs(z - zs) < 16 and west - 50 <= x <= east + 50:
+                if (z > zs and xs - 60 <= x <= xs + 68) or (z < zs and west <= x <= east):
+                    self.put(x, 3, z, BARS)
+                    self.put(x, 4, z, BARS)
+                continue
+            panel = int(i * STEP / 8)
+            if panel % 4 == 1 and not self.kerbed[i]:
+                self.put(x, 2, z, panels[panel // 4 % len(panels)])
+                self.put(x, 3, z, panels[panel // 4 % len(panels)])
+
+    def main_stands(self):
+        """A roof over the whole of each stand on the straight, a fascia in the flag's colours, lights and flags."""
+        xs, zs, east, west = self.frame()
+        for s0, s1 in ((xs - 58, xs - 6), (xs + 6, xs + 66)):
+            for x in range(s0, s1 + 1):
+                for z in range(zs + 14, zs + 18):
+                    self.put(x, 11, z, "minecraft:smooth_stone")
+                self.put(x, 11, zs + 13, self.TRICOLOUR[(x - s0) * 3 // (s1 - s0 + 1)])
+                if (x - s0) % 13 == 6:
+                    self.put(x, 10, zs + 16, LAMP)
+            for x in (s0, (s0 + s1) // 2 - 1, s1 - 3):
+                self.fill(x, x, 12, 16, zs + 20, zs + 20, BARS)
+                for k, colour in enumerate(self.FLAG):
+                    self.fill(x + 1 + k, x + 1 + k, 15, 16, zs + 20, zs + 20, colour)
+
+    def terraces(self):
+        """Open terraces behind a catch fence on the outside of the corners, following the road round."""
+        rows = 5
+        half = int(26 / STEP)
+        for at, name in self.names:
+            if name == "SERRAGLIO":
+                continue
+            outside = self.right != (self.K[at] > 0)
+            # At the corner if there is room, or else a little before or after it
+            for shift in (0, 40, -40, 70, -70):
+                i = at + int(shift / STEP)
+                span = (self.idx >= i - half) & (self.idx <= i + half) & outside & (self.dist < self.REACH)
+                cells = np.argwhere(span & (self.beyond >= 4) & (self.beyond < 5 + rows))
+                if all(self.world.get((gx - self.hx, 0, gz - self.hz)) == GRASS and (gx - self.hx, gz - self.hz) not in self.reserved
+                       for gx, gz in cells):
+                    break
+            else:
+                print("  no room for a terrace at", name)
+                continue
+            for gx, gz in np.argwhere(span & self.barrier):
+                self.fill(int(gx) - self.hx, int(gx) - self.hx, 3, 4, int(gz) - self.hz, int(gz) - self.hz, BARS)
+            for gx, gz in cells:
+                x, z, row = int(gx) - self.hx, int(gz) - self.hz, int(self.beyond[gx, gz] - 4)
+                along = int(self.idx[gx, gz] * STEP)
+                if row >= rows:
+                    self.fill(x, x, 1, rows + 2, z, z, BRICKS)
+                    continue
+                if row:
+                    self.fill(x, x, 1, row, z, z, BRICKS)
+                self.put(x, row + 1, z, PAVING if along % 12 == 6 else self.TRICOLOUR[along // 12 % 3])
+
+    def gantry(self):
+        """The circuit's name on a bridge across the road, between the pit exit and the first chicane."""
+        xs, zs, east, west = self.frame()
+        xb = west - 44 - 14
+        # The lettering on the ground is too small to read on a sign from a car
+        wide = {"M": "1000111011101011000110001", "O": "0111010001100011000101110", "N": "1000111001101011001110001",
+                "Z": "1111100010001000100011111", "A": "0111010001111111000110001"}
+        for z in (zs - 16, zs + 16):
+            self.fill(xb - 1, xb, 1, 13, z, z, PAVING)
+        self.fill(xb - 1, xb, 7, 13, zs - 15, zs + 15, BLACK)
+        for z in range(zs - 15, zs + 16):
+            for y in (7, 13):
+                # Each face reads from the driver's left, so the two are mirrored
+                self.put(xb, y, z, self.TRICOLOUR[(zs + 15 - z) * 3 // 31])
+                self.put(xb - 1, y, z, self.TRICOLOUR[(z - zs + 15) * 3 // 31])
+        for i, ch in enumerate(self.title):
+            for row in range(5):
+                for col in range(5):
+                    if wide[ch][row * 5 + col] == "1":
+                        self.put(xb, 12 - row, zs + 14 - (i * 6 + col), WHITE)
+                        self.put(xb - 1, 12 - row, zs - 14 + (i * 6 + col), WHITE)
+        for z in (zs - 4, zs + 4):
+            self.put(xb, 6, z, LAMP)
+
+    def banking(self):
+        """
+        A length of the old high-speed oval: weathered concrete on stilts, tilted towards the inside of its curve,
+        crossing the road to the Ascari on a bridge as the real one does after the Serraglio.
+        """
+        ib = next(i for i, name in self.names if name == "SERRAGLIO") + int(60 / STEP)
+        px, pz, th = self.X[ib], self.Z[ib], self.TH[ib]
+        tx, tz = math.cos(th), math.sin(th)
+        radius, half, spread = 64.0, 4.5, math.radians(40)
+        best = None
+        for sign in (1, -1):
+            cx, cz = px + sign * radius * tx, pz + sign * radius * tz
+            cells, clash = [], 0
+            for gx in range(max(0, int(cx + self.hx - radius - 6)), min(self.nx, int(cx + self.hx + radius + 7))):
+                for gz in range(max(0, int(cz + self.hz - radius - 6)), min(self.nz, int(cz + self.hz + radius + 7))):
+                    vx, vz = gx - self.hx + 0.5 - cx, gz - self.hz + 0.5 - cz
+                    r = math.hypot(vx, vz)
+                    if not radius - half <= r < radius + half:
+                        continue
+                    phi = math.atan2(-vx * tz + vz * tx, -sign * (vx * tx + vz * tz))
+                    if abs(phi) > spread:
+                        continue
+                    if self.dist[gx, gz] < HW + 8 and abs(self.idx[gx, gz] - ib) * STEP > 40:
+                        clash += 1
+                    cells.append((gx, gz, r, phi))
+            if best is None or clash < best[0]:
+                best = (clash, cells)
+        assert best[0] == 0, "the banking runs into the lap"
+        concrete = (PAVING,) * 6 + ("minecraft:andesite", "minecraft:cobblestone", "minecraft:mossy_cobblestone")
+        for gx, gz, r, phi in best[1]:
+            if abs(phi) > spread - 0.07 and self.rng.random() < 0.5:
+                continue        # the broken ends
+            x, z = gx - self.hx, gz - self.hz
+            deck = 7 + int((r - radius + half) * 0.5)
+            self.put(x, deck - 1, z, PAVING)
+            self.put(x, deck, z, self.rng.choice(concrete))
+            if r >= radius + half - 1:
+                self.put(x, deck + 1, z, SLAB)
+            if (radius * phi) % 9 < 1 and self.dist[gx, gz] > HW + 6 and abs(r - radius) > half - 1.2:
+                self.fill(x, x, 1, deck - 2, z, z, BRICKS)
+
+    def marshals(self):
+        """Marshals' posts behind the wall every hundred blocks or so, on alternate sides."""
+        xs, zs, east, west = self.frame()
+        gap = int(100 / STEP)
+        for i in range(int(40 / STEP), self.n, gap):
+            left = i // gap % 2 == 0
+            run = (self.run_left if left else self.run_right)[i]
+            x, z = self.at(i, (-1 if left else 1) * (HW + 8 + (run if run >= 3 else 0)))
+            if abs(z - zs) < 40 and west - 60 <= x <= east + 60:
+                continue
+            if any(self.world.get((x + a, 0, z + b)) != GRASS or (x + a, z + b) in self.reserved
+                   for a in range(-2, 3) for b in range(-2, 3)):
+                continue
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    self.world[(x + a, 0, z + b)] = PAVING
+                    self.put(x + a, 3, z + b, "minecraft:orange_concrete")
+                    if a and b:
+                        self.fill(x + a, x + a, 1, 2, z + b, z + b, WHITE)
+
+    # ------------------------------------------------------------ the park
+    def trees(self, count):
+        """Woods up to the walls, taller in places, on a floor of leaf litter, moss, ferns and flowers."""
+        # Nothing grows within six blocks of a road that has no wall beside it: the pit lane and its apron
+        near = np.zeros((self.nx, self.nz), dtype=bool)
+        for (x, y, z), block in self.world.items():
+            if y == 0 and block in (ROAD, PAVING, YELLOW):
+                near[x + self.hx, z + self.hz] = True
+        for _ in range(6):
+            grown = near.copy()
+            grown[1:, :] |= near[:-1, :]
+            grown[:-1, :] |= near[1:, :]
+            grown[:, 1:] |= near[:, :-1]
+            grown[:, :-1] |= near[:, 1:]
+            near = grown
+
+        planted = 0
+        for _ in range(count * 40):
+            if planted == count:
+                break
+            x, z = self.rng.randrange(-self.hx + 4, self.hx - 4), self.rng.randrange(-self.hz + 4, self.hz - 4)
+            if self.beyond[x + self.hx, z + self.hz] < 7 or near[x + self.hx, z + self.hz]:
+                continue
+            if any(self.world.get((x + a, 0, z + b)) != GRASS or (x + a, z + b) in self.reserved for a in range(-2, 3) for b in range(-2, 3)):
+                continue
+            self.tree(x, z, self.rng.choice((0, 0, 1, 2, 4)))
+            planted += 1
+
+        for _ in range(420):
+            x, z = self.rng.randrange(-self.hx, self.hx), self.rng.randrange(-self.hz, self.hz)
+            if self.beyond[x + self.hx, z + self.hz] < 12:
+                continue
+            radius = self.rng.randint(2, 5)
+            kind = self.rng.choice((PODZOL, PODZOL, COARSE, MOSS))
+            for a in range(-radius, radius + 1):
+                for b in range(-radius, radius + 1):
+                    if a * a + b * b <= radius * radius - self.rng.random() * radius and self.world.get((x + a, 0, z + b)) == GRASS \
+                            and self.beyond[x + a + self.hx, z + b + self.hz] >= 6:
+                        self.world[(x + a, 0, z + b)] = kind
+
+        for gx in range(self.nx):
+            for gz in range(self.nz):
+                if self.beyond[gx, gz] < 6 or near[gx, gz] or self.rng.random() > 0.05:
+                    continue
+                x, z = gx - self.hx, gz - self.hz
+                if self.world[(x, 0, z)] in self.SOIL and (x, 1, z) not in self.world:
+                    self.world[(x, 1, z)] = self.rng.choice(UNDERGROWTH)
 
 
 def block_assets():
@@ -576,7 +882,7 @@ MONZA = [
     ("s", 560 * F), ("r", 15, 70), ("l", 15, 70, "RETTIFILO"), ("s", 140 * F),
     ("r", 300 * F, 75, "CURVA GRANDE"), ("s", None), ("l", 16, 45), ("r", 16, 45, "ROGGIA"), ("s", 250 * F),
     ("r", 75 * F, 75, "LESMO 1"), ("s", 170 * F), ("r", 16, 55, "LESMO 2"),
-    ("s", 420 * F), ("l", 300 * F, 15), ("s", 380 * F),
+    ("s", 420 * F), ("l", 300 * F, 15, "SERRAGLIO"), ("s", 380 * F),
     ("l", 17, 40), ("r", 90 * F, 75, "ASCARI"), ("l", 100 * F, 20), ("s", 950 * F),
     ("r", 90 * F, 80), ("r", 220 * F, 75, "PARABOLICA"), ("s", None),
 ]
@@ -584,7 +890,7 @@ MONZA = [
 
 def main():
     block_assets()
-    for site in (Site("race_track", "GOLF-RING", GOLF_RING, (84, 60), 220, 11), Site("monza", "MONZA", MONZA, (84, 60), 800, 12)):
+    for site in (Site("race_track", "GOLF-RING", GOLF_RING, (84, 60), 220, 11), Monza("monza", "MONZA", MONZA, (84, 60), 2400, 12)):
         site.write()
         site.plan()
 
