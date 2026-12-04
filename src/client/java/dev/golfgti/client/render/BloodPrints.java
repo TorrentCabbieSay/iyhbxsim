@@ -29,6 +29,9 @@ import org.joml.Matrix4f;
  */
 public final class BloodPrints {
 	private static final Identifier TEXTURE = GolfGti.id("textures/effect/blood_track.png");
+	private static final Identifier RUT = GolfGti.id("textures/effect/rut.png");
+	/** What a rut is tinted by the ground it is in: mud, snow, sand. */
+	private static final int[] RUT_TINT = {0, 0x17110C, 0x8E9DB4, 0x8F7850};
 	private static final float HALF_WIDTH = 0.11f;
 	/** Blocks of road for one repeat of the tread. */
 	private static final float REPEAT = 0.5f;
@@ -36,6 +39,7 @@ public final class BloodPrints {
 	/** A stretch of print with its edges worked out; the light on it is looked up when it first comes into view. */
 	private static final class Print {
 		final float x0l, z0l, x0r, z0r, x1l, z1l, x1r, z1r, y, v0, v1, strength;
+		final int kind;
 		long born;
 		int light = -1;
 
@@ -44,8 +48,9 @@ public final class BloodPrints {
 			float dz = s.z1() - s.z0();
 			float length = (float) Math.sqrt(dx * dx + dz * dz);
 			// The edges run across the way the wheel went
-			float nx = length > 1.0e-4f ? -dz / length * HALF_WIDTH : HALF_WIDTH;
-			float nz = length > 1.0e-4f ? dx / length * HALF_WIDTH : 0f;
+			float half = s.kind() == 0 ? HALF_WIDTH : HALF_WIDTH * 1.25f;
+			float nx = length > 1.0e-4f ? -dz / length * half : half;
+			float nz = length > 1.0e-4f ? dx / length * half : 0f;
 			this.x0l = s.x0() + nx;
 			this.z0l = s.z0() + nz;
 			this.x0r = s.x0() - nx;
@@ -57,7 +62,8 @@ public final class BloodPrints {
 			this.y = s.y();
 			this.v0 = s.along() / REPEAT;
 			this.v1 = (s.along() + length) / REPEAT;
-			this.strength = s.strength();
+			this.strength = s.weight();
+			this.kind = Math.min(s.kind(), RUT_TINT.length - 1);
 			this.born = s.born();
 		}
 	}
@@ -112,28 +118,41 @@ public final class BloodPrints {
 		matrices.translate(-camera.x, -camera.y, -camera.z);
 		MatrixStack.Entry entry = matrices.peek();
 		Matrix4f matrix = entry.getPositionMatrix();
-		VertexConsumer consumer = consumers.getBuffer(RenderLayer.getEntityTranslucent(TEXTURE));
-		BlockPos.Mutable pos = new BlockPos.Mutable();
-		for (Print s : prints) {
-			float age = (time - s.born) / total;
-			if (age >= 1f || camera.squaredDistanceTo(s.x1l, s.y, s.z1l) > 96 * 96) {
-				continue;
-			}
-			if (s.light < 0) {
-				pos.set(s.x1l, s.y + 0.2, s.z1l);
-				if (!world.isChunkLoaded(pos)) {
+		for (int pass = 0; pass < 2; pass++) {
+			boolean ruts = pass == 0;
+			VertexConsumer consumer = null;
+			BlockPos.Mutable pos = new BlockPos.Mutable();
+			for (Print s : prints) {
+				if (s.kind != 0 != ruts) {
 					continue;
 				}
-				s.light = WorldRenderer.getLightmapCoordinates(world, pos);
+				float age = (time - s.born) / total;
+				if (age >= 1f || camera.squaredDistanceTo(s.x1l, s.y, s.z1l) > 96 * 96) {
+					continue;
+				}
+				if (s.light < 0) {
+					pos.set(s.x1l, s.y + 0.2, s.z1l);
+					if (!world.isChunkLoaded(pos)) {
+						continue;
+					}
+					s.light = WorldRenderer.getLightmapCoordinates(world, pos);
+				}
+				if (consumer == null) {
+					consumer = consumers.getBuffer(RenderLayer.getEntityTranslucent(ruts ? RUT : TEXTURE));
+				}
+				int alpha = Math.min(255, (int) (255f * (ruts ? (s.kind == BloodTracks.MUD ? 1.2f : 0.7f) : 0.9f) * s.strength * Math.min(1f, (1f - age) * 4f)));
+				// Blood dries darker
+				int tone = (int) (255f * (1f - 0.45f * Math.min(1f, age * 6f)));
+				int r = ruts ? RUT_TINT[s.kind] >> 16 & 0xFF : tone;
+				int g = ruts ? RUT_TINT[s.kind] >> 8 & 0xFF : tone;
+				int b = ruts ? RUT_TINT[s.kind] & 0xFF : tone;
+				// Blood lies over a rut where they cross
+				float y = s.y + (ruts ? 0.011f : 0.014f);
+				consumer.vertex(matrix, s.x0l, y, s.z0l).color(r, g, b, alpha).texture(0f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+				consumer.vertex(matrix, s.x1l, y, s.z1l).color(r, g, b, alpha).texture(0f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+				consumer.vertex(matrix, s.x1r, y, s.z1r).color(r, g, b, alpha).texture(1f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
+				consumer.vertex(matrix, s.x0r, y, s.z0r).color(r, g, b, alpha).texture(1f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
 			}
-			int alpha = (int) (255f * 0.9f * s.strength * Math.min(1f, (1f - age) * 4f));
-			// Blood dries darker
-			int tone = (int) (255f * (1f - 0.45f * Math.min(1f, age * 6f)));
-			float y = s.y + 0.014f;
-			consumer.vertex(matrix, s.x0l, y, s.z0l).color(tone, tone, tone, alpha).texture(0f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
-			consumer.vertex(matrix, s.x1l, y, s.z1l).color(tone, tone, tone, alpha).texture(0f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
-			consumer.vertex(matrix, s.x1r, y, s.z1r).color(tone, tone, tone, alpha).texture(1f, s.v1).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
-			consumer.vertex(matrix, s.x0r, y, s.z0r).color(tone, tone, tone, alpha).texture(1f, s.v0).overlay(OverlayTexture.DEFAULT_UV).light(s.light).normal(entry, 0f, 1f, 0f);
 		}
 		matrices.pop();
 	}

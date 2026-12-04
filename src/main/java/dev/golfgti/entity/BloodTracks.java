@@ -25,12 +25,28 @@ public final class BloodTracks extends PersistentState {
 		public Segment aged(long ticks) {
 			return new Segment(this.x0, this.z0, this.x1, this.z1, this.y, this.along, this.strength, this.born - ticks);
 		}
+
+		/** What it is printed in. Ruts are kept with the blood: their strength is counted upwards from twice their kind. */
+		public int kind() {
+			return (int) (this.strength / 2f);
+		}
+
+		/** How heavy it is, 0 to 1, whatever it is printed in. */
+		public float weight() {
+			return this.strength - 2f * kind();
+		}
 	}
 
 	public static final int LIFETIME = 12000;
 	/** Every second of rain ages the prints by as much as this many ticks more. */
 	public static final int RAIN_AGEING = 60;
-	private static final int LIMIT = 6000;
+	private static final int LIMIT = 9000;
+	/** What a wheel can leave its tread in besides blood. */
+	public static final int MUD = 1;
+	public static final int SNOW = 2;
+	public static final int SAND = 3;
+	/** A rut is laid in stretches of this many blocks, so that a long drive does not crowd everything else out. */
+	static final double RUT_STRETCH = 0.75;
 	private static final int PACKET = 400;
 	private static final Type<BloodTracks> TYPE = new Type<>(BloodTracks::new, BloodTracks::read, null);
 
@@ -44,6 +60,9 @@ public final class BloodTracks extends PersistentState {
 	}
 
 	private static final Map<GolfEntity, Trail> TRAILS = new WeakHashMap<>();
+	private static final Map<GolfEntity, Trail> RUTS = new WeakHashMap<>();
+	/** When each wheel of a car was last seen on soft ground, which is not when it last laid a stretch of rut. */
+	private static final Map<GolfEntity, long[]> RUT_SEEN = new WeakHashMap<>();
 
 	private final ArrayDeque<Segment> segments = new ArrayDeque<>();
 	private final List<Segment> fresh = new ArrayList<>();
@@ -97,6 +116,52 @@ public final class BloodTracks extends PersistentState {
 			trail.y[wheel] = y;
 			trail.z[wheel] = z;
 			trail.time[wheel] = time;
+		}
+	}
+
+	/**
+	 * A car has moved on soft ground: each wheel presses its tread into it, the deeper the heavier. {@code lift}
+	 * is how far the wheels have sunk below the face of the ground, which is where the rut is seen.
+	 */
+	static void rut(GolfEntity car, int kind, float weight, double lift) {
+		if (!(car.getWorld() instanceof ServerWorld world) || car.spec.tracked || car.isTouchingWater()) {
+			return;
+		}
+		BloodTracks tracks = null;
+		Trail trail = RUTS.computeIfAbsent(car, key -> new Trail());
+		long[] seen = RUT_SEEN.computeIfAbsent(car, key -> new long[4]);
+		long time = world.getTime();
+		double yaw = Math.toRadians(car.getYaw());
+		double fx = -Math.sin(yaw);
+		double fz = Math.cos(yaw);
+		for (int wheel = 0; wheel < 4; wheel++) {
+			if (car.isWheelLost(wheel)) {
+				continue;
+			}
+			double lx = car.wheelAcross(wheel);
+			double lz = car.wheelAlong(wheel);
+			double x = car.getX() + fz * lx + fx * lz;
+			double z = car.getZ() - fx * lx + fz * lz;
+			double y = car.getY() + lift;
+			double length = Math.hypot(x - trail.x[wheel], z - trail.z[wheel]);
+			boolean joins = joins(time - seen[wheel], length, y - trail.y[wheel]);
+			seen[wheel] = time;
+			if (joins && length < RUT_STRETCH) {
+				continue;
+			}
+			if (joins) {
+				if (tracks == null) {
+					tracks = of(world);
+				}
+				tracks.add(new Segment((float) trail.x[wheel], (float) trail.z[wheel], (float) x, (float) z, (float) y, trail.along[wheel],
+						2f * kind + MathHelper.clamp(weight, 0.05f, 1f), time));
+				trail.along[wheel] = (trail.along[wheel] + (float) length) % 64f;
+			} else {
+				trail.along[wheel] = 0f;
+			}
+			trail.x[wheel] = x;
+			trail.y[wheel] = y;
+			trail.z[wheel] = z;
 		}
 	}
 

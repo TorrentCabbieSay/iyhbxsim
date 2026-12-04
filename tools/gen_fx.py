@@ -307,6 +307,11 @@ def gen_effects():
     red = 0.42 + 0.16 * blot
     save(rgba(np.dstack([red, red * 0.06, red * 0.05]), a), os.path.join(EFFECT, "blood_track.png"))
 
+    # the same tread pressed into soft ground: white, to be tinted by what the ground is
+    a = np.clip((0.5 + 0.5 * block) * shoulder * (0.7 + 0.3 * grain), 0, 1)
+    one = np.ones_like(a)
+    save(rgba(np.dstack([one, one, one]), a), os.path.join(EFFECT, "rut.png"))
+
 
 def blot(n, seed, rad=0.6, wobble=0.16, ragged=0.22):
     """A ragged round stain: its cover (0..1) and how far in from its edge each point is (0 at the edge, 1 at the middle)."""
@@ -361,6 +366,30 @@ def gen_blood():
 
 # ---------------------------------------------------------------- sprite lists
 
+def gen_spill():
+    """Fuel on the ground: a ragged, thin film with the rainbow sheen of petrol, and the block that lies flat."""
+    n = 32
+    cover, depth = blot(n, 311, rad=0.98, wobble=0.1, ragged=0.3)
+    swirl = fbm(n, 317, 3, 3)
+    hue = (swirl * 2.2 + depth * 0.8) % 1.0
+    sheen = np.dstack([0.5 + 0.5 * np.cos(6.283 * (hue + k)) for k in (0.0, 0.33, 0.67)])
+    base = np.array([0.24, 0.19, 0.08])
+    rgb = base * (0.8 + 0.4 * depth[..., None]) + sheen * 0.22 * smooth(0.15, 0.6, depth)[..., None]
+    alpha = cover * (0.45 + 0.3 * depth)
+    block = os.path.join(ASSETS, "textures/block")
+    os.makedirs(block, exist_ok=True)
+    save(rgba(np.clip(rgb, 0, 1), alpha), os.path.join(block, "fuel_spill.png"))
+    model = {"ambientocclusion": False, "textures": {"particle": "golfgti:block/fuel_spill", "film": "golfgti:block/fuel_spill"},
+             "elements": [{"from": [0, 0.25, 0], "to": [16, 0.25, 16], "shade": False,
+                           "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#film"}, "down": {"uv": [0, 0, 16, 16], "texture": "#film"}}}]}
+    for path, data in ((os.path.join(ASSETS, "models/block/fuel_spill.json"), model),
+                       (os.path.join(ASSETS, "blockstates/fuel_spill.json"),
+                        {"variants": {"": [{"model": "golfgti:block/fuel_spill", "y": r} for r in (0, 90, 180, 270)]}})):
+        with open(path, "w") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+
+
 def gen_json():
     os.makedirs(PJSON, exist_ok=True)
     sets = {
@@ -394,6 +423,7 @@ def main():
     gen_shards()
     gen_effects()
     gen_blood()
+    gen_spill()
     gen_json()
     print("wrote particle and effect textures")
 

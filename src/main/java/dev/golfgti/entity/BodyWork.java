@@ -204,6 +204,10 @@ final class BodyWork {
 
 		boolean rain = world.hasRain(car.getBlockPos().up(2));
 		Surface under = ground ? car.physics.surfaceUnder() : Surface.ROAD;
+		if (ground) {
+			Ground.roll(car, under, rain);
+		}
+		Spray.tick(car, rain, ground);
 		if (under.loose && under != Surface.SNOW && absSpeed > 2f) {
 			car.dirtExact += absSpeed * (rain ? 2.4e-5f : 8.0e-6f);
 		}
@@ -583,6 +587,7 @@ final class BodyWork {
 			for (Entity near : car.getWorld().getOtherEntities(car, car.getBoundingBox().expand(0.6, 0.2, 0.6), e -> e instanceof LivingEntity && !car.isConnectedThroughVehicle(e))) {
 				near.setOnFireFor(3);
 			}
+			Ground.burn(car);
 		}
 		if (car.fuse >= 0 && car.fireAge >= car.fuse) {
 			if (car.getFuel() > 1f) {
@@ -611,6 +616,7 @@ final class BodyWork {
 		car.exploding = true;
 		world.createExplosion(car, car.getX(), car.getY() + 0.8, car.getZ(), power, false, World.ExplosionSourceType.MOB);
 		car.exploding = false;
+		Ground.blast(car);
 
 		int before = car.getParts();
 		int parts = before | P_PANELS | rearDoors() | P_GLASS | P_RADIATOR | P_TYRES | P_FIRE;
