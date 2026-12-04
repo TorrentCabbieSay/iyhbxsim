@@ -1,5 +1,7 @@
 package dev.golfgti.client.radio;
 
+import dev.golfgti.client.GuiKit;
+import dev.golfgti.client.SkinButton;
 import dev.golfgti.entity.GolfEntity;
 import java.util.List;
 import net.minecraft.client.gui.DrawContext;
@@ -52,29 +54,29 @@ public class HeadUnitScreen extends Screen {
 		}
 		showPlaylist();
 		int y = this.top + 56;
-		addDrawableChild(ButtonWidget.builder(Text.literal("<<"), button -> step(-1)).dimensions(this.left + 12, y, 28, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("\u25B6 / \u25A0"), button -> playOrStop()).dimensions(this.left + 43, y, 40, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal(">>"), button -> step(1)).dimensions(this.left + 86, y, 28, 18).build());
-		this.shuffleButton = addDrawableChild(ButtonWidget.builder(shuffleLabel(), button -> {
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.literal("<<"), button -> step(-1), this.left + 12, y, 28, 18));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.literal("\u25B6 / \u25A0"), button -> playOrStop(), this.left + 43, y, 40, 18));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.literal(">>"), button -> step(1), this.left + 86, y, 28, 18));
+		this.shuffleButton = addDrawableChild(SkinButton.of(SkinButton.KEY, shuffleLabel(), button -> {
 			RadioPlayer.shuffle = !RadioPlayer.shuffle;
 			button.setMessage(shuffleLabel());
-		}).dimensions(this.left + 117, y, 55, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("\u2212"), button -> volume(-1)).dimensions(this.left + 176, y, 36, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal("+"), button -> volume(1)).dimensions(this.left + 216, y, 36, 18).build());
+		}, this.left + 117, y, 55, 18));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.literal("\u2212"), button -> volume(-1), this.left + 176, y, 36, 18));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.literal("+"), button -> volume(1), this.left + 216, y, 36, 18));
 		int bottom = this.top + HEIGHT - 26;
-		addDrawableChild(ButtonWidget.builder(Text.translatable("golfgti.radio.folder"), button -> Util.getOperatingSystem().open(TrackLibrary.folder().toFile()))
-				.dimensions(this.left + 12, bottom, 60, 18).build());
-		this.playlistButton = addDrawableChild(ButtonWidget.builder(playlistLabel(), button -> {
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.radio.folder"), button -> Util.getOperatingSystem().open(TrackLibrary.folder().toFile()),
+					this.left + 12, bottom, 60, 18));
+		this.playlistButton = addDrawableChild(SkinButton.of(SkinButton.KEY, playlistLabel(), button -> {
 			List<String> lists = TrackLibrary.playlists();
 			this.playlist = lists.get((lists.indexOf(this.playlist) + 1) % lists.size());
 			showPlaylist();
 			button.setMessage(playlistLabel());
-		}).dimensions(this.left + 75, bottom, 112, 18).build());
-		addDrawableChild(ButtonWidget.builder(Text.translatable("golfgti.radio.rescan"), button -> {
+		}, this.left + 75, bottom, 112, 18));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.radio.rescan"), button -> {
 			TrackLibrary.rescan();
 			showPlaylist();
 			this.playlistButton.setMessage(playlistLabel());
-		}).dimensions(this.left + 190, bottom, 62, 18).build());
+		}, this.left + 190, bottom, 62, 18));
 	}
 
 	private void showPlaylist() {
@@ -178,11 +180,9 @@ public class HeadUnitScreen extends Screen {
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.renderBackground(context, mouseX, mouseY, delta);
 		// Faceplate, display window and track list well
-		context.fill(this.left, this.top, this.left + WIDTH, this.top + HEIGHT, 0xFF17171A);
-		context.drawBorder(this.left, this.top, WIDTH, HEIGHT, 0xFF4A4A50);
-		context.fill(this.left + 12, this.top + 12, this.left + WIDTH - 12, this.top + 50, 0xFF1C1206);
-		context.drawBorder(this.left + 12, this.top + 12, WIDTH - 24, 38, 0xFF000000);
-		context.fill(this.left + 12, listTop() - 2, this.left + WIDTH - 12, listTop() + ROWS * ROW + 2, 0xFF0C0C0E);
+		GuiKit.nine(context, GuiKit.PANEL_FACE, this.left, this.top, WIDTH, HEIGHT);
+		GuiKit.nine(context, GuiKit.PANEL_LCD, this.left + 10, this.top + 10, WIDTH - 20, 42);
+		GuiKit.nine(context, GuiKit.PANEL_LCD, this.left + 10, listTop() - 4, WIDTH - 20, ROWS * ROW + 8);
 	}
 
 	@Override
@@ -200,8 +200,8 @@ public class HeadUnitScreen extends Screen {
 		} else {
 			line = Text.translatable("golfgti.radio.now_playing", TrackLibrary.displayName(playing));
 		}
-		context.drawText(this.textRenderer, this.textRenderer.trimToWidth(line.getString(), inner), this.left + 16, this.top + 17, AMBER, false);
-		context.drawText(this.textRenderer, Text.translatable("golfgti.radio.volume"), this.left + 16, this.top + 35, AMBER, false);
+		context.drawText(this.textRenderer, this.textRenderer.trimToWidth(line.getString(), inner), this.left + 16, this.top + 17, AMBER, true);
+		context.drawText(this.textRenderer, Text.translatable("golfgti.radio.volume"), this.left + 16, this.top + 35, AMBER, true);
 		int bars = this.left + 16 + this.textRenderer.getWidth(Text.translatable("golfgti.radio.volume")) + 6;
 		for (int i = 0; i < GolfEntity.RADIO_MAX_VOLUME; i++) {
 			context.fill(bars + i * 6, this.top + 35, bars + i * 6 + 4, this.top + 43, i < this.car.getRadioVolume() ? AMBER : AMBER_DIM);
@@ -225,30 +225,56 @@ public class HeadUnitScreen extends Screen {
 				count = clock(at) + "   " + count;
 			}
 		}
-		context.drawText(this.textRenderer, count, this.left + WIDTH - 16 - this.textRenderer.getWidth(count), this.top + 35, AMBER, false);
+		context.drawText(this.textRenderer, count, this.left + WIDTH - 16 - this.textRenderer.getWidth(count), this.top + 35, AMBER, true);
+		levels(context, bars + GolfEntity.RADIO_MAX_VOLUME * 6 + 6, this.left + WIDTH - 20 - this.textRenderer.getWidth(count), playing);
 
 		if (this.tracks.isEmpty()) {
-			context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("golfgti.radio.no_tracks"), this.left + WIDTH / 2, listTop() + 14, 0xFFB0B0B8);
-			context.drawTextWrapped(this.textRenderer, Text.translatable("golfgti.radio.hint"), this.left + 18, listTop() + 30, inner, 0xFF808088);
+			context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("golfgti.radio.no_tracks"), this.left + WIDTH / 2, listTop() + 14, 0xFFD8B070);
+			context.drawTextWrapped(this.textRenderer, Text.translatable("golfgti.radio.hint"), this.left + 18, listTop() + 30, inner, 0xFF8A7048);
 			return;
 		}
 		for (int row = 0; row < ROWS && this.scroll + row < this.tracks.size(); row++) {
 			String track = this.tracks.get(this.scroll + row);
 			int y = listTop() + row * ROW;
 			boolean hovered = mouseX >= this.left + 12 && mouseX < this.left + WIDTH - 12 && mouseY >= y && mouseY < y + ROW;
-			if (hovered) {
-				context.fill(this.left + 13, y, this.left + WIDTH - 13, y + ROW, 0xFF26262C);
-			}
 			boolean current = track.equals(playing);
+			if (current) {
+				GuiKit.nine(context, GuiKit.ROW_LCD_PICKED, this.left + 13, y, WIDTH - 26, ROW);
+			} else if (hovered) {
+				context.fill(this.left + 14, y, this.left + WIDTH - 14, y + ROW, 0x24FFB84A);
+			}
 			String name = this.textRenderer.trimToWidth((current ? "\u25B6 " : "") + TrackLibrary.displayName(track), inner);
-			context.drawText(this.textRenderer, name, this.left + 16, y + 2, current ? AMBER : hovered ? 0xFFFFFFFF : 0xFFB0B0B8, false);
+			context.drawText(this.textRenderer, name, this.left + 16, y + 2, current ? AMBER : hovered ? 0xFFFFD890 : 0xFFA89880, false);
 		}
 		if (this.tracks.size() > ROWS) {
 			// Scroll position
 			int span = ROWS * ROW;
 			int thumb = Math.max(8, span * ROWS / this.tracks.size());
 			int offset = (span - thumb) * this.scroll / (this.tracks.size() - ROWS);
-			context.fill(this.left + WIDTH - 15, listTop() + offset, this.left + WIDTH - 13, listTop() + offset + thumb, 0xFF6A6A72);
+			GuiKit.scrollbar(context, false, this.left + WIDTH - 20, listTop(), span, listTop() + offset, thumb);
+		}
+	}
+
+	/** A row of level bars between the volume and the clock; they only dance while something plays. */
+	private void levels(DrawContext context, int from, int to, String playing) {
+		int count = Math.min(8, (to - from - 6) / 5);
+		if (count < 3) {
+			return;
+		}
+		double t = Util.getMeasuringTimeMs() / 1000.0;
+		float gain = this.car.getRadioVolume() / (float) GolfEntity.RADIO_MAX_VOLUME;
+		boolean live = !playing.isEmpty() && this.resolvedFile != null;
+		int x = from + (to - from - count * 5 + 1) / 2;
+		for (int i = 0; i < count; i++) {
+			int lit = 0;
+			if (live) {
+				double wave = Math.abs(Math.sin(t * (2.1 + i * 0.73) + i * 1.9)) * 0.6 + Math.abs(Math.sin(t * (4.3 - i * 0.31) + i)) * 0.4;
+				lit = Math.round((float) wave * 3f * (0.35f + 0.65f * gain));
+			}
+			for (int seg = 0; seg < 3; seg++) {
+				int y = this.top + 41 - seg * 3;
+				context.fill(x + i * 5, y, x + i * 5 + 4, y + 2, seg < lit ? (seg == 2 ? 0xFFFFE0A0 : AMBER) : AMBER_DIM);
+			}
 		}
 	}
 

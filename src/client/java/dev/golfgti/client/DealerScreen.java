@@ -38,8 +38,8 @@ public class DealerScreen extends Screen {
 		for (int i = 0; i < this.rows && this.scroll + i < this.vehicles.size(); i++) {
 			VehicleSpec spec = this.vehicles.get(this.scroll + i);
 			int price = Dealership.price(spec);
-			ButtonWidget buy = ButtonWidget.builder(Text.translatable("golfgti.dealer.buy"), button -> ClientPlayNetworking.send(new BuyCarPayload(this.dealer, spec.id)))
-					.dimensions(left + WIDTH - 62, this.top + i * ROW + 6, 56, 20).build();
+			ButtonWidget buy = SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dealer.buy"), button -> ClientPlayNetworking.send(new BuyCarPayload(this.dealer, spec.id)),
+					left + WIDTH - 62, this.top + i * ROW + 6, 56, 20);
 			buy.active = affordable(price);
 			addDrawableChild(buy);
 		}
@@ -78,22 +78,35 @@ public class DealerScreen extends Screen {
 	}
 
 	@Override
+	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+		super.renderBackground(context, mouseX, mouseY, delta);
+		int left = (this.width - WIDTH) / 2;
+		GuiKit.nine(context, GuiKit.PANEL_DARK, left - 10, 4, WIDTH + 20, this.height - 8);
+		GuiKit.nine(context, GuiKit.BAND, left - 4, 9, WIDTH + 8, 20);
+		for (int i = 0; i < this.rows && this.scroll + i < this.vehicles.size(); i++) {
+			int y = this.top + i * ROW;
+			boolean hover = mouseX >= left && mouseX < left + WIDTH && mouseY >= y && mouseY < y + ROW - 3;
+			GuiKit.nine(context, hover ? GuiKit.ROW_CARD_HOVER : GuiKit.ROW_CARD, left, y, WIDTH, ROW - 3);
+			context.fill(left + 5, y + 3, left + 37, y + 30, 0x1F3A3326);
+		}
+	}
+
+	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 		int left = (this.width - WIDTH) / 2;
-		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 14, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 15, 0xFFFFFF);
 		for (int i = 0; i < this.rows && this.scroll + i < this.vehicles.size(); i++) {
 			VehicleSpec spec = this.vehicles.get(this.scroll + i);
 			int y = this.top + i * ROW;
-			context.fill(left, y, left + WIDTH, y + ROW - 3, 0x66000000);
 			var matrices = context.getMatrices();
 			matrices.push();
 			matrices.translate(left + 6, y + 3, 0);
 			matrices.scale(1.875f, 1.875f, 1f);
 			context.drawItem(new ItemStack(spec.item()), 0, 0);
 			matrices.pop();
-			context.drawTextWithShadow(this.textRenderer, Text.translatable("item.golfgti." + spec.id), left + 42, y + 6, 0xFFFFFF);
-			context.drawText(this.textRenderer, Text.translatable("golfgti.dealer.mass", Math.round(spec.mass)), left + 42, y + 19, 0xA0A0A0, false);
+			context.drawText(this.textRenderer, Text.translatable("item.golfgti." + spec.id), left + 42, y + 6, 0xFF1E1A14, false);
+			context.drawText(this.textRenderer, Text.translatable("golfgti.dealer.mass", Math.round(spec.mass)), left + 42, y + 19, 0xFF6A6050, false);
 			drawPrice(context, Dealership.price(spec), left + WIDTH - 70, y + 11);
 		}
 	}
@@ -106,14 +119,14 @@ public class DealerScreen extends Screen {
 		if (loose > 0 || blocks == 0) {
 			String text = loose + "\u00d7";
 			x -= this.textRenderer.getWidth(text) + 16;
-			context.drawText(this.textRenderer, text, x, y + 4, 0x55FF55, true);
+			context.drawText(this.textRenderer, text, x, y + 4, 0xFF1E8A3A, false);
 			context.drawItem(new ItemStack(Items.EMERALD), x + this.textRenderer.getWidth(text) + 1, y - 1);
 			x -= 6;
 		}
 		if (blocks > 0) {
 			String text = blocks + "\u00d7";
 			x -= this.textRenderer.getWidth(text) + 16;
-			context.drawText(this.textRenderer, text, x, y + 4, 0x55FF55, true);
+			context.drawText(this.textRenderer, text, x, y + 4, 0xFF1E8A3A, false);
 			context.drawItem(new ItemStack(Items.EMERALD_BLOCK), x + this.textRenderer.getWidth(text) + 1, y - 1);
 		}
 	}
