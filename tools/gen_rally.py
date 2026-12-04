@@ -25,10 +25,13 @@ import json
 import math
 import os
 import random
+import sys
 
 import numpy as np
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import block_art
 import gen_tracks
 from gen_tracks import ASSETS, DATA, SECTOR, STEP, TILE, Site, trace
 
@@ -472,15 +475,8 @@ NOTES = {
 
 def block_assets():
     """Textures, models, loot, recipes and names of the stage's start and finish blocks, and everything the game says on a stage."""
-    rng = random.Random(9)
-    start = Image.new("RGB", (16, 16))
-    finish = Image.new("RGB", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = rng.randint(-4, 4)
-            chevron = (x + abs(y - 8)) % 8 < 3
-            start.putpixel((x, y), (54 + n, 190 + n, 76 + n) if chevron else (232 + n, 234 + n, 228 + n))
-            finish.putpixel((x, y), (236 + n, 200 + n, 36) if (x // 4 + y // 4) % 2 == 0 else (26 + n, 26 + n, 30 + n))
+    start = block_art.stage_start().image()
+    finish = block_art.stage_finish().image()
     for name, image, dye in (("stage_start", start, "lime_dye"), ("stage_finish", finish, "yellow_dye")):
         image.save(os.path.join(ASSETS, "textures", "block", name + ".png"))
         files = {
