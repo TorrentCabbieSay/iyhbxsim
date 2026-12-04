@@ -352,8 +352,8 @@ public class CorpseEntity extends Entity {
 		Vec3d velocity = getVelocity();
 		if (under != null && velocity.y <= 0.05) {
 			// It lies on the car and is carried, held by no more than its own weight on the paint
-			double carX = under.getX() - under.prevX;
-			double carZ = under.getZ() - under.prevZ;
+			double carX = under.stepX();
+			double carZ = under.stepZ();
 			double vx = velocity.x + MathHelper.clamp(carX - velocity.x, -0.02, 0.02);
 			double vz = velocity.z + MathHelper.clamp(carZ - velocity.z, -0.02, 0.02);
 			setVelocity(vx, 0, vz);
@@ -450,8 +450,8 @@ public class CorpseEntity extends Entity {
 		}
 		float gives = 0.12f * Math.min(1f, blood() + 0.2f) * Math.min(1f, this.wet / 400f);
 		for (GolfEntity car : getWorld().getEntitiesByClass(GolfEntity.class, getBoundingBox().expand(spread + 6.0, 1.0, spread + 6.0), Entity::isAlive)) {
-			double carX = car.getX() - car.prevX;
-			double carZ = car.getZ() - car.prevZ;
+			double carX = car.stepX();
+			double carZ = car.stepZ();
 			if (carX * carX + carZ * carZ < 0.0004 || Math.abs(car.getY() - getY()) > 0.8) {
 				continue;
 			}
@@ -504,8 +504,8 @@ public class CorpseEntity extends Entity {
 	 * passes over it flattens it, and a low floor drags it.
 	 */
 	private void beneath(GolfEntity car, double across, double along) {
-		double carX = car.getX() - car.prevX;
-		double carZ = car.getZ() - car.prevZ;
+		double carX = car.stepX();
+		double carZ = car.stepZ();
 		double moving = Math.sqrt(carX * carX + carZ * carZ);
 		if (moving < 0.04) {
 			return;

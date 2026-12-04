@@ -221,11 +221,11 @@ final class BodyWork {
 				car.addBlood(where, wash);
 			}
 			if (ground && car.getDataTracker().get(TYRE_BLOOD) != 0) {
-				// A soaked tyre prints itself dry in some 130 blocks
-				car.bloodRolled += (float) Math.hypot(car.getX() - car.prevX, car.getZ() - car.prevZ);
-				int steps = (int) (car.bloodRolled * 2f);
+				// Every block rolled prints a little of it onto the road: a soaked tyre is clean again after some 100
+				car.bloodRolled += (float) Math.hypot(car.stepX(), car.stepZ());
+				int steps = (int) (car.bloodRolled * TYRE_BLOOD_WEAR);
 				if (steps > 0) {
-					car.bloodRolled -= steps / 2f;
+					car.bloodRolled -= steps / TYRE_BLOOD_WEAR;
 					car.addBlood(BLOOD_WHEELS, -steps / 255f);
 				}
 			}

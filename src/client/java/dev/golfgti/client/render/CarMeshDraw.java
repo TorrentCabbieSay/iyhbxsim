@@ -274,7 +274,8 @@ final class CarMeshDraw {
 				float z = data[q + v * 5 + 2];
 				float alpha;
 				if (kind == GRIME_TYRE) {
-					alpha = a;
+					// The tread wears clean on the road as fast as the blood goes; the walls keep theirs for longer
+					alpha = nx > ny && nx > nz ? Math.min(1f, a * 2.5f) : a * a * (3f - 2f * a);
 				} else if (kind == GRIME_DIRT) {
 					// Thick along the sills and behind the wheels, thinning out towards the roof
 					alpha = a * (1f - smooth((y - 0.5f) / 0.8f)) + Math.max(0f, a - 0.7f) * 0.8f;

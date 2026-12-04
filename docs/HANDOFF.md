@@ -661,3 +661,15 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game (dev server and client under Xvfb): a driverless Golf sent at 80 km/h through two zombies, a
   villager and a cow; a Golf pushed at 36 km/h over a lying body, a limb, a piece of flesh and a stain, with the
   results read back from NBT. Not checked: a driven car, vehicles other than the Golf, crawlers, alloys, rain.
+
+## 1.29.1: tyres wear clean as the car is driven
+
+- `GolfEntity.stepX/stepZ` give how far a car moved from one tick to the next. On the server `prevX` is no use
+  for a car a player drives: its position is set between ticks by the driver's packets, so `getX() - prevX` is
+  zero there. `CorpseEntity` and the tyre wear in `BodyWork.tickWear` use the step. `speed` is not used for the
+  wear either: it over-reads under wheelspin.
+- Wear is `TYRE_BLOOD_WEAR` 255ths per block, a soaked tyre being clean after 100 blocks. `GRIME_TYRE` draws the
+  tread at the level itself and the walls at 2.5 times it; the print's strength is 1.3 times the level.
+- Checked in-game with a player driving (`ride Driver mount`, keys by xdotool): a tyre level of 248 read 230,
+  203, 162, 105, 38 and 0 at 14, 24, 41, 63, 89 and 119 blocks; a lying body driven over was knocked on and
+  crushed and bloodied only the two tyres of its side.

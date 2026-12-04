@@ -95,7 +95,7 @@ final class CarWheels {
 			if (bloodPass) {
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
 				String tyre = alloy ? "mod_tyre" + (axle >= 2 && CarMesh.has("wheel_rear") && CarMesh.has("mod_tyre_rear") ? "_rear" : "") : CarMesh.has("tyre") && whole.equals("wheel") ? "tyre" : whole;
-				CarMeshDraw.drawGrime(tyre, matrices.peek(), consumer, light, NO_OVERLAY, CarMeshDraw.GRIME_TYRE, Math.min(1f, blood * 1.6f), 0f, 0f);
+				CarMeshDraw.drawGrime(tyre, matrices.peek(), consumer, light, NO_OVERLAY, CarMeshDraw.GRIME_TYRE, blood, 0f, 0f);
 			} else if (alloy) {
 				// The brake stays put behind the spokes while the wheel turns
 				CarMeshDraw.draw("mod_brake_" + Tuning.Slot.BRAKES.of(mods), matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);

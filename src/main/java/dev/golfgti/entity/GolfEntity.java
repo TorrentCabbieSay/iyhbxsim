@@ -411,6 +411,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	float dirtExact;
 	/** How far the tyres have rolled since blood last wore off them. */
 	float bloodRolled;
+	/** Steps of a 255th that a block of road takes off the blood on a tyre. */
+	static final float TYRE_BLOOD_WEAR = 2.55f;
 	/** Ticks of fire after which the fuel tank goes up, or -1. */
 	int fuse = -1;
 	// Lap timing, kept by the server for as long as the car is loaded
@@ -900,6 +902,24 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		this.dataTracker.set(TYRE_BLOOD, packed & ~(0xFF << (wheel * 8)) | level << (wheel * 8));
 	}
 
+	private double tickX;
+	private double tickZ;
+	private double stepX;
+	private double stepZ;
+	private boolean tickKnown;
+
+	/**
+	 * How far the car has moved in a tick. On the server a car that a player drives is moved between ticks, by the
+	 * driver's packets, so that its previous position there is the one it already has; this is taken from tick to tick.
+	 */
+	public double stepX() {
+		return this.stepX;
+	}
+
+	public double stepZ() {
+		return this.stepZ;
+	}
+
 	/** Where a wheel is in the car's own frame: to the left of its middle line, and ahead of its middle. */
 	public double wheelAcross(int wheel) {
 		return wheel % 2 == 0 ? this.spec.track : -this.spec.track;
@@ -1105,6 +1125,14 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	@Override
 	public void tick() {
+		double stepX = getX() - this.tickX;
+		double stepZ = getZ() - this.tickZ;
+		boolean known = this.tickKnown && stepX * stepX + stepZ * stepZ < 64;
+		this.stepX = known ? stepX : 0;
+		this.stepZ = known ? stepZ : 0;
+		this.tickX = getX();
+		this.tickZ = getZ();
+		this.tickKnown = true;
 		this.prevSteer = this.steer;
 		this.prevRpm = this.rpm;
 		this.prevRoll = this.roll;

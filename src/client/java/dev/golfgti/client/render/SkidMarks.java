@@ -104,7 +104,7 @@ public final class SkidMarks {
 
 	/** The print of a tyre with this much blood on it (0 to 1). */
 	public static void markBlood(GolfEntity car, int wheel, double x, double y, double z, float blood) {
-		mark(BLOOD, car, wheel, x, y, z, MathHelper.clamp(blood * 1.8f, 0.12f, 1f));
+		mark(BLOOD, car, wheel, x, y, z, MathHelper.clamp(blood * 1.3f, 0.05f, 1f));
 	}
 
 	private static void mark(Layer layer, GolfEntity car, int wheel, double x, double y, double z, float strength) {
