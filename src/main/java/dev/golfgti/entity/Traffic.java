@@ -26,7 +26,7 @@ public final class Traffic {
 	/** Slower than this, in m/s, a vehicle frightens nobody. */
 	static final double MIN_SPEED = 4.0;
 	/** How many seconds ahead of itself a vehicle is noticed. */
-	static final double WARNING = 1.6;
+	static final double WARNING = 2.0;
 	/** How far a horn carries, in blocks. */
 	static final double EARSHOT = 14.0;
 	/** The age of each creature until which it is already getting out of the way. */
@@ -37,7 +37,7 @@ public final class Traffic {
 
 	/** How far ahead of a vehicle at this speed (m/s) creatures get out of its way, in blocks. */
 	static double reach(double speed) {
-		return speed < MIN_SPEED ? 0 : MathHelper.clamp(speed * WARNING, 6.0, 28.0);
+		return speed < MIN_SPEED ? 0 : MathHelper.clamp(speed * WARNING, 6.0, 36.0);
 	}
 
 	/** Whether what is this far ahead of the nose and this far to the side is in the way of a vehicle of this half-width. */
@@ -73,7 +73,7 @@ public final class Traffic {
 			if (inPath) {
 				// Off to the side it is already on, at right angles to the way the vehicle goes
 				double side = Math.abs(across) < 0.1 ? (car.getRandom().nextBoolean() ? 1 : -1) : Math.signum(across);
-				scare(body, new Vec3d(body.getX() - uz * across, body.getY(), body.getZ() + ux * across), uz * side, -ux * side, ahead / speed);
+				scare(body, null, uz * side, -ux * side, ahead / speed);
 			} else {
 				double away = Math.max(0.01, Math.hypot(dx, dz));
 				scare(body, car.getPos(), dx / away, dz / away, 10);
@@ -82,8 +82,9 @@ public final class Traffic {
 	}
 
 	/**
-	 * Sends a creature away from a danger, in the direction given, if it is of a kind that minds. {@code seconds}
-	 * is how long it has before the danger is on it.
+	 * Sends a creature off in the direction given, if it is of a kind that minds: straight that way, or with a
+	 * place to flee from, wherever it finds that takes it away from there. {@code seconds} is how long it has
+	 * before the danger is on it.
 	 */
 	static void scare(LivingEntity body, Vec3d danger, double awayX, double awayZ, double seconds) {
 		Integer until = STARTLED.get(body);
@@ -108,11 +109,11 @@ public final class Traffic {
 			return;
 		}
 		STARTLED.put(body, body.age + 40);
-		Vec3d to = FuzzyTargeting.findFrom(mob, 10, 4, danger);
+		Vec3d to = danger != null ? FuzzyTargeting.findFrom(mob, 10, 4, danger) : null;
 		if (to == null) {
-			to = body.getPos().add(awayX * 8, 0, awayZ * 8);
+			to = body.getPos().add(awayX * 7, 0, awayZ * 7);
 		}
-		mob.getNavigation().startMovingTo(to.x, to.y, to.z, 1.9);
+		mob.getNavigation().startMovingTo(to.x, to.y, to.z, 2.2);
 		mob.playAmbientSound();
 	}
 }

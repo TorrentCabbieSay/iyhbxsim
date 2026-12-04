@@ -36,9 +36,9 @@ class WorldReactsTest {
 	@Test
 	void creaturesGetOutOfTheWayOfWhatIsComingAtThem() {
 		assertEquals(0, Traffic.reach(3));
-		assertEquals(6.4, Traffic.reach(4), 1.0e-9);
-		assertEquals(16, Traffic.reach(10), 1.0e-9);
-		assertEquals(28, Traffic.reach(40));
+		assertEquals(8, Traffic.reach(4), 1.0e-9);
+		assertEquals(20, Traffic.reach(10), 1.0e-9);
+		assertEquals(36, Traffic.reach(40));
 		assertTrue(Traffic.inPath(8, 0.5, 0.9, 16));
 		assertTrue(Traffic.inPath(8, -2.4, 0.9, 16));
 		// Well to the side, behind, or further off than it has been noticed

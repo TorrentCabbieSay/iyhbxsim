@@ -8,7 +8,6 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.Vec3d;
 
 /**
  * Water thrown out sideways by a vehicle that takes a ford or a wet road at speed. Whoever stands beside it is
@@ -76,7 +75,7 @@ public final class Spray {
 			}
 			world.spawnParticles(ParticleTypes.SPLASH, body.getX(), body.getY() + body.getHeight() * 0.6, body.getZ(), 16, body.getWidth() * 0.4, body.getHeight() * 0.3, body.getWidth() * 0.4, 0.1);
 			body.playSound(SoundEvents.ENTITY_GENERIC_SPLASH, 0.5f, 1.2f + car.getRandom().nextFloat() * 0.3f);
-			Traffic.scare(body, new Vec3d(body.getX() - fz * across, body.getY(), body.getZ() + fx * across), fz * side, -fx * side, 10);
+			Traffic.scare(body, null, fz * side, -fx * side, 10);
 		}
 	}
 

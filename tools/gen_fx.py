@@ -369,7 +369,7 @@ def gen_blood():
 def gen_spill():
     """Fuel on the ground: a ragged, thin film with the rainbow sheen of petrol, and the block that lies flat."""
     n = 32
-    cover, depth = blot(n, 311, rad=0.74, wobble=0.1, ragged=0.3)
+    cover, depth = blot(n, 311, rad=0.98, wobble=0.1, ragged=0.3)
     swirl = fbm(n, 317, 3, 3)
     hue = (swirl * 2.2 + depth * 0.8) % 1.0
     sheen = np.dstack([0.5 + 0.5 * np.cos(6.283 * (hue + k)) for k in (0.0, 0.33, 0.67)])
