@@ -749,19 +749,9 @@ def previews(mesh, img):
 
 
 def icon(mesh, img):
-    im = render(mesh, img, (-7.0, 5.0, -10.0), (0, 0.4, -0.6), ramp=0.0, W=600, H=600, fov=34, alpha_bg=True)
-    bb = im.getbbox()
-    if bb:
-        im = im.crop(bb)
-    side = max(im.size)
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(im, ((side - im.size[0]) // 2, (side - im.size[1]) // 2))
-    canvas = canvas.resize((60, 60), Image.LANCZOS)
-    out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    out.paste(canvas, (2, 2))
-    a = np.asarray(out).copy()
-    a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-    Image.fromarray(a, "RGBA").save(os.path.join(ASSETS, "textures/item/car_trailer.png"))
+    import icon_common
+    im = render(mesh, img, (-7.0, 5.0, -10.0), (0, 0.4, -0.6), ramp=0.0, W=800, H=800, fov=34, alpha_bg=True)
+    icon_common.finish(im).save(os.path.join(ASSETS, "textures/item/car_trailer.png"))
 
 
 if __name__ == "__main__":
