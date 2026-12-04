@@ -449,3 +449,51 @@ def dealership_sign_icon():
     sp.hline(5, 26, 22, (150, 24, 36))
     sp.outline()
     return sp
+
+
+WOOD = ramp((122, 84, 48), 5)
+LEATHER = ramp((92, 56, 36), 5)
+
+
+def longsword():
+    """Point up and to the right, as a held item is drawn: a long blade with a fuller, a cross and a wheel pommel."""
+    sp = Sprite()
+    _bar(sp, (10, 21), (28, 3), 3, STEEL)
+    for k in range(0, 15):
+        sp.px(12 + k, 19 - k, STEEL[1])
+    sp.px(28, 3, STEEL[4]); sp.px(29, 2, STEEL[4])
+    _bar(sp, (6, 17), (14, 25), 2, BRASS)
+    _bar(sp, (4, 27), (9, 22), 3, LEATHER)
+    sp.fill(ellipse_mask(S, S, (1, 26, 6, 31)), BRASS, sphere(sp, 3.5, 28.5, 3))
+    sp.outline()
+    return sp
+
+
+def battle_axe():
+    """A bearded blade on a long haft, with a spike behind it."""
+    sp = Sprite()
+    _bar(sp, (3, 29), (24, 8), 2, WOOD)
+    blade = poly_mask(S, S, [(19, 12), (15, 5), (19, 1), (27, 2), (31, 7), (30, 15), (25, 13), (22, 9)])
+    u = (sp.X - sp.Y + 12) / 26.0
+    sp.fill(blade, STEEL, np.clip(0.25 + u * 0.7, 0, 1))
+    for x, y in ((16, 5), (18, 3), (20, 2), (23, 2), (26, 3), (28, 5), (30, 8), (30, 11), (29, 14)):
+        sp.px(x, y, STEEL[4])
+    _bar(sp, (20, 12), (16, 16), 2, DARKSTEEL)
+    _bar(sp, (4, 28), (8, 24), 3, LEATHER)
+    sp.outline()
+    return sp
+
+
+def flanged_mace():
+    """A steel haft and a head of flanges round a core."""
+    sp = Sprite()
+    _bar(sp, (4, 28), (20, 12), 2, DARKSTEEL)
+    _bar(sp, (4, 28), (9, 23), 3, LEATHER)
+    sp.fill(ellipse_mask(S, S, (1, 27, 5, 31)), DARKSTEEL, sphere(sp, 3, 29, 2))
+    head = ellipse_mask(S, S, (17, 4, 28, 15))
+    sp.fill(head, STEEL, sphere(sp, 22.5, 9.5, 6))
+    for (x0, y0), (x1, y1) in (((22, 9), (16, 3)), ((23, 9), (29, 3)), ((23, 10), (29, 16)), ((22, 10), (17, 15)), ((22, 9), (22, 2)), ((23, 9), (30, 9))):
+        _bar(sp, (x0, y0), (x1, y1), 2, STEEL)
+    sp.fill(ellipse_mask(S, S, (21, 8, 24, 11)), DARKSTEEL, sphere(sp, 22.5, 9.5, 2))
+    sp.outline()
+    return sp

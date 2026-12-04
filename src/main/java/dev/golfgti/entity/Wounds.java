@@ -27,7 +27,7 @@ public final class Wounds {
 		return MathHelper.clamp((int) (120 + harm * 40), 200, 1200);
 	}
 
-	static void open(LivingEntity body, float harm) {
+	public static void open(LivingEntity body, float harm) {
 		if (harm < 1.5f || !body.isAlive() || !(body.getWorld() instanceof ServerWorld)) {
 			return;
 		}
