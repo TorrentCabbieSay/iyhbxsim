@@ -26,6 +26,8 @@ final class Ground {
 	static final double DRIP = 1.0;
 	/** How far each leaking car has gone since it last left a puddle. */
 	private static final Map<GolfEntity, double[]> DRIPPED = new WeakHashMap<>();
+	/** The block of snow each front wheel of a car last pressed down, which it does not press twice. */
+	private static final Map<GolfEntity, BlockPos[]> PRESSED = new WeakHashMap<>();
 
 	private Ground() {
 	}
@@ -80,14 +82,18 @@ final class Ground {
 		}
 	}
 
-	/** Deep snow is pressed down a layer where a wheel goes over it, so that the wheels leave real ruts in it. */
+	/**
+	 * Deep snow is pressed down a layer where the front wheels go over it, and the rear ones follow in the ruts
+	 * they leave.
+	 */
 	private static void press(GolfEntity car, ServerWorld world) {
 		double yaw = Math.toRadians(car.getYaw());
 		double fx = -Math.sin(yaw);
 		double fz = Math.cos(yaw);
+		BlockPos[] last = PRESSED.computeIfAbsent(car, key -> new BlockPos[2]);
 		BlockPos.Mutable pos = new BlockPos.Mutable();
-		for (int wheel = 0; wheel < 4; wheel++) {
-			if (car.isWheelLost(wheel) || car.getRandom().nextInt(3) != 0) {
+		for (int wheel = 0; wheel < 2; wheel++) {
+			if (car.isWheelLost(wheel)) {
 				continue;
 			}
 			double lx = car.wheelAcross(wheel);
@@ -98,7 +104,10 @@ final class Ground {
 				pos.set(x, car.getY() + dy, z);
 				BlockState state = world.getBlockState(pos);
 				if (state.isOf(Blocks.SNOW) && state.get(SnowBlock.LAYERS) > 1) {
-					world.setBlockState(pos, state.with(SnowBlock.LAYERS, state.get(SnowBlock.LAYERS) - 1), Block.NOTIFY_LISTENERS);
+					if (!pos.equals(last[wheel])) {
+						last[wheel] = pos.toImmutable();
+						world.setBlockState(pos, state.with(SnowBlock.LAYERS, state.get(SnowBlock.LAYERS) - 1), Block.NOTIFY_LISTENERS);
+					}
 					break;
 				}
 			}

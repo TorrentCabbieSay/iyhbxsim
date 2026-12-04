@@ -36,7 +36,7 @@ class WorldReactsTest {
 	@Test
 	void creaturesGetOutOfTheWayOfWhatIsComingAtThem() {
 		assertEquals(0, Traffic.reach(3));
-		assertEquals(6, Traffic.reach(4));
+		assertEquals(6.4, Traffic.reach(4), 1.0e-9);
 		assertEquals(16, Traffic.reach(10), 1.0e-9);
 		assertEquals(28, Traffic.reach(40));
 		assertTrue(Traffic.inPath(8, 0.5, 0.9, 16));

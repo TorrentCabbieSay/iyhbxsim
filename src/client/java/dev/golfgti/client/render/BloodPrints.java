@@ -31,7 +31,7 @@ public final class BloodPrints {
 	private static final Identifier TEXTURE = GolfGti.id("textures/effect/blood_track.png");
 	private static final Identifier RUT = GolfGti.id("textures/effect/rut.png");
 	/** What a rut is tinted by the ground it is in: mud, snow, sand. */
-	private static final int[] RUT_TINT = {0, 0x3B2A1C, 0x8E9DB4, 0x8F7850};
+	private static final int[] RUT_TINT = {0, 0x17110C, 0x8E9DB4, 0x8F7850};
 	private static final float HALF_WIDTH = 0.11f;
 	/** Blocks of road for one repeat of the tread. */
 	private static final float REPEAT = 0.5f;
@@ -140,7 +140,7 @@ public final class BloodPrints {
 				if (consumer == null) {
 					consumer = consumers.getBuffer(RenderLayer.getEntityTranslucent(ruts ? RUT : TEXTURE));
 				}
-				int alpha = (int) (255f * (ruts ? 0.6f : 0.9f) * s.strength * Math.min(1f, (1f - age) * 4f));
+				int alpha = (int) (255f * (ruts ? 0.7f : 0.9f) * s.strength * Math.min(1f, (1f - age) * 4f));
 				// Blood dries darker
 				int tone = (int) (255f * (1f - 0.45f * Math.min(1f, age * 6f)));
 				int r = ruts ? RUT_TINT[s.kind] >> 16 & 0xFF : tone;

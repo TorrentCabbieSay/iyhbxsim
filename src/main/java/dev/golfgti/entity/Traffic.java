@@ -53,7 +53,7 @@ public final class Traffic {
 		double vx = car.stepX() * 20;
 		double vz = car.stepZ() * 20;
 		double speed = Math.hypot(vx, vz);
-		double reach = car.isEngineRunning() ? reach(speed) : 0;
+		double reach = reach(speed);
 		if (!horn && reach <= 0) {
 			return;
 		}

@@ -58,7 +58,7 @@ public class FuelSpillBlock extends Block {
 			return Blocks.AIR.getDefaultState();
 		}
 		if (burns(neighborState)) {
-			world.scheduleBlockTick(pos, this, 2);
+			world.scheduleBlockTick(pos, this, 3);
 		}
 		return state;
 	}
@@ -97,7 +97,7 @@ public class FuelSpillBlock extends Block {
 		// It runs on to whatever fuel lies next to it, also across a corner and up or down a step
 		for (BlockPos near : BlockPos.iterate(pos.add(-1, -1, -1), pos.add(1, 1, 1))) {
 			if (world.getBlockState(near).isOf(this)) {
-				world.scheduleBlockTick(near, this, 2 + random.nextInt(3));
+				world.scheduleBlockTick(near, this, 3 + random.nextInt(3));
 			}
 		}
 	}
