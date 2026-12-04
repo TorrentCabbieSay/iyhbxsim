@@ -15,6 +15,7 @@ import json, math, os, sys
 from collections import defaultdict
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import car_art as ca
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "src/main/resources/assets/golfgti")
@@ -2026,6 +2027,8 @@ def paint_wheel_tex():
     for k in range(60):
         a = 2 * math.pi * k / 60
         p.line([(0.19 * math.cos(a), 0.19 * math.sin(a)), (0.205 * math.cos(a), 0.205 * math.sin(a))], (34, 34, 36, 255), 0.0025)
+    p.det = ca.wheel_post(p.det, 0.64)
+    p.dd = ImageDraw.Draw(p.det)
     # tread
     p = P_TREAD
     p.rect(0, 0, 1, 1, (20, 20, 21, 255))
@@ -2036,9 +2039,12 @@ def paint_wheel_tex():
         for gx in (0.0, 0.5):
             p.line([(u, 0.04 + gx * 1.0), (u + 0.2, 0.46 + gx * 1.0)], (7, 7, 8, 255), 0.02)
         p.line([(u, 0.0), (u + 0.12, 0.17)], (7, 7, 8, 255), 0.02)
-    noise_overlay(p, 4, 7)
+    p.det = ca.tread_tile("road", p.h * SS, p.w * SS).transpose(Image.TRANSPOSE)
+    p.dd = ImageDraw.Draw(p.det)
     # brake disc
     p = P_BRAKE
+    p.det = ca.brake_disc(p.w * SS, fit=1.2)
+    p.dd = ImageDraw.Draw(p.det)
     p.rect(-0.14, -0.14, 0.14, 0.14, (0, 0, 0, 255))
     for k in range(22):
         g = 150 - k * 2
@@ -2256,6 +2262,8 @@ def compose_atlas():
         det[p.y:p.y + p.h, p.x:p.x + p.w, :3] = np.clip(rgb, 0, 255)
         det[p.y:p.y + p.h, p.x:p.x + p.w, 3:4] = alpha
         sh = np.asarray(p.sh).astype(np.float32).reshape(p.h, SS, p.w, SS).mean((1, 3))
+        if p.mode == "cutout" and alpha.mean() < 128:
+            sh = ca.paint_lines(sh, (alpha[..., 0] < 128).astype(float))
         paint[p.y:p.y + p.h, p.x:p.x + p.w, :3] = sh[..., None]
     return det, paint
 
