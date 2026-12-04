@@ -624,5 +624,9 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Vehicles: `tools/icon_common.py` frames and outlines every vehicle icon; the fleet's swatches are material tiles.
 - Checked in-game (dev server and client under Xvfb): the sheen by day, lamps, halos and pools at night, the
   instrument cluster while driving, tyre smoke, exhaust, skid marks, the smoke of a burning wreck, a crash into a
-  wall, the fireball, every block and item. Not checked: backfire, rain spray, dust on loose ground, snow, the
-  dealer, head unit, manual and settings screens (offline mock-ups only), a second client.
+  wall, the fireball, every block and item. Also the dealer, head unit, manual, settings and
+  customs screens, and the backfire, dust, mist, droplet, mud, steam, glass and shard particles spawned by command.
+  Not checked: rain spray, dust and snow thrown by a moving car, a second client.
+- The saloon, coupe, estate and pickup gained bumper mouldings, lamp and plate frames, arch flares and side strips
+  in `tools/gen_fleet.py`; their interiors are unchanged. Run the generators with the pinned packages in
+  `tools/requirements.txt`, or `regen_all.py --check` reports differences.
