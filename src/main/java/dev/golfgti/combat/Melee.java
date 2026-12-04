@@ -4,6 +4,8 @@ import dev.golfgti.GolfGti;
 import dev.golfgti.entity.CorpseEntity;
 import dev.golfgti.entity.Wounds;
 import dev.golfgti.net.StrikePayload;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -50,6 +52,8 @@ public final class Melee {
 	static final double FULL_SWING = 14.0;
 	/** Set while a guarded blow is being dealt at its lessened strength, so that it is not guarded twice. */
 	private static boolean guarding;
+	/** When each player last struck with a weapon, in the time of their world. */
+	private static final Map<PlayerEntity, Long> STRUCK = new WeakHashMap<>();
 
 	private Melee() {
 	}
@@ -138,11 +142,14 @@ public final class Melee {
 		if (dx * dx + dy * dy + dz * dz > reach * reach || !player.canSee(body)) {
 			return;
 		}
-		float ready = player.getAttackCooldownProgress(0.5f);
+		// Not the game's own cooldown, which every wave of the hand sets back: a weapon is ready again by its weight
+		long now = world.getTime();
+		Long last = STRUCK.get(player);
+		float ready = last == null ? 1f : MathHelper.clamp((now - last) / player.getAttackCooldownProgressPerTick(), 0f, 1f);
 		if (ready < 0.25f) {
 			return;
 		}
-		player.resetLastAttackedTicks();
+		STRUCK.put(player, now);
 		player.swingHand(Hand.MAIN_HAND, true);
 		boolean thrust = strike.thrust();
 		boolean halfSword = player.isUsingItem() && player.getActiveItem() == stack;
@@ -258,14 +265,17 @@ public final class Melee {
 		}
 		boolean byHand = source.getSource() != null && source.getSource() == source.getAttacker();
 		float before = source.isScaledWithDifficulty() ? unscaled(amount, player.getWorld().getDifficulty()) : amount;
+		player.getWorld().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 0.8f, 1.3f);
+		player.getActiveItem().damage(1, player, LivingEntity.getSlotForHand(player.getActiveHand()));
+		// The blow knocks the guard down for a moment. A weapon is no shield: held up like one, the game would
+		// otherwise have it stop the whole of what is left
+		player.stopUsingItem();
 		guarding = true;
 		try {
 			player.damage(source, before * (byHand ? 0.35f : 0.75f));
 		} finally {
 			guarding = false;
 		}
-		player.getWorld().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 0.8f, 1.3f);
-		player.getActiveItem().damage(1, player, LivingEntity.getSlotForHand(player.getActiveHand()));
 		return false;
 	}
 }

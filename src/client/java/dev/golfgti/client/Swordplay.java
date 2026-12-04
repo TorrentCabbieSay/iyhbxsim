@@ -8,6 +8,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
@@ -15,6 +16,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 
@@ -30,6 +32,7 @@ public final class Swordplay {
 	private static final float STILL = 12f;
 
 	private static boolean held;
+	private static boolean clicked;
 	private static int heldTicks;
 	private static float swept;
 	private static boolean spent;
@@ -39,6 +42,15 @@ public final class Swordplay {
 	private static float lastPitch;
 	/** How hard the swing in hand would land, 0 to 1.5, for the mark under the crosshair. */
 	private static float power;
+	/** For how the weapon is held in view: how far it is brought up (0 to 1) and how fast the view turns, smoothed; each with what it was a tick ago. */
+	private static float raised;
+	private static float prevRaised;
+	private static float leanTurn;
+	private static float prevLeanTurn;
+	private static float leanDrop;
+	private static float prevLeanDrop;
+	private static float guard;
+	private static float prevGuard;
 
 	private Swordplay() {
 	}
@@ -48,22 +60,40 @@ public final class Swordplay {
 	}
 
 	/** With a weapon in hand the attack button swings it, and is not the game's own click-to-hit or digging. */
-	public static boolean claimsAttack(ClientPlayerEntity player) {
-		return weapon(player) != null;
+	public static boolean claimsAttack(ClientPlayerEntity player, int clicks) {
+		if (weapon(player) == null) {
+			return false;
+		}
+		clicked |= clicks > 0;
+		return true;
 	}
 
 	public static void tick(MinecraftClient client) {
 		ClientPlayerEntity player = client.player;
 		WeaponItem weapon = weapon(player);
+		prevRaised = raised;
+		prevLeanTurn = leanTurn;
+		prevLeanDrop = leanDrop;
+		prevGuard = guard;
 		if (weapon == null || client.currentScreen != null || !player.isAlive()) {
 			held = false;
 			power = 0f;
+			raised = leanTurn = leanDrop = guard = 0f;
 			return;
 		}
 		boolean pressed = client.options.attackKey.isPressed();
+		if (clicked && !pressed && !held) {
+			// Pressed and let go again within the tick
+			thrust(player, weapon, player.getRotationVec(1f));
+		}
+		clicked = false;
 		Vec3d look = player.getRotationVec(1f);
 		float yaw = player.getYaw();
 		float pitch = player.getPitch();
+		raised += ((pressed ? 1f : 0f) - raised) * 0.35f;
+		guard += ((player.isUsingItem() ? 1f : 0f) - guard) * 0.4f;
+		leanTurn += ((pressed && held ? MathHelper.wrapDegrees(yaw - lastYaw) : 0f) - leanTurn) * 0.5f;
+		leanDrop += ((pressed && held ? pitch - lastPitch : 0f) - leanDrop) * 0.5f;
 		if (pressed && !held) {
 			heldTicks = 0;
 			swept = 0f;
@@ -133,6 +163,30 @@ public final class Swordplay {
 		double across = (at.x - target.getX()) * -Math.cos(yaw) + (at.z - target.getZ()) * -Math.sin(yaw);
 		float side = (float) MathHelper.clamp(across / Math.max(0.1, target.getWidth() * 0.5), -1.0, 1.0);
 		ClientPlayNetworking.send(new StrikePayload(target.getId(), thrust, speed, height, side, turn, drop));
+		// The game's own mark by the crosshair shows when the weapon is ready again
+		player.resetLastAttackedTicks();
+	}
+
+	/**
+	 * How the weapon is held in the first-person view: brought up towards the middle while the attack button is
+	 * held, trailing a little behind the turn of the view and leaning into it, so that the swing is seen.
+	 */
+	public static void pose(MatrixStack matrices, float tickDelta) {
+		float held = MathHelper.lerp(tickDelta, prevGuard, guard);
+		if (held > 0.01f) {
+			// On guard the weapon is held across the body, between it and what is coming
+			matrices.translate(-0.34f * held, 0.16f * held, -0.05f * held);
+			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(62f * held));
+		}
+		float up = MathHelper.lerp(tickDelta, prevRaised, raised);
+		if (up < 0.01f) {
+			return;
+		}
+		float turn = MathHelper.clamp(MathHelper.lerp(tickDelta, prevLeanTurn, leanTurn), -25f, 25f);
+		float drop = MathHelper.clamp(MathHelper.lerp(tickDelta, prevLeanDrop, leanDrop), -25f, 25f);
+		matrices.translate(-0.16f * up - turn * 0.012f, 0.1f * up + drop * 0.01f, -0.06f * up);
+		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(turn * 2.4f));
+		matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-18f * up + drop * 1.5f));
 	}
 
 	/** A mark under the crosshair for the swing in hand: the longer, the harder it would land. */
