@@ -57,7 +57,8 @@ final class Ground {
 		if (moved > 0.005) {
 			int kind = rutKind(under, rain, car.getBog());
 			if (kind != 0) {
-				BloodTracks.rut(car, kind, rutWeight(under, car.getBog()));
+				// Mud gives under a wheel like soul sand does: an eighth of a block
+				BloodTracks.rut(car, kind, rutWeight(under, car.getBog()), under == Surface.MUD ? Math.ceil(car.getY() - 0.01) - car.getY() : 0);
 			}
 			if (under == Surface.SNOW && world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
 				press(car, world);

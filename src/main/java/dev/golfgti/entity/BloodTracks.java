@@ -119,8 +119,11 @@ public final class BloodTracks extends PersistentState {
 		}
 	}
 
-	/** A car has moved on soft ground: each wheel presses its tread into it, the deeper the heavier. */
-	static void rut(GolfEntity car, int kind, float weight) {
+	/**
+	 * A car has moved on soft ground: each wheel presses its tread into it, the deeper the heavier. {@code lift}
+	 * is how far the wheels have sunk below the face of the ground, which is where the rut is seen.
+	 */
+	static void rut(GolfEntity car, int kind, float weight, double lift) {
 		if (!(car.getWorld() instanceof ServerWorld world) || car.spec.tracked || car.isTouchingWater()) {
 			return;
 		}
@@ -139,7 +142,7 @@ public final class BloodTracks extends PersistentState {
 			double lz = car.wheelAlong(wheel);
 			double x = car.getX() + fz * lx + fx * lz;
 			double z = car.getZ() - fx * lx + fz * lz;
-			double y = car.getY();
+			double y = car.getY() + lift;
 			double length = Math.hypot(x - trail.x[wheel], z - trail.z[wheel]);
 			boolean joins = joins(time - seen[wheel], length, y - trail.y[wheel]);
 			seen[wheel] = time;

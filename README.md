@@ -38,6 +38,19 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 
 ![Blood on the paint and the glass](docs/blood.png)
 
+- **The world reacts** (since 1.31.0):
+  - **Scenery that scatters.** Besides fences, panes and leaves a car now goes through signs, banners, lanterns, chains, torches, flower pots, carpets, ladders, cones and price boards (from some 10 km/h), barrels, composters, pumpkins, melons, hay, wool, scaffolding, wooden doors and trapdoors, stacks of tyres and oil drums (from 25 km/h) and iron bars (from 45 km/h). What is broken is not dropped where it stood: it is thrown on down the road with splinters of itself, and a post that is hit takes down the lamp or the sign it carried.
+  - **Ruts and spray.** Wheels leave their tread in mud, snow and sand, and in earth and grass when it rains or the car has sunk in; the ruts are kept by the server like the prints in blood, for ten minutes. Deep snow is pressed down a layer under the front wheels, so the ruts in it are real. A car that takes a ford from 18 km/h, or a wet road in the rain from 40 km/h, throws water out sideways: whoever stands beside it is pushed back, put out if on fire, hurt if water hurts them, and drips for a few seconds.
+  - **Fuel that burns.** Fuel poured from a canister or run out of a holed tank lies on the ground as a film. Fire that touches it (flint and steel, lava, anything burning that steps in it, a burning car) runs along it at some six blocks a second and leaves ordinary fire behind, which takes grass and timber as fire does. A burning wreck sets light to the ground beside it now and then, and a tank that goes up throws burning fuel about. Spilt fuel dries up in a quarter of an hour, sooner in rain. Fire beside a wreck obeys the `doFireTick` rule.
+  - **Creatures mind traffic.** An animal in the way of a vehicle that is coming at 15 km/h or more gets two seconds' warning and bolts to the side; so does every animal within 14 blocks of a horn or a siren. A villager walks off the road, and jumps aside with a shout if the car is nearly on him. Monsters do not care, nor does anything leashed, sitting or ridden. Being soaked startles them too.
+  - **Bodies that tumble.** Whoever is hit and lives is no longer slid along upright: they go head over heels through the air, over the bonnet and the roof if the car scoops them up, lie where they land and get up after a moment.
+
+![Fire running along fuel leaked by a burning car](docs/fuel_fire.png)
+
+![A husk thrown over the bonnet](docs/thrown.png)
+
+![Ruts in sand and mud](docs/ruts.png)
+
 - **Struck vehicles and wreckage** (since 1.20.9): a vehicle that is run into is dented where it is hit, however heavy it is as a whole: the side of a bus struck by a car at 110 km/h is stove in as the car's own nose would be at 50, while the bus is shifted by under 3 m/s. Wreckage is stopped by the whole outline of a vehicle, not only by the square round its cabin, and what breaks off against something heavier falls back from it instead of flying on through.
 
 ## Golf Customs: the tuning workshop
@@ -588,7 +601,7 @@ To set off: get in, press **I**, release the handbrake with **Jump**, put the le
 ## Items
 
 - **Golf GTI Mk2** — use on the ground to park a car. Crafted from iron ingots, a glass pane, iron blocks, a piston, leather and a redstone block. Punch the car (or hit it once in creative) to pick it up again.
-- **Fuel Canister** — use on the car for 10 l. Crafted from an iron nugget, coal or charcoal and blaze powder (makes two).
+- **Fuel Canister** — use on the car for 10 l, or on the ground to pour it out in a line of five blocks that fire runs along (1.31.0). Crafted from an iron nugget, coal or charcoal and blaze powder (makes two).
 - **Fuel Pump** (block) — park beside it with the engine off and use the pump: 5 l per use into the nearest car within reach of the hose. Crafted from iron ingots, glass, a bucket and a redstone block.
 - **Car Key** — use a blank key on a car to claim it and have the key cut; from then on that key locks and unlocks it. A locked car cannot be entered and its boot stays shut. Only the owner can have further keys cut. Crafted from an iron nugget and an iron ingot.
 - **Jack** and **Spare Wheel** — with a jack in your inventory, use a spare wheel on a standing, empty car to replace a lost wheel or a flat tyre. Jack: iron ingots and redstone; wheel: leather round an iron ingot.
@@ -753,7 +766,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.30.1 && git push origin v1.30.1
+git tag v1.31.0 && git push origin v1.31.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

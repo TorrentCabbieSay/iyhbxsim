@@ -701,3 +701,28 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   the three paint colours of the forecourt cars from its generator, so the rest of the city came out unchanged.
 - Bought cars are delivered to the forecourt as before (`Dealership.deliver`). Villages and cities already made
   keep their cars.
+
+## 1.31.0: the world reacts
+
+- `BlockSmash.smashable` knows three more kinds (`SMASH_SIGN`, `SMASH_CRATE`, `SMASH_RAILING`); `scatter` replaces
+  `breakBlock` for everything but earth, plants, leaves and what a crawler crushes: drops are thrown on with the
+  car's motion, splinters are sent as `BLOCK` particles, and a column of things that stand on one another comes
+  down with its foot (seven blocks at most).
+- Ruts are `BloodTracks` segments whose strength is `2 * kind + weight` (`Segment.kind()`, `weight()`), so the save
+  and the packet are as they were; `BloodPrints` draws them from `rut.png`, tinted. `Ground.roll` (from
+  `BodyWork.tickWear`) lays them, presses snow, and drips `fuel_spill` under a leaking tank.
+- `FuelSpillBlock`: scheduled ticks carry the fire (3 to 5 ticks a block, the 26 neighbours), random ticks dry it
+  up. It is registered flammable so that flint and steel can light the air over it. `FuelCanisterItem.useOnBlock`
+  pours `POUR` blocks away from the player. `Ground.burn` and `Ground.blast` are called from the fire tick and
+  `explode`.
+- `Traffic.tick` (every fifth tick, from `GolfEntity.tick`) and `Spray.tick` (every fourth, from `tickWear`) look
+  for creatures by the car's own step, so they work for a car a player drives.
+- `ThrownPayload` tells clients whom a car has thrown; `Ragdoll.pose` turns them in
+  `LivingEntityRenderer.setupTransforms`.
+- Checked in-game (dev server and client under Xvfb, a driverless Golf at 80 km/h): a lamp post, barrel, fence
+  row, iron bars and flower pot were broken and their items found 15 to 25 blocks on; ruts in sand, mud and
+  snow; a line of fuel burnt round a corner, up a step and to planks; one canister used by a player poured four
+  blocks up to a slab and was consumed; a burning car with a holed tank left a trail of fire; a cow, a sheep, a
+  pig and a villager got out of the way; a husk was thrown over the bonnet turning over. Not checked: the horn
+  and a driven car (no driver in these runs), spray from a ford or a wet road, ruts in rain-wet earth, a second
+  client.

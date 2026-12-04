@@ -140,7 +140,7 @@ public final class BloodPrints {
 				if (consumer == null) {
 					consumer = consumers.getBuffer(RenderLayer.getEntityTranslucent(ruts ? RUT : TEXTURE));
 				}
-				int alpha = (int) (255f * (ruts ? 0.7f : 0.9f) * s.strength * Math.min(1f, (1f - age) * 4f));
+				int alpha = Math.min(255, (int) (255f * (ruts ? (s.kind == BloodTracks.MUD ? 1.2f : 0.7f) : 0.9f) * s.strength * Math.min(1f, (1f - age) * 4f)));
 				// Blood dries darker
 				int tone = (int) (255f * (1f - 0.45f * Math.min(1f, age * 6f)));
 				int r = ruts ? RUT_TINT[s.kind] >> 16 & 0xFF : tone;
