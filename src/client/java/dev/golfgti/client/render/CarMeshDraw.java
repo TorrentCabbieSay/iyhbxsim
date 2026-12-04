@@ -2,7 +2,9 @@ package dev.golfgti.client.render;
 
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import static dev.golfgti.client.render.CarMesh.*;
 
@@ -38,6 +40,11 @@ final class CarMeshDraw {
 	/** Artwork down each flank: the texture's upper half for the right-hand side, its lower half for the left. */
 	public static final int OVER_SIDE = 5;
 	public static final int OVER_ROOF = 6;
+	/** The clear coat: what the lacquer throws back of the sky and the ground, by where it is seen from. */
+	public static final int OVER_SHEEN = 7;
+
+	/** Where the sun stands (a unit vector in the world) and how much day there is, 0 to 1; set before a sheen is drawn. */
+	static float sunX, sunY = 1f, sunZ, daylight = 1f;
 
 	public static void drawOverlay(String part, MatrixStack.Entry entry, VertexConsumer consumer, int light, int overlay, int kind, float r, float g, float b, float a) {
 		float[] data = part(part);
@@ -45,6 +52,10 @@ final class CarMeshDraw {
 			return;
 		}
 		float length = Math.max(1f, current.nose - current.tail);
+		if (kind == OVER_SHEEN || kind == OVER_GLINT) {
+			drawSheen(part, data, entry, consumer, light, overlay, a, kind == OVER_GLINT);
+			return;
+		}
 		for (int q = 0; q + QUAD_FLOATS <= data.length; q += QUAD_FLOATS) {
 			if (hidden(part, data, q)) {
 				continue;
@@ -104,6 +115,68 @@ final class CarMeshDraw {
 		}
 	}
 
+	private static final Vector3f SEEN = new Vector3f();
+	private static final Vector3f FACING = new Vector3f();
+	/** Drawn with {@link GolfRenderer#SHEEN}: the surroundings as the lacquer mirrors them. */
+	public static final int OVER_GLINT = 8;
+	/** Above 0, {@link #drawGlass} lays the sheen over the panes instead of drawing them, this strong. */
+	static float glassSheen;
+	static boolean glassGlint;
+
+	/**
+	 * The reflection in the lacquer. The eye's ray is thrown back off the surface at each corner and its height
+	 * looked up in a strip of sky over ground (the texture's v), so the horizon runs as a crisp line along the
+	 * flanks and over the bonnet; glancing faces reflect the most. The glint is the sun itself, where the ray meets it.
+	 */
+	private static void drawSheen(String part, float[] data, MatrixStack.Entry entry, VertexConsumer consumer, int light, int overlay, float strength, boolean glint) {
+		float[] smooth = CarMesh.smooth(data);
+		for (int q = 0; q + QUAD_FLOATS <= data.length; q += QUAD_FLOATS) {
+			if (!hidden(part, data, q) && sheen(data, q, smooth, entry, strength, glint)) {
+				tinted = true;
+				emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
+				tinted = false;
+			}
+		}
+	}
+
+	/** Sets a quad's corners up for the sheen or the glint; false if nothing of it would show. */
+	private static boolean sheen(float[] data, int q, float[] smooth, MatrixStack.Entry entry, float strength, boolean glint) {
+		Matrix4f matrix = entry.getPositionMatrix();
+		Matrix3f turn = entry.getNormalMatrix();
+		float day = 0.22f + 0.78f * daylight;
+		int n = q / QUAD_FLOATS * 12;
+		float most = 0f;
+		for (int v = 0; v < 4; v++) {
+			matrix.transformPosition(data[q + v * 5], data[q + v * 5 + 1], data[q + v * 5 + 2], SEEN).normalize();
+			turn.transform(smooth[n + v * 3], smooth[n + v * 3 + 1], smooth[n + v * 3 + 2], FACING).normalize();
+			float facing = SEEN.dot(FACING);
+			float rx = SEEN.x - 2f * facing * FACING.x;
+			float ry = SEEN.y - 2f * facing * FACING.y;
+			float rz = SEEN.z - 2f * facing * FACING.z;
+			float alpha;
+			if (facing > 0f) {
+				// Seen from behind: the inside of a pane
+				alpha = 0f;
+			} else if (glint) {
+				float sun = rx * sunX + ry * sunY + rz * sunZ;
+				alpha = sun > 0.86f ? (sun - 0.86f) / 0.14f : 0f;
+				alpha *= alpha * alpha * daylight * 0.85f;
+			} else {
+				float glance = 1f + facing;
+				alpha = 0.30f + 0.70f * glance * glance;
+			}
+			alpha = Math.min(1f, alpha * strength);
+			most = Math.max(most, alpha);
+			CUSTOM_U[v] = 0.5f;
+			CUSTOM_V[v] = glint ? 0.5f : Math.min(0.995f, Math.max(0.005f, 0.5f - 0.5f * ry));
+			CUSTOM_A[v] = alpha;
+			CUSTOM_RGB[v * 3] = glint ? 1f : day;
+			CUSTOM_RGB[v * 3 + 1] = glint ? 1f : day;
+			CUSTOM_RGB[v * 3 + 2] = glint ? 0.94f : Math.min(1f, day * 1.06f);
+		}
+		return most > 0.012f;
+	}
+
 	/** Draws the quads of a part that lie in the given quadrants of the car. */
 	private static void draw(String part, MatrixStack.Entry entry, VertexConsumer consumer, int light, int overlay, float r, float g, float b, float a, int quadrants, boolean noBumperLamps) {
 		float[] data = part(part);
@@ -147,7 +220,13 @@ final class CarMeshDraw {
 				continue;
 			}
 			int pane = paneOf(data, q);
-			if ((panes & pane) != 0) {
+			if ((panes & pane) != 0 && glassSheen > 0f) {
+				if (sheen(data, q, CarMesh.smooth(data), entry, glassSheen, glassGlint)) {
+					tinted = true;
+					emit(data, q, entry, consumer, light, overlay, 1f, 1f, 1f, 255, null, true);
+					tinted = false;
+				}
+			} else if ((panes & pane) != 0) {
 				emit(data, q, entry, consumer, light, overlay, shade, shade, shade, (int) (alpha * 255f), cracks ? paneBounds[Integer.numberOfTrailingZeros(pane)] : null);
 			}
 		}
@@ -264,6 +343,11 @@ final class CarMeshDraw {
 	private static final float[] CUSTOM_U = new float[4];
 	private static final float[] CUSTOM_V = new float[4];
 	private static final float[] CUSTOM_A = new float[4];
+	private static final float[] CUSTOM_RGB = new float[12];
+	/** Set while a quad takes its colour corner by corner from {@link #CUSTOM_RGB}. */
+	private static boolean tinted;
+	private static float[] smoothData;
+	private static float[] smoothOf;
 
 	private static void emit(float[] data, int q, MatrixStack.Entry entry, VertexConsumer consumer, int light, int overlay,
 			float r, float g, float b, int alpha, float[] pane) {
@@ -277,6 +361,12 @@ final class CarMeshDraw {
 		float ny = data[q + 21];
 		float nz = data[q + 22];
 		CrashDeform crash = deform;
+		if (data != smoothData) {
+			smoothData = data;
+			smoothOf = CarMesh.smooth(data);
+		}
+		float[] smooth = crash == null ? smoothOf : null;
+		int corner = q / QUAD_FLOATS * 12;
 		for (int v = 0; v < 4; v++) {
 			int i = q + v * 5;
 			if (crash != null) {
@@ -325,6 +415,16 @@ final class CarMeshDraw {
 				w = CUSTOM_V[v];
 			}
 			float shade = SHADE[v] * 255f;
+			if (tinted) {
+				r = CUSTOM_RGB[v * 3];
+				g = CUSTOM_RGB[v * 3 + 1];
+				b = CUSTOM_RGB[v * 3 + 2];
+			}
+			if (smooth != null) {
+				nx = smooth[corner + v * 3];
+				ny = smooth[corner + v * 3 + 1];
+				nz = smooth[corner + v * 3 + 2];
+			}
 			consumer.vertex(matrix, POS[v * 3], POS[v * 3 + 1], POS[v * 3 + 2])
 					.color((int) (r * shade), (int) (g * shade), (int) (b * shade), custom ? (int) (CUSTOM_A[v] * 255f) : alpha)
 					.texture(u, w)

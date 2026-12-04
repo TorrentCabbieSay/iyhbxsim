@@ -25,9 +25,13 @@ import json
 import math
 import os
 import random
+import sys
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import block_art
 
 from gen_proving_ground import FONT, rectangles, rel
 
@@ -516,14 +520,8 @@ class Site:
 
 def block_assets():
     """Textures, models, loot, recipes and names of the two timing blocks."""
-    rng = random.Random(4)
-    line = Image.new("RGB", (16, 16))
-    sector = Image.new("RGB", (16, 16))
-    for x in range(16):
-        for y in range(16):
-            n = rng.randint(-4, 4)
-            line.putpixel((x, y), (236 + n, 236 + n, 232 + n) if (x // 4 + y // 4) % 2 == 0 else (26 + n, 26 + n, 30 + n))
-            sector.putpixel((x, y), (236 + n, 170 + n, 40) if 6 <= y < 10 and x % 8 < 6 else (72 + n, 76 + n, 80 + n))
+    line = block_art.timing_line().image()
+    sector = block_art.timing_sector().image()
     for name, image in (("timing_line", line), ("timing_sector", sector)):
         image.save(os.path.join(ASSETS, "textures", "block", name + ".png"))
         files = {

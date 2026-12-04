@@ -502,6 +502,32 @@ the 944 and the Volvo with what a gravel stage asks for, each as a further optio
 
 ![Lamp pods, mud flaps and cages on the Golf and the 190 E](docs/rally_fittings.png)
 
+## Looks (since 1.27.0)
+
+The whole visual side was redone in 1.27.0.
+
+- **Paint and glass.** Bodywork is lit with smooth normals, so curved panels shade as curves and not as facets, and
+  the lacquer mirrors its surroundings: a pale horizon line runs along the flanks and over the bonnet, the road
+  darkens the sills, and the sun leaves a glint by day. The panes mirror the sky more strongly. A flat finish has no
+  reflections and chrome keeps its own; dirt and fire dull them.
+- **Vehicle textures and icons.** Plastics, rubber, metals, chrome and fabrics have a grain of their own instead of
+  flat colour, the paint darkens gently towards the sills and under the body, and the inventory icons are drawn
+  to one size with an outline and a contact shadow.
+- **Lamps at night.** Every lit lamp has a halo that reads from far off (headlamps, parking, brake, reverse,
+  indicators, the patrol car's light bar), and dipped and main beam throw a pool of light on the road.
+- **Smoke, dust, water, fire.** Exhaust, tyre smoke, engine smoke and steam are animated puffs. Loose ground
+  throws dust and clods in the colour of the block under the wheels, wet roads throw mist and droplets. Fire,
+  backfire, the fireball and flash of a blast and sparks from scraping metal glow against the dark.
+- **Marks and damage.** Skid marks are tyre tracks with a tread; cracked glass, scratches, mud, rain drops and
+  blood are redrawn at twice the resolution.
+- **Dashboard and screens.** The instrument cluster has bezelled dials, sprite needles and redrawn warning lamps;
+  the dealer's price sheet, the head unit, the owner's manual and the settings share one set of panels and buttons.
+- **Items and blocks.** The workshop items are redrawn at 32 x 32. The fuel pump, dealer's desk, oil drum, cone,
+  tool chest, tyre stacks, key cabinet, price board and roller shutter have models of their own with 32 x 32
+  textures, and the dealer and the mechanic have new outfits.
+
+The particle and skid mark settings (off, low, normal) cover the new effects.
+
 ## Controls
 
 | Action | Default key |
@@ -705,7 +731,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.26.0 && git push origin v1.26.0
+git tag v1.27.0 && git push origin v1.27.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
@@ -727,8 +753,8 @@ python tools/regen_all.py --check          # regenerate, then fail if git shows 
 
 CI runs `--check` in the `generated-assets` job, so a change to a generator needs its regenerated output committed
 with it. The sound steps are left out of `--check` because the Ogg encoder's output differs between ffmpeg builds.
-Some committed images and meshes predate the current scripts and are listed in `KNOWN_STALE` in `tools/regen_all.py`;
-`--check` ignores those until they are regenerated.
+Every generated file is reproducible; `KNOWN_STALE` in `tools/regen_all.py` is empty and is there for a file that
+cannot be regenerated on the pinned versions.
 
 The Golf's seat, axle and exhaust positions in `VehicleSpec.golf()` mirror the dimensions at the top of `tools/gen_assets.py`; change both together.
 

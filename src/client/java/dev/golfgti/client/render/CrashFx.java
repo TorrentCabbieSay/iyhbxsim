@@ -1,9 +1,9 @@
 package dev.golfgti.client.render;
 
+import dev.golfgti.GolfGti;
 import dev.golfgti.entity.GolfEntity;
 import dev.golfgti.net.CrashFxPayload;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
@@ -54,17 +54,41 @@ public final class CrashFx {
 				shard(world, fx, random, ShardParticle.SPARK, 1f, 0.65f + random.nextFloat() * 0.3f, 0.2f, 0.02f + random.nextFloat() * 0.03f, 8 + random.nextInt(18), scatter * 1.6f);
 			}
 		}
+		if ((fx.kinds() & GolfEntity.FX_METAL) != 0 && !blast && !((fx.kinds() & GolfEntity.FX_SPARKS) != 0) && severity > 8f) {
+			// Steel on steel throws a few sparks even when nothing is grinding
+			int count = Math.min(24, (int) (severity * 0.5f));
+			for (int i = 0; i < count; i++) {
+				shard(world, fx, random, ShardParticle.SPARK, 1f, 1f, 1f, 0.02f + random.nextFloat() * 0.025f, 8 + random.nextInt(14), scatter * 1.4f);
+			}
+		}
 		if (blast) {
-			for (int i = 0; i < 40; i++) {
-				world.addParticle(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, true,
-						fx.x() + random.nextGaussian() * 1.2, fx.y() + random.nextFloat() * 1.5, fx.z() + random.nextGaussian() * 1.2,
-						random.nextGaussian() * 0.15, 0.1 + random.nextFloat() * 0.3, random.nextGaussian() * 0.15);
-			}
-			for (int i = 0; i < 12; i++) {
-				world.addParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true,
-						fx.x() + random.nextGaussian() * 0.8, fx.y() + random.nextFloat(), fx.z() + random.nextGaussian() * 0.8,
-						random.nextGaussian() * 0.03, 0.08 + random.nextFloat() * 0.08, random.nextGaussian() * 0.03);
-			}
+			blast(world, fx, random);
+		}
+	}
+
+	/** Flash, rolling fireballs, flying embers and a heavy pall of black smoke. */
+	private static void blast(ClientWorld world, CrashFxPayload fx, Random random) {
+		world.addParticle(GolfGti.FLASH, true, fx.x(), fx.y() + 0.8, fx.z(), 0, 0, 0);
+		for (int i = 0; i < 10; i++) {
+			world.addParticle(GolfGti.FIREBALL, true,
+					fx.x() + random.nextGaussian() * 0.9, fx.y() + 0.3 + random.nextFloat() * 1.2, fx.z() + random.nextGaussian() * 0.9,
+					random.nextGaussian() * 0.08, 0.02 + random.nextFloat() * 0.1, random.nextGaussian() * 0.08);
+		}
+		for (int i = 0; i < 24; i++) {
+			world.addParticle(GolfGti.FLAME, true,
+					fx.x() + random.nextGaussian() * 1.2, fx.y() + random.nextFloat() * 1.5, fx.z() + random.nextGaussian() * 1.2,
+					random.nextGaussian() * 0.12, 0.08 + random.nextFloat() * 0.2, random.nextGaussian() * 0.12);
+		}
+		for (int i = 0; i < 40; i++) {
+			SparkParticle.spawn(world,
+					fx.x() + random.nextGaussian() * 0.8, fx.y() + 0.4 + random.nextFloat(), fx.z() + random.nextGaussian() * 0.8,
+					random.nextGaussian() * 0.2, 0.15 + random.nextFloat() * 0.35, random.nextGaussian() * 0.2,
+					0.025f + random.nextFloat() * 0.025f, 30 + random.nextInt(50), true);
+		}
+		for (int i = 0; i < 16; i++) {
+			world.addParticle(GolfGti.SMOKE_DARK, true,
+					fx.x() + random.nextGaussian() * 1.0, fx.y() + 0.5 + random.nextFloat() * 1.2, fx.z() + random.nextGaussian() * 1.0,
+					random.nextGaussian() * 0.05, 0.06 + random.nextFloat() * 0.1, random.nextGaussian() * 0.05);
 		}
 	}
 
@@ -86,10 +110,10 @@ public final class CrashFx {
 		Random random = world.random;
 		Vec3d velocity = new Vec3d(car.getX() - car.prevX, 0, car.getZ() - car.prevZ);
 		for (int i = 0; i < 5; i++) {
-			ShardParticle.spawn(world,
+			SparkParticle.spawn(world,
 					car.getX() + random.nextGaussian() * 0.9, car.getY() + 0.05, car.getZ() + random.nextGaussian() * 0.9,
 					velocity.x * 0.6 + random.nextGaussian() * 0.06, 0.05 + random.nextFloat() * 0.18, velocity.z * 0.6 + random.nextGaussian() * 0.06,
-					ShardParticle.SPARK, 1f, 0.6f + random.nextFloat() * 0.35f, 0.2f, 0.02f + random.nextFloat() * 0.025f, 6 + random.nextInt(12));
+					0.02f + random.nextFloat() * 0.025f, 6 + random.nextInt(12), false);
 		}
 	}
 }

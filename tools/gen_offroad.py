@@ -52,6 +52,7 @@ VIEWS_G = {
 def wheel_g(k=3):
     """A 22-inch alloy of five twin spokes, machined on its face, out to the tyre's edge (96 units across)."""
     p = hp(96, 96, (0, 0, 0, 0), k)
+    p.post = ca.wheel_post
     d = p.d
     c = 48.0
     rr = 48 * 0.63
@@ -104,6 +105,7 @@ def art_g(v):
     g.d.rectangle([0, 0, 71, 35], outline=(206, 210, 216, 255), width=1.6)
     circ(g.d, 36, 18, 9.2, fill=(14, 14, 16, 255), outline=(222, 226, 232, 255), width=1.1)
     star(g.d, 36, 18, 8.4, (222, 226, 232, 255), 3)
+    g.post = ca.relief
     A["grille"] = g.commit()
     # Headlamp, 22 cm: a projector inside a ring of daytime LEDs
     h = hp(22, 22, (0, 0, 0, 0), 6)

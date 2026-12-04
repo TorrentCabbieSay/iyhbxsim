@@ -25,6 +25,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import car_art as ca
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src/main/resources")
@@ -32,7 +33,7 @@ ASSETS = os.path.join(RES, "assets/golfgti")
 DATA = os.path.join(RES, "data/golfgti")
 OUT = os.path.join(ROOT, "tools/out")
 S = 1.2
-ATLAS = 2048      # width of the shared atlas
+ATLAS = 2560      # width of the shared atlas
 ATLAS_H = 4096    # its height: the Ram's art needed the room
 K = 2              # texture pixels per unit of the drawing code below
 
@@ -114,6 +115,7 @@ class Panel:
         assert self.y + rh < ATLAS_H, "atlas full"
         self.img = Image.new("RGBA", (rw, rh), fill)
         self.d = _Draw(self.img, self.k)
+        self.post = None
 
     def uv(self, a, b):
         return ((self.x + 0.5 + a * (self.rw - 1)) / ATLAS, (self.y + 0.5 + (1 - b) * (self.rh - 1)) / ATLAS_H)
@@ -126,17 +128,67 @@ class Panel:
         return [self.uv(0, 0), self.uv(1, 0), self.uv(1, 1), self.uv(0, 1)]
 
     def commit(self, target=None):
+        if self.post:
+            self.img, self.post = self.post(self.img), None
+            self.d = _Draw(self.img, self.k)
         (target or tex).paste(self.img, (self.x, self.y))
         return self
 
 
 MAT = {}
+TILES = {}       # material name -> its tile variants; quads that sample a material by one point are spread over one (see Q)
+MATNAME = {}
+_FLAT = ("glow", "lens", "amber", "red", "needle", "seam", "hazard", "stripe", "lamp", "light")
+_METAL = ("steel", "chrome", "alu", "galv", "rail", "pole", "silver", "iron")
+_FABRIC = ("carpet", "lining", "leather", "vinyl", "cloth", "seat", "floor", "ceiling", "wall", "trim")
+NV = 3
+TS = 16
+
+
+def _tile_pixels(name, color, variant):
+    import zlib
+    rng = np.random.default_rng(zlib.crc32(name.encode()) * 7 + variant)
+    base = np.array(color[:3], float)
+    yy, xx = np.mgrid[0:TS, 0:TS].astype(float)
+    t = yy / (TS - 1)
+    if "chrome" in name:
+        g = np.interp(t, [0, 0.28, 0.5, 0.56, 1], [1.18, 0.98, 0.34, 0.62, 0.88])
+        px = base[None, None, :] * g[..., None] + np.array([-6, 0, 10]) * (1.1 - g)[..., None] * 0.4
+        px = px + rng.normal(0, 1.2, (TS, TS, 1))
+        return px
+    kind = "metal" if any(k in name for k in _METAL) else "fabric" if any(k in name for k in _FABRIC) else "matte"
+    if kind == "metal":
+        f = 1 + rng.normal(0, 0.035, (TS, 1)) + 0.07 * np.cos((t[:, :1] - 0.3) * 5) + rng.normal(0, 0.012, (TS, TS))
+    elif kind == "fabric":
+        f = 1 + 0.05 * (((xx + yy) % 2) - 0.5) * 2 + 0.03 * np.sin(xx * 2.1 + variant) * np.cos(yy * 2.1) + rng.normal(0, 0.025, (TS, TS))
+    else:
+        f = 1 + rng.normal(0, 0.03, (TS, TS))
+        f = f + (rng.random((TS, TS)) > 0.97) * 0.07
+    d = np.minimum(np.minimum(xx, TS - 1 - xx), np.minimum(yy, TS - 1 - yy))
+    ring = np.where(d < 1, 0.88, np.where(d < 2, 0.95, 1.0))
+    if kind == "fabric":
+        ring = np.where(d < 1, 0.94, 1.0)
+    f = f * ring
+    px = base[None, None, :] * f[..., None] + np.array([-3, 0, 6]) * (1 - np.minimum(f, 1))[..., None] * 4
+    return px
 
 
 def swatch(name, color):
-    p = Panel(8, 8, color, k=1)
-    p.commit()
-    MAT[name] = p.c()
+    if color[3] < 255 or any(k in name for k in _FLAT):
+        p = Panel(8, 8, color, k=1)
+        p.commit()
+        MAT[name] = p.c()
+        return
+    tiles = []
+    for var in range(NV):
+        p = Panel(TS, TS, color, k=1)
+        px = np.clip(_tile_pixels(name, color, var), 0, 255)
+        p.img = Image.fromarray(np.dstack([px, np.full((TS, TS, 1), 255.0)]).astype(np.uint8), "RGBA")
+        p.commit()
+        tiles.append(p)
+    TILES[name] = tiles
+    MAT[name] = tiles[0].c()
+    MATNAME[MAT[name]] = name
 
 
 for _name, _color in {
@@ -145,7 +197,7 @@ for _name, _color in {
     "chrome": (196, 200, 206, 255), "steel": (128, 132, 138, 255), "dark_steel": (72, 75, 80, 255),
     "white": (236, 236, 232, 255), "box": (228, 230, 226, 255), "seam": (12, 12, 14, 255), "wood": (124, 92, 58, 255),
     "amber": (232, 140, 28, 255), "red": (170, 22, 20, 255), "lens": (226, 232, 236, 255), "revlens": (214, 214, 210, 255),
-    "glass": (118, 156, 150, 112), "glow_white": (255, 248, 225, 255), "glow_amber": (255, 150, 20, 255),
+    "glass": (108, 148, 164, 112), "glow_white": (255, 248, 225, 255), "glow_amber": (255, 150, 20, 255),
     "glow_red": (255, 30, 20, 255), "glow_dim": (120, 16, 10, 255), "glow_park": (120, 112, 96, 255),
     "needle": (240, 96, 30, 255), "hazard": (224, 178, 28, 255), "rust": (96, 70, 52, 255),
     "cladding": (104, 106, 110, 255), "limestone": (214, 210, 190, 255), "galv": (150, 156, 160, 255),
@@ -169,9 +221,11 @@ def paint_uv(b):
 
 
 def shade_of(ny, y):
-    """Brightness of paint that faces up by ny, at height y: lighter towards the sky, darker low down and underneath."""
-    b = 0.80 + (0.20 if ny >= 0 else 0.35) * ny
-    return max(0.3, min(1.0, b * (0.86 + 0.14 * min(1.0, max(0.0, y / (0.55 * HEIGHT[0]))))))
+    """Brightness of paint that faces up by ny, at height y: lighter towards the sky, a soft occlusion gradient towards the sills, dark underneath."""
+    t = min(1.0, max(0.0, (y / HEIGHT[0] - 0.04) / 0.36))
+    ao = 0.58 + 0.42 * t * t * (3 - 2 * t)
+    b = 0.80 + (0.20 if ny >= 0 else 0.45) * ny
+    return max(0.28, min(1.0, b * ao))
 
 
 def text_panel(txt, px, fg, bg=(0, 0, 0, 0), pad=1):
@@ -200,6 +254,7 @@ def star(d, cx, cy, r, color, width=2):
 def wheel_face(style, color=(186, 190, 196), n=5):
     """Wheel seen from outside: tyre wall round the edge, the rim and its centre drawn by style."""
     p = Panel(96, 96)
+    p.post = lambda im: ca.wheel_post(im, 0.70)
     d = p.d
     c = 47.5
     dark = (26, 26, 28, 255)
@@ -267,24 +322,17 @@ def wheel_face(style, color=(186, 190, 196), n=5):
 
 
 # What is seen through the wheel: the brake disc, its hub and the caliper
-P_BRAKE = Panel(48, 48, (18, 18, 20, 255))
-P_BRAKE.d.ellipse([9, 9, 38, 38], fill=(132, 136, 140, 255))
-P_BRAKE.d.ellipse([11, 11, 36, 36], fill=(112, 116, 120, 255))
-P_BRAKE.d.ellipse([17, 17, 30, 30], fill=(52, 54, 58, 255))
-P_BRAKE.d.rectangle([18, 5, 29, 13], fill=(60, 62, 66, 255))
+P_BRAKE = Panel(48, 48)
+P_BRAKE.img = ca.brake_disc(P_BRAKE.rw)
 P_BRAKE.commit()
 
-P_TREAD = Panel(32, 16, (30, 30, 31, 255))
-for _x in range(0, 32, 8):
-    P_TREAD.d.line([_x, 0, _x + 4, 7], fill=(14, 14, 15, 255), width=2)
-    P_TREAD.d.line([_x + 4, 8, _x, 15], fill=(14, 14, 15, 255), width=2)
+P_TREAD = Panel(32, 16)
+P_TREAD.img = ca.tread_tile("road", P_TREAD.rw, P_TREAD.rh)
 P_TREAD.commit()
 
 # Deep blocks for the off-road and lorry tyres
-P_TREAD_MUD = Panel(32, 16, (28, 28, 29, 255))
-for _x in range(0, 32, 8):
-    P_TREAD_MUD.d.rectangle([_x, 0, _x + 2, 15], fill=(10, 10, 11, 255))
-    P_TREAD_MUD.d.rectangle([_x + 4, 6, _x + 7, 9], fill=(10, 10, 11, 255))
+P_TREAD_MUD = Panel(32, 16)
+P_TREAD_MUD.img = ca.tread_tile("mud", P_TREAD_MUD.rw, P_TREAD_MUD.rh)
 P_TREAD_MUD.commit()
 
 
@@ -318,6 +366,7 @@ def ribbed(color):
 
 def plate(text, fg=(20, 20, 22, 255), bg=(234, 234, 226, 255), w=56, h=13, band=None):
     p = Panel(w, h, bg)
+    p.post = ca.relief
     p.d.rectangle([0, 0, w - 1, h - 1], outline=fg)
     if band:
         p.d.rectangle([1, 1, 5, h - 2], fill=band)
@@ -371,9 +420,21 @@ for _x in range(0, 32, 6):
     P_WOOD.d.line([_x, 0, _x, 31], fill=(84, 62, 40, 255))
 P_WOOD.commit()
 
-P_PAD = Panel(32, 16, (58, 58, 60, 255))
-P_PAD.d.rectangle([0, 5, 31, 10], fill=(92, 92, 94, 255))
-P_PAD.d.line([0, 0, 31, 0], fill=(22, 22, 24, 255))
+# A track shoe seen from outside: the plate between its seams, the grouser bar across it, bolt heads and wear
+P_PAD = Panel(32, 16, (62, 62, 66, 255))
+P_PAD.d.rectangle([0, 1, 31, 15], fill=(70, 71, 75, 255))
+P_PAD.d.line([0, 1, 31, 1], fill=(96, 97, 102, 255))
+P_PAD.d.line([0, 0, 31, 0], fill=(18, 18, 21, 255))
+P_PAD.d.line([0, 15, 31, 15], fill=(38, 38, 42, 255))
+P_PAD.d.rectangle([0, 5, 31, 10], fill=(84, 85, 90, 255))
+P_PAD.d.line([0, 5, 31, 5], fill=(122, 123, 128, 255))
+P_PAD.d.line([0, 10, 31, 10], fill=(44, 44, 48, 255))
+for _x in (3, 10, 21, 28):
+    for _y in (3, 12):
+        P_PAD.d.ellipse([_x - 1, _y - 1, _x + 1, _y + 1], fill=(48, 48, 52, 255))
+        P_PAD.d.line([_x - 1, _y - 1, _x, _y - 1], fill=(130, 130, 136, 255))
+for _x, _y in ((6, 7), (15, 8), (25, 6), (12, 13), (19, 2), (30, 9)):
+    P_PAD.d.rectangle([_x, _y, _x + 1, _y], fill=(96, 78, 58, 255))
 P_PAD.commit()
 
 P_MIRROR = Panel(32, 20)
@@ -470,6 +531,11 @@ def Q(part, pts, uv, out=None):
     n = _unit(p)
     if n is None:
         return None
+    if not isinstance(uv[0], (tuple, list)) and tuple(uv) in MATNAME and not part.startswith(("lt_", "beam")):
+        c = sum(p) / 4
+        h = int(abs(c[0] * 73.1 + c[1] * 151.7 + c[2] * 37.3) * 100) % (NV * 4)
+        tile = TILES[MATNAME[tuple(uv)]][h % NV].corners()
+        uv = tile[h // NV:] + tile[:h // NV]
     uvs = [tuple(uv)] * 4 if not isinstance(uv[0], (tuple, list)) else [tuple(u) for u in uv]
     if callable(out):
         out = out(sum(p) / 4)
@@ -1065,6 +1131,51 @@ def bumper(part, z, w, y0, y1, sgn, mat="plastic", depth=0.09, wrap=0.25, plate_
     return f
 
 
+def rub(part, x0, x1, y0, y1, z, sgn, mat="plastic", rise=0.02, slope=0.014):
+    """A moulding standing proud of the nose or tail, its top and bottom sloped back to the panel; returns its front plane."""
+    n = max(1, int(math.ceil((x1 - x0) / 0.13)))
+    zf = z + sgn * rise
+    ya, yb = y0 + slope, y1 - slope
+    for i in range(n):
+        xa, xb = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+        face(part, [V(xa, ya, zf), V(xb, ya, zf), V(xb, yb, zf), V(xa, yb, zf)], mat, (0, 0, sgn))
+        face(part, [V(xa, yb, zf), V(xb, yb, zf), V(xb, y1, z), V(xa, y1, z)], mat, (0, 1, sgn * 0.5))
+        face(part, [V(xa, y0, z), V(xb, y0, z), V(xb, ya, zf), V(xa, ya, zf)], mat, (0, -1, sgn * 0.5))
+    for x, s in ((x0, -1), (x1, 1)):
+        face(part, [V(x, y0, z), V(x, ya, zf), V(x, yb, zf), V(x, y1, z)], mat, (s, 0, 0))
+    return zf
+
+
+def bezel(part, x0, x1, y0, y1, z, sgn, mat="black", t=0.014, d=0.02, top=None, sides=(1, -1)):
+    """A housing round a lamp or plate: a frame standing d proud of the plane z, mirrored across the car."""
+    za, zb = sorted((z - sgn * 0.003, z + sgn * d))
+    skip = ("z-",) if sgn > 0 else ("z+",)
+    for sx in sides:
+        xa, xb = sorted((sx * x0, sx * x1))
+        box(part, (xa - t, y1, za), (xb + t, y1 + t, zb), top or mat, skip=skip)
+        box(part, (xa - t, y0 - t, za), (xb + t, y0, zb), mat, skip=skip)
+        box(part, (xa - t, y0, za), (xa, y1, zb), mat, skip=skip)
+        box(part, (xb, y0, za), (xb + t, y1, zb), mat, skip=skip)
+
+
+def arch_flare(B, axle, mat="paint", width=0.04, proud=0.02, n=14):
+    """A flared wheel-arch lip with a rolled outer wall, so the arch has depth rather than a painted-on edge."""
+    v = B.v
+    a_min = math.asin(max(0.0, min(1.0, (v["sill"] - v["R"]) / B.Ra)))
+    for i in range(n):
+        a0 = a_min + (math.pi - 2 * a_min) * i / n
+        a1 = a_min + (math.pi - 2 * a_min) * (i + 1) / n
+        am = (a0 + a1) / 2
+        for sx in (1, -1):
+            def P(a, r, pr):
+                y, z = v["R"] + r * math.sin(a), axle + r * math.cos(a)
+                return V(sx * (B.skin(z, y) + pr), y, z)
+            face("body", [P(a0, B.Ra, proud), P(a1, B.Ra, proud), P(a1, B.Ra + width, proud), P(a0, B.Ra + width, proud)], mat, (sx, 0, 0))
+            face("body", [P(a0, B.Ra + width, proud), P(a1, B.Ra + width, proud), P(a1, B.Ra + width, 0), P(a0, B.Ra + width, 0)], mat, (0, math.sin(am), math.cos(am)))
+            face("body", [P(a0, B.Ra, proud), P(a1, B.Ra, proud), P(a1, B.Ra, proud) - V(sx * (proud + 0.02), 0, 0), P(a0, B.Ra, proud) - V(sx * (proud + 0.02), 0, 0)], mat,
+                 (0, -math.sin(am), -math.cos(am)))
+
+
 def steering_wheel(rim=0.185, spokes=4, pad=0.05, n=14):
     """In its own plane, turned and tilted by the renderer."""
     for i in range(n):
@@ -1525,6 +1636,7 @@ def crest_art(p, cx, cy, s):
 def wheel_944():
     """Seven-spoke cast alloy with the crest in its cap; the tyre's sidewall lettering runs round the rim."""
     p = hp(96, 96, (0, 0, 0, 0), 4)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -1575,6 +1687,7 @@ def brake_944(R=0.316, rotor="rotor", caliper="caliper", cal_col="black"):
 def lens_art(w, h, color, kind="rib", frame=(14, 14, 16, 255)):
     """A moulded tail-lamp or indicator lens, w x h cm."""
     p = hp(w, h, frame, 6)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.7, 0.7, w - 1.7, h - 1.7], fill=color)
     dk, lt = shade_c(color, 0.6), shade_c(color, 1.22)
@@ -1595,6 +1708,7 @@ def lens_art(w, h, color, kind="rib", frame=(14, 14, 16, 255)):
 def lamp_front_art(w, h, kind="drive"):
     """A rectangular lamp behind a clear lens, w x h cm, with its reflector."""
     p = hp(w, h, (16, 16, 18, 255), 7)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.5, 0.5, w - 1.5, h - 1.5], fill=(214, 220, 224, 255))
     d.rectangle([1.3, 1.3, w - 2.3, h - 2.3], fill=(176, 182, 188, 255))
@@ -1612,6 +1726,7 @@ def lamp_front_art(w, h, kind="drive"):
 
 def plate9(text, w=52, h=11, rear=False, k=6):
     p = hp(w, h, (240, 240, 232, 255) if not rear else (238, 238, 228, 255), k)
+    p.post = ca.relief
     d = p.d
     d.rectangle([0, 0, w - 1, h - 1], outline=(20, 20, 22, 255), width=0.45)
     d.rectangle([0.5, 0.5, 4.8, h - 1.5], fill=(24, 58, 150, 255))
@@ -1630,18 +1745,8 @@ def art_944(v):
     swatch("leather9", (62, 62, 68, 255))
     A["wheel"] = wheel_944()
     v["wheel"] = A["wheel"]
-    # Tyre tread: directional blocks, four to a wheel's width
-    t = hp(32, 16, (30, 30, 31, 255), 4)
-    for x in range(0, 32, 8):
-        t.d.line([x, 0, x + 3, 7.5], fill=(12, 12, 13, 255), width=1.6)
-        t.d.line([x + 3, 8, x, 16], fill=(12, 12, 13, 255), width=1.6)
-    t.d.line([0, 8, 31, 8], fill=(12, 12, 13, 255), width=0.9)
-    v["tread"] = t.commit()
-    # Backplate behind the spokes: dark with the disc's shadow; the real disc and caliper are in the brake part
-    b = hp(48, 48, (14, 14, 16, 255), 3)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["tread"] = tread_art()
+    v["brake_tex"] = well_art()
     r = hp(48, 48, (0, 0, 0, 0), 4)
     circ(r.d, 24, 24, 24, fill=(126, 128, 132, 255))
     circ(r.d, 24, 24, 22.4, fill=(150, 152, 156, 255))
@@ -1869,6 +1974,8 @@ def nose_944(v, B):
         zquad("lt_park", sx * 0.30, sx * 0.52, 0.376, 0.456, f + 0.005, GLOW["park"], 1)
     lamp("ind", 0.54, 0.72, 0.376, 0.456, f, ART["ind_f"], part="bumper_front")
     zquad("bumper_front", -0.26, 0.26, 0.376, 0.486, f, ART["plate_f"], 1)
+    bezel("bumper_front", -0.26, 0.26, 0.376, 0.486, f, 1, "black", t=0.01, d=0.006, sides=(1,))
+    bezel("bumper_front", 0.30, 0.72, 0.376, 0.456, f, 1, "black", t=0.012, d=0.008)
     # Side repeater on the wing and the bumper's shut line
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.006, zn - wrap - 0.09, zn - wrap - 0.03, 0.47, 0.51, ART["amber_side"], part="body")
 
@@ -1940,7 +2047,7 @@ def flanks_944(v, B):
     d0, d1 = v["doors"]
     z_cowl, z_header, z_rh, z_base = [p[0] for p in v["roof"]]
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.06, 0.014)
+        arch_flare(B, a, "paint", 0.06, 0.014)
     # Rubbing strips and the sill covers that carry the S2's side skirts
     side_strip(B, 0.435, 0.485, zn - 0.5, zt + 0.5, "black", proud=0.010, part="body")
     side_strip(B, 0.205, 0.31, B.arches[0] - B.Ra, B.arches[1] + B.Ra, "paint", proud=0.028, part="body")
@@ -2095,12 +2202,14 @@ def tail_944(v, B):
         zquad("bumper_rear", a, b, 0.392, 0.432, fz, ART["rubstrip"], -1)
     zquad("bumper_rear", -0.275, 0.275, 0.330, 0.452, fz - 0.001, "black", -1)
     zquad("bumper_rear", -0.26, 0.26, 0.336, 0.446, fz - 0.002, ART["plate_r"], -1)
+    bezel("bumper_rear", -0.26, 0.26, 0.336, 0.446, fz - 0.002, -1, "black", t=0.01, d=0.006, sides=(1,))
     for x in (-0.20, 0.20):
         zquad("bumper_rear", x - 0.05, x + 0.05, 0.462, 0.492, fz, ART["platelamp"], -1)
     for sx in (1, -1):
         zquad("bumper_rear", sx * 0.62, sx * 0.69, 0.305, 0.335, fz, ART["reflector"], -1)
     # Lamp band
     zquad("body", -0.42, 0.42, 0.63, 0.77, r, ART["tail_ctr"], -1)
+    bezel("body", 0.42, 0.78, 0.625, 0.775, r, -1, "black", t=0.012, d=0.014)
     lamp("ind", 0.66, 0.78, 0.625, 0.775, r, ART["tail_amber"], -1)
     lamp("brake", 0.50, 0.66, 0.625, 0.775, r, ART["tail_red"], -1)
     lamp("rev", 0.42, 0.50, 0.625, 0.775, r, ART["tail_white"], -1)
@@ -3044,6 +3153,7 @@ def bulldozer(v):
     for i in range(8):
         a = i * math.pi / 4
         spr.d.ellipse([23.5 + 10 * math.cos(a) - 1.5, 23.5 + 10 * math.sin(a) - 1.5, 23.5 + 10 * math.cos(a) + 1.5, 23.5 + 10 * math.sin(a) + 1.5], fill=(40, 40, 42, 255))
+    spr.post = lambda im: ca.wheel_post(im, 0.93)
     spr.commit()
     for sx in (1, -1):
         for z, r in ((zf, R - 0.05), (zr, R - 0.05)):
@@ -3217,6 +3327,7 @@ def txt_panel(txt, w, h, size, fill, k=10, bg=(0, 0, 0, 0)):
 def wheel_190e():
     """15-inch 'Gullideckel' alloy: a flat face with fifteen oval openings round a hub with the star, sidewall lettering round the rim."""
     p = hp(96, 96, (0, 0, 0, 0), 3)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -3277,6 +3388,7 @@ def caliper_art(text="ATE"):
 def lamp_head_art(inner_left):
     """Large rectangular headlamp unit, 32 x 19 cm: the inner fog and high-beam lens under fluting, the main reflector outboard of it."""
     p = hp(32, 19, (14, 14, 16, 255), 4)
+    p.post = ca.lamp_post
     d = p.d
     xi0, xi1, xo0, xo1 = (1.0, 11.2, 11.8, 31.0) if inner_left else (20.8, 31.0, 1.0, 20.2)
     d.rectangle([xo0, 1.0, xo1, 18.0], fill=(214, 220, 224, 255))
@@ -3311,16 +3423,8 @@ def art_190e(v):
     A = M
     swatch("leather9", (62, 62, 68, 255))
     A["wheel"] = v["wheel"] = wheel_190e()
-    t = hp(32, 16, (32, 32, 33, 255), 4)
-    for gx in (8.0, 24.0):
-        t.d.line([gx, 0, gx, 15], fill=(10, 10, 11, 255), width=1.5)
-    for x in range(0, 32, 4):
-        t.d.line([x, 0, x + 3, 15.5], fill=(14, 14, 15, 255), width=0.4)
-    v["tread"] = t.commit()
-    b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["tread"] = tread_art()
+    v["brake_tex"] = well_art()
     ART["rotor_m"] = rotor_art(24, 5)
     ART["caliper_m"] = caliper_art("ATE")
     # Front: the radiator grille, the headlamps and the bumper's furniture
@@ -3331,6 +3435,7 @@ def art_190e(v):
         g.d.line([2.2, y + 1.7, 55.8, y + 1.7], fill=(52, 54, 58, 255), width=0.3)
     g.d.rectangle([0, 0, 57, 27], outline=(214, 218, 224, 255), width=1.6)
     g.d.rectangle([1.6, 1.6, 56.4, 26.4], outline=(110, 114, 120, 255), width=0.3)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head_l"], A["head_r"] = lamp_head_art(True), lamp_head_art(False)
     A["ind_f"] = lens_art(11, 18, (236, 148, 34, 255), "facet")
@@ -3448,16 +3553,16 @@ def details_190e(v, B):
     lamp("head", 0.31, 0.63, 0.555, 0.74, f, A["head_l"], sides=(1,))
     lamp("head", 0.31, 0.63, 0.555, 0.74, f, A["head_r"], sides=(-1,))
     lamp("ind", 0.63, 0.742, 0.555, 0.74, f, A["ind_f"])
-    for sx in (1, -1):
-        box("body", (min(sx * 0.30, sx * 0.745), 0.74, zn - 0.01), (max(sx * 0.30, sx * 0.745), 0.752, zn + 0.012), "chrome")
-        box("body", (min(sx * 0.30, sx * 0.745), 0.543, zn - 0.01), (max(sx * 0.30, sx * 0.745), 0.555, zn + 0.012), "black")
+    bezel("body", 0.30, 0.745, 0.555, 0.74, f, 1, "black", t=0.014, d=0.024, top="chrome")
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.004, zn - 0.005, zn - 0.14, 0.57, 0.73, A["ind_f"])
     beams(0.47, 0.65, f + 0.05)
     # Bumper: grey moulding with the rubber insert, the plate, the tow-eye cover and the slotted apron
-    fb = bumper("bumper_front", zn, w, 0.225, 0.47, 1, "cladding", plate_tex=A["plate_f"])
+    fb = bumper("bumper_front", zn, w, 0.225, 0.47, 1, "cladding", depth=0.076, plate_tex=A["plate_f"])
     for x0, x1 in ((-w + 0.06, -0.30), (0.30, w - 0.06)):
-        zquad("bumper_front", x0, x1, 0.315, 0.375, fb + 0.002, A["rub"], 1)
-    zquad("bumper_front", -0.30, 0.30, 0.425, 0.455, fb + 0.002, A["rub"], 1)
+        fr = rub("bumper_front", x0, x1, 0.305, 0.385, fb, 1, "plastic", 0.018, 0.016)
+        zquad("bumper_front", x0 + 0.012, x1 - 0.012, 0.326, 0.364, fr + 0.002, A["rub"], 1)
+    rub("bumper_front", -w + 0.01, w - 0.01, 0.452, 0.474, fb, 1, "chrome", 0.012, 0.008)
+    bezel("bumper_front", -0.26, 0.26, 0.2875, 0.4075, fb + 0.004, 1, "black", t=0.012, d=0.01, sides=(1,))
     zquad("bumper_front", 0.46, 0.54, 0.395, 0.435, fb + 0.003, A["tow"], 1)
     box("bumper_front", (-0.62, 0.17, zn - 0.08), (0.62, 0.225, zn + 0.05), "black", mats={"z+": A["apron"]})
     # Bonnet: the raised centre running up from the grille, washer jets and the scuttle grille
@@ -3481,9 +3586,11 @@ def details_190e(v, B):
     # Flanks: grey cladding with a bright top edge, shut lines on a four-door body, handles in recesses
     side_strip(B, 0.20, 0.40, zn - 0.36, zt + 0.36, "cladding", proud=0.014)
     side_strip(B, 0.40, 0.409, zn - 0.36, zt + 0.36, "chrome", proud=0.014)
+    side_strip(B, 0.585, 0.635, zn - 0.30, zt + 0.30, "plastic", proud=0.012)
+    side_strip(B, 0.606, 0.614, zn - 0.30, zt + 0.30, "chrome", proud=0.013)
     side_strip(B, 0.905, 0.925, v["roof"][0][0] - 0.05, v["roof"][3][0] + 0.05, "chrome", proud=0.006)
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.03, 0.008)
+        arch_flare(B, a, "paint", 0.04, 0.008)
     for zh, key in ((d1 + 0.16, "handle_f"), (-0.86, "handle_r")):
         yh = B.ring(zh)[2][1] - 0.15
         for i, sx in enumerate((1, -1)):
@@ -3512,9 +3619,11 @@ def details_190e(v, B):
         Q("body", [V(-0.31, roof_y(B, zz, -0.31) + 0.009, zz), V(0.31, roof_y(B, zz, 0.31) + 0.009, zz), V(0.31, roof_y(B, zz - 0.02, 0.31) + 0.009, zz - 0.02), V(-0.31, roof_y(B, zz - 0.02, -0.31) + 0.009, zz - 0.02)], MAT["seam"], (0, 1, 0))
     # Tail: ribbed lamps across the corners, the plate between them, bumper with its rubber insert
     wr = B.width(zt) + 0.012
-    rf = bumper("bumper_rear", zt, wr, 0.25, 0.47, -1, "cladding", plate_tex=None)
+    rf = bumper("bumper_rear", zt, wr, 0.25, 0.47, -1, "cladding", depth=0.076, plate_tex=None)
     for x0, x1 in ((-wr + 0.06, -0.30), (0.30, wr - 0.06)):
-        zquad("bumper_rear", x0, x1, 0.315, 0.375, rf - 0.002, A["rub"], -1)
+        fr = rub("bumper_rear", x0, x1, 0.305, 0.385, rf, -1, "plastic", 0.018, 0.016)
+        zquad("bumper_rear", x0 + 0.012, x1 - 0.012, 0.326, 0.364, fr - 0.002, A["rub"], -1)
+    rub("bumper_rear", -wr + 0.01, wr - 0.01, 0.452, 0.474, rf, -1, "chrome", 0.012, 0.008)
     box("bumper_rear", (-0.62, 0.20, zt - 0.07), (0.62, 0.25, zt + 0.05), "black")
     r = zt - 0.006
     lamp("ind", 0.62, 0.75, 0.60, 0.80, r, A["tail_amber"], -1)
@@ -3522,6 +3631,8 @@ def details_190e(v, B):
     lamp("rev", 0.33, 0.44, 0.60, 0.80, r, A["tail_rev"], -1)
     zquad("body", -0.33, 0.33, 0.58, 0.82, r + 0.003, "black", -1)
     zquad("body", -0.26, 0.26, 0.62, 0.73, r, A["plate_r"], -1)
+    bezel("body", -0.26, 0.26, 0.62, 0.73, r, -1, "black", t=0.012, d=0.012, sides=(1,))
+    bezel("body", 0.33, 0.75, 0.60, 0.80, r, -1, "black", t=0.014, d=0.02, top="chrome")
     for sx in (1, -1):
         box("body", (sx * 0.235 - 0.03, 0.745, zt - 0.014), (sx * 0.235 + 0.03, 0.775, zt + 0.004), "chrome")
     zquad("hatch", -0.045, 0.045, 0.85, 0.94, r, A["ring"], -1)
@@ -4123,6 +4234,7 @@ def ram_head(p, cx, cy, s, fg=RAM_CHROME, bg=(24, 24, 26, 255), rim=None):
 def ram_grille_art():
     """Crosshair grille, 80 x 40 cm: chrome surround, a chrome cross and four black mesh openings, the ram at the top centre."""
     p = hp(80, 40, (20, 20, 22, 255), 5)
+    p.post = ca.relief
     d = p.d
     for q in range(4):
         x0, x1 = (4.2, 38.4) if q % 2 == 0 else (41.6, 75.8)
@@ -4152,6 +4264,7 @@ def ram_grille_art():
 def ram_head_lamp(left):
     """Rectangular headlamp, 31 x 17 cm: a wide reflector with the dipped and main beam bulbs, fluted lens, the amber side marker at the outer end."""
     p = hp(31, 17, (12, 12, 14, 255), 5)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.5, 0.5, 30.2, 16.2], fill=(206, 212, 216, 255))
     vgrad(p, (1.2, 1.2, 29.6, 15.6), (236, 238, 238), (166, 172, 178))
@@ -4171,6 +4284,7 @@ def ram_head_lamp(left):
 def ram_plate(text, w=30, h=15, k=8):
     """US-size plate, 30 x 15 cm."""
     p = hp(w, h, (236, 236, 228, 255), k)
+    p.post = ca.relief
     d = p.d
     d.rectangle([0, 0, w - 1, h - 1], outline=(30, 30, 34, 255), width=0.5)
     d.rectangle([1.2, 1.2, w - 2.2, h - 2.2], outline=(40, 70, 150, 255), width=0.35)
@@ -4184,6 +4298,7 @@ def ram_plate(text, w=30, h=15, k=8):
 def wheel_ram():
     """16 x 7 in five-spoke cast aluminium: wide tapered spokes with pockets between them, a ram's-head centre cap, lug nuts; P245/75 R16 lettering round the tyre."""
     p = hp(96, 96, (0, 0, 0, 0), 4)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -4236,17 +4351,8 @@ def wheel_ram():
 
 
 def tread_ram():
-    """All-season block tread, 32 x 16: four circumferential grooves with staggered blocks between."""
-    t = hp(32, 16, (34, 34, 36, 255), 5)
-    for gx in (8.0, 16.0, 24.0):
-        t.d.line([gx, 0, gx, 16], fill=(10, 10, 11, 255), width=1.1)
-    for i in range(4):
-        x0 = i * 8.0
-        for y in (0.0, 8.0):
-            yy = y + (4.0 if i % 2 else 0.0)
-            t.d.line([x0 + 1.2, yy, x0 + 6.8, yy + 3.2], fill=(10, 10, 11, 255), width=0.8)
-            t.d.line([x0 + 1.2, yy + 4.0, x0 + 6.8, yy + 7.2], fill=(10, 10, 11, 255), width=0.5)
-    return t.commit()
+    """All-season tread: ribs and staggered blocks, shared with the rest of the fleet."""
+    return tread_art()
 
 
 def ram_cluster_art(lit):
@@ -4302,10 +4408,7 @@ def art_ram(v):
     A = RM
     v["wheel"] = A["wheel"] = wheel_ram()
     v["tread"] = tread_ram()
-    b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["brake_tex"] = well_art()
     ART["rotor_r"] = rotor_art(28, 5)
     ART["caliper_r"] = caliper_art("DODGE")
     # Front: crosshair grille with the ram, rectangular lamps, the valance's lamps and slots
@@ -4486,13 +4589,15 @@ def front_ram(v, B):
     lamp("head", 0.43, 0.745, 0.850, 1.022, f, A["head_l"], sides=(1,))
     lamp("head", 0.43, 0.745, 0.850, 1.022, f, A["head_r"], sides=(-1,))
     lamp("ind", 0.43, 0.745, 0.765, 0.835, f, A["park"])
-    for sx in (1, -1):
-        for yy, mat in ((1.022, "chrome"), (0.843, "chrome"), (0.757, "black")):
-            box("body", (min(sx * 0.425, sx * 0.752), yy, zn - 0.012), (max(sx * 0.425, sx * 0.752), yy + 0.008, zn + 0.014), mat)
+    bezel("body", 0.425, 0.752, 0.85, 1.022, f, 1, "chrome", t=0.009, d=0.024)
+    bezel("body", 0.425, 0.752, 0.765, 0.835, f, 1, "black", t=0.009, d=0.02, top="chrome")
     side_lamp("ind", lambda z, y: B.skin(z, y) + 0.004, zn - 0.005, zn - 0.15, 0.765, 0.835, A["marker"])
     beams(0.59, 0.935, f + 0.05)
     # Chrome bumper with its black top strip, the plate, the valance with fog lamps and tow hooks
-    fb = bumper("bumper_front", zn, w, 0.455, 0.675, 1, "chrome", depth=0.125, wrap=0.22)
+    fb = bumper("bumper_front", zn, w, 0.455, 0.675, 1, "chrome", depth=0.109, wrap=0.22)
+    for x0, x1 in ((0.215, w - 0.04), (-w + 0.04, -0.215)):
+        rub("bumper_front", x0, x1, 0.53, 0.61, fb, 1, "dark_steel", 0.016, 0.014)
+    bezel("bumper_front", -0.153, 0.153, 0.490, 0.640, fb + 0.003, 1, "black", t=0.01, d=0.01, sides=(1,))
     box("bumper_front", (-w + 0.02, 0.675, zn - 0.04), (w - 0.02, 0.69, zn + 0.095), "black")
     zquad("bumper_front", -0.153, 0.153, 0.490, 0.640, fb + 0.003, A["plate_f"], 1)
     for sx in (1, -1):
@@ -4516,9 +4621,13 @@ def flanks_ram(v, B):
     zb0 = v["bed"][0]
     # Bold flares round every arch
     for a in B.arches:
-        arch_lip(B, a, "paint", 0.06, 0.028)
+        arch_flare(B, a, "paint", 0.06, 0.028)
     for a in v["axles"][1:]:
         mud_flap(B, a, 0.2)
+    # Rocker panel and a body-side moulding running from the wing to the tail
+    side_strip(B, 0.425, 0.50, B.arches[0] - B.Ra, B.arches[1] + B.Ra, "plastic", proud=0.022, part="body")
+    side_strip(B, 0.70, 0.76, zn - 0.25, zt + 0.15, "plastic", proud=0.012, part="body")
+    side_strip(B, 0.722, 0.738, zn - 0.25, zt + 0.15, "chrome", proud=0.014, part="body")
     # Badges: RAM 1500 on the door, V8 MAGNUM on the wing behind the arch, 4x4 on the bed side
     for i, sx in enumerate((1, -1)):
         door = ("door_l", "door_r")[i]
@@ -4624,9 +4733,7 @@ def tail_ram(v, B):
     lamp("ind", 0.805, 0.945, 1.055, 1.225, r, A["tail_amber"], -1)
     lamp("brake", 0.805, 0.945, 0.875, 1.055, r, A["tail_red"], -1)
     lamp("rev", 0.805, 0.945, 0.755, 0.875, r, A["tail_rev"], -1)
-    for sx in (1, -1):
-        for yy in (0.75, 1.225):
-            box("body", (min(sx * 0.80, sx * 0.95), yy, zt - 0.012), (max(sx * 0.80, sx * 0.95), yy + 0.01, zt + 0.004), "chrome")
+    bezel("body", 0.805, 0.945, 0.755, 1.225, r, -1, "black", t=0.012, d=0.02, top="chrome")
     # Tailgate: stamped, handle, lock and the name
     zquad("hatch", -0.78, 0.78, 0.755, 1.235, r - 0.001, A["gate"], -1)
     # Chrome step bumper, black step pad with the tow-ball hole, plate with its lamps
@@ -4637,6 +4744,7 @@ def tail_ram(v, B):
     cyl("bumper_rear", (0.0, 0.657, zt - 0.03), 1, 0.026, 0.003, 12, "chrome")
     cyl("bumper_rear", (0.0, 0.658, zt - 0.03), 1, 0.018, 0.003, 12, "black")
     zquad("bumper_rear", -0.153, 0.153, 0.470, 0.620, rf - 0.003, A["plate_r"], -1)
+    bezel("bumper_rear", -0.153, 0.153, 0.470, 0.620, rf - 0.003, -1, "black", t=0.01, d=0.009, sides=(1,))
     for sx in (1, -1):
         box("bumper_rear", (sx * 0.20 - 0.025, 0.605, rf - 0.012), (sx * 0.20 + 0.025, 0.635, rf), "black")
     box("bumper_rear", (-0.50, 0.40, zt - 0.10), (0.50, 0.44, zt + 0.02), "black")
@@ -5212,6 +5320,7 @@ def cluster_art_fleet(lit, o):
 def wheel_art_fleet(style, tyre, col=(196, 198, 202), n=5, brand="", rim=0.66, k=3):
     """A wheel's face out to the tyre's edge, 96 units across: lettering on the sidewall, the rim, openings onto the brake."""
     p = hp(96, 96, (0, 0, 0, 0), k)
+    p.post = lambda im: ca.wheel_post(im, rim + 0.02)
     d = p.d
     c = 48
     rr = 48 * rim
@@ -5266,24 +5375,15 @@ def wheel_art_fleet(style, tyre, col=(196, 198, 202), n=5, brand="", rim=0.66, k
 
 
 def tread_art(mud=False):
-    t = hp(32, 16, (32, 32, 33, 255), 4)
-    if mud:
-        for x in range(0, 32, 8):
-            for y0, dx in ((0.5, 0.0), (8.5, 4.0)):
-                t.d.polygon([(x + dx, y0), (x + dx + 5.0, y0), (x + dx + 6.4, y0 + 6.0), (x + dx + 1.4, y0 + 6.0)], fill=(12, 12, 13, 255))
-    else:
-        for gx in (8.0, 24.0):
-            t.d.line([gx, 0, gx, 15], fill=(10, 10, 11, 255), width=1.5)
-        for x in range(0, 32, 4):
-            t.d.line([x, 0, x + 3, 15.5], fill=(14, 14, 15, 255), width=0.4)
+    t = hp(32, 16, (0, 0, 0, 0), 4)
+    t.img = ca.tread_tile("mud" if mud else "road", t.rw, t.rh)
     return t.commit()
 
 
 def well_art():
-    """What is seen through a wheel's openings where there is no disc: the dark of the drum."""
+    """What is seen through a wheel's openings where there is no disc: the drum, finned and bolted."""
     b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
+    b.img = ca.drum_face(b.rw)
     return b.commit()
 
 
@@ -5297,6 +5397,7 @@ def drum_brake(R):
 def plate_art(text, w=52, h=11, fg=(18, 18, 20, 255), bg=(240, 240, 232, 255), band=None, k=4, size=6.4):
     """A number plate w x h cm; band gives the colour of a national strip at its left."""
     p = hp(w, h, bg, k)
+    p.post = ca.relief
     p.d.rectangle([0, 0, w - 1, h - 1], outline=fg, width=0.45)
     x0 = 0.0
     if band:
@@ -5709,6 +5810,7 @@ def art_240(v):
     ptext(g, 36.5, 12.6, "VOLVO", 2.0, CHR)
     g.d.line([40.0, 9.0, 43.0, 6.0], fill=CHR, width=0.6)
     g.d.rectangle([0, 0, 72, 24], outline=CHR, width=1.2)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head"] = lamp_front_art(30, 21, "head")
     # The corner lamp: the side lamp over the indicator
@@ -5787,24 +5889,27 @@ def details_240(v, B):
     box("body", (-0.365, 0.555, zn - 0.02), (0.365, 0.805, zn + 0.024), "chrome", skip=("z-",), mats={"z+": A["grille"]})
     lamp("head", 0.37, 0.67, 0.58, 0.79, f, A["head"])
     lamp("ind", 0.67, 0.775, 0.58, 0.79, f, A["ind_f"])
-    for sx in (1, -1):
-        xa, xb = sorted((sx * 0.368, sx * 0.78))
-        box("body", (xa, 0.79, zn - 0.01), (xb, 0.802, zn + 0.014), "chrome")
-        box("body", (xa, 0.568, zn - 0.01), (xb, 0.58, zn + 0.014), "chrome")
+    bezel("body", 0.368, 0.78, 0.58, 0.79, f, 1, "chrome", t=0.013, d=0.022)
+    bezel("body", 0.372, 0.665, 0.585, 0.785, f + 0.004, 1, "black", t=0.008, d=0.008, sides=(1, -1))
     side_lamp("ind", skin, zn - 0.005, zn - 0.17, 0.58, 0.78, A["ind_s"])
     side_lamp("ind", skin, 1.88, 1.82, 0.66, 0.69, A["rep"])
     beams(0.52, 0.685, f + 0.05)
     # Bumpers: deep black mouldings with a bright strip, the plate, the air dam with its slots under the front one
-    fb = bumper("bumper_front", zn, w, 0.36, 0.53, 1, "plastic", depth=0.15, wrap=0.3, plate_tex=A["plate_f"])
-    zquad("bumper_front", -w + 0.02, w - 0.02, 0.490, 0.512, fb + 0.002, A["bright"], 1)
+    fb = bumper("bumper_front", zn, w, 0.36, 0.53, 1, "plastic", depth=0.136, wrap=0.3, plate_tex=A["plate_f"])
+    fr = rub("bumper_front", -w + 0.02, w - 0.02, 0.482, 0.52, fb, 1, "chrome", 0.012, 0.009)
+    zquad("bumper_front", -w + 0.03, w - 0.03, 0.492, 0.51, fr + 0.002, A["bright"], 1)
     for x0, x1 in ((-w + 0.05, -0.30), (0.30, w - 0.05)):
-        zquad("bumper_front", x0, x1, 0.40, 0.46, fb + 0.002, A["rub"], 1)
+        fr = rub("bumper_front", x0, x1, 0.39, 0.47, fb, 1, "black", 0.012, 0.014)
+        zquad("bumper_front", x0 + 0.012, x1 - 0.012, 0.41, 0.45, fr + 0.002, A["rub"], 1)
+    bezel("bumper_front", -0.26, 0.26, 0.385, 0.505, fb + 0.004, 1, "black", t=0.012, d=0.008, sides=(1,))
     box("bumper_front", (-0.62, 0.22, zn - 0.06), (0.62, 0.36, zn + 0.03), "black", mats={"z+": A["apron"]})
     for sx in (1, -1):
         box("bumper_front", (sx * 0.50 - 0.02, 0.19, zn - 0.02), (sx * 0.50 + 0.02, 0.24, zn + 0.035), "dark_steel")
-    rb = bumper("bumper_rear", zt, w, 0.36, 0.53, -1, "plastic", depth=0.15, wrap=0.3)
-    zquad("bumper_rear", -w + 0.02, w - 0.02, 0.490, 0.512, rb - 0.002, A["bright"], -1)
-    zquad("bumper_rear", -w + 0.05, w - 0.05, 0.40, 0.46, rb - 0.002, A["rub"], -1)
+    rb = bumper("bumper_rear", zt, w, 0.36, 0.53, -1, "plastic", depth=0.136, wrap=0.3)
+    fr = rub("bumper_rear", -w + 0.02, w - 0.02, 0.482, 0.52, rb, -1, "chrome", 0.012, 0.009)
+    zquad("bumper_rear", -w + 0.03, w - 0.03, 0.492, 0.51, fr - 0.002, A["bright"], -1)
+    fr = rub("bumper_rear", -w + 0.05, w - 0.05, 0.39, 0.47, rb, -1, "black", 0.012, 0.014)
+    zquad("bumper_rear", -w + 0.062, w - 0.062, 0.41, 0.45, fr - 0.002, A["rub"], -1)
     box("bumper_rear", (-0.55, 0.24, zt - 0.06), (0.55, 0.36, zt + 0.06), "black")
     # Bonnet: the raised centre, washer jets, the grille under the screen, the wiper spindles
     z0, z1 = zn - 0.05, z_cowl + 0.18
@@ -5833,7 +5938,8 @@ def details_240(v, B):
     glass_strip(B, d1 - 0.005, d1 - 0.05, 0.0, 1.0, "black")
     side_decal(B, "body", -1.86, -2.02, 0.70, 0.86, A["flap"], -1, proud=0.0062)
     for a in B.arches:
-        arch_lip(B, a, "chrome", 0.014, 0.006)
+        arch_flare(B, a, "paint", 0.034, 0.006)
+        arch_lip(B, a, "black", 0.012, 0.007)
     for a in v["axles"]:
         mud_flap(B, a, 0.22)
     # Roof: drip rails, the pressed ribs, the load rails on their feet
@@ -5863,6 +5969,8 @@ def details_240(v, B):
     lamp("tail", 0.65, 0.775, 0.56, 0.63, r, A["tail_fog"], -1)
     zquad("hatch", -0.30, 0.30, 0.585, 0.735, r + 0.002, "black", -1)
     zquad("hatch", -0.26, 0.26, 0.60, 0.72, r, A["plate_r"], -1)
+    bezel("hatch", -0.26, 0.26, 0.60, 0.72, r, -1, "black", t=0.012, d=0.012, sides=(1,))
+    bezel("body", 0.65, 0.775, 0.56, 0.895, r, -1, "black", t=0.012, d=0.018, top="chrome")
     zquad("hatch", 0.30, 0.56, 0.80, 0.86, r, A["b_volvo"], -1)
     zquad("hatch", -0.58, -0.34, 0.80, 0.86, r, A["b_240"], -1)
     zquad("hatch", -0.15, 0.15, 0.76, 0.82, r, A["gate_handle"], -1)
@@ -5928,6 +6036,7 @@ LR = {}                   # the Defender's art
 def round_lens(color, px=12, k=8, bezel=(40, 40, 42, 255)):
     """A small round lamp: its lens in a black rubber bezel, with a screw at the centre."""
     p = hp(px, px, (0, 0, 0, 0), k)
+    p.post = ca.lamp_post
     c = px / 2.0
     circ(p.d, c, c, c - 0.2, fill=bezel)
     circ(p.d, c, c, c - 1.2, fill=color)
@@ -5940,6 +6049,7 @@ def round_lens(color, px=12, k=8, bezel=(40, 40, 42, 255)):
 def head_round_art(px=20, k=6):
     """A seven-inch sealed-beam headlamp behind its fluted glass."""
     p = hp(px, px, (0, 0, 0, 0), k)
+    p.post = ca.lamp_post
     c = px / 2.0
     circ(p.d, c, c, c - 0.1, fill=(30, 30, 32, 255))
     circ(p.d, c, c, c - 1.0, fill=(206, 210, 216, 255))
@@ -5982,6 +6092,7 @@ def art_defender(v):
     for y in np.arange(1.5, 34, 2.0):
         g.d.line([1, y, 71, y], fill=(50, 52, 54, 255), width=0.35)
     g.d.rectangle([0, 0, 71, 33], outline=(34, 34, 36, 255), width=1.4)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["oval"] = oval_badge("LAND ROVER", 18, 9)
     A["head"] = head_round_art()
@@ -6218,6 +6329,7 @@ def art_814(v):
     g.d.ellipse([70, 10, 93, 33], fill=(20, 20, 22, 255))
     star(g.d, 81.5, 21.5, 11, CHR, 1.6)
     g.d.rectangle([0, 0, 163, 43], outline=(40, 41, 44, 255), width=1.5)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["b814"] = txt_panel("814", 20, 6, 5.0, CHR, k=8)
     A["head"] = lamp_front_art(28, 16, "head")
@@ -6823,7 +6935,7 @@ FLEET = [
          name="Mercedes-Benz 190 E", name_ru="Mercedes-Benz 190 E",
          tip="2.0 l · 122 PS · rear-wheel drive, 5-speed", tip_ru="2,0 л · 122 л.с. · задний привод, 5 передач",
          W=0.839, sill=0.19, R=0.305, tw=0.185, track=0.718, track_rear=0.709, axles=[1.40, -1.265], taper=0.05, crease=0.56,
-         round=0.045, bow=0.07, bow_rear=0.05, rake=0.10, rake_rear=0.05, crown=0.045, deck_crown=0.028, window_trim="chrome",
+         round=0.06, shoulder=0.05, tuck=0.06, bow=0.07, bow_rear=0.05, rake=0.10, rake_rear=0.05, crown=0.045, deck_crown=0.028, window_trim="chrome",
          belt=[(2.17, 0.78), (0.90, 0.93), (-1.50, 0.93), (-1.60, 0.975), (-2.25, 0.955)],
          roof=[(0.90, 0.93), (0.28, 1.375), (-1.08, 1.365), (-1.60, 0.975)], tumble=0.13,
          pillars=[(-0.12, -0.20)], pillar_mat="black", doors=(0.82, -0.16), seams=(-1.02,), handles=(-0.86,), hatch_z=-1.60, shelf=True, bench=True,
@@ -6839,7 +6951,7 @@ FLEET = [
          name="Volvo 240 Estate", name_ru="Volvo 240 универсал",
          tip="2.3 l · 116 PS · rear-wheel drive, 45-slot load bay", tip_ru="2,3 л · 116 л.с. · задний привод, багажник на 45 ячеек",
          W=0.855, sill=0.20, R=0.315, tw=0.185, track=0.71, track_rear=0.675, axles=[1.36, -1.28], taper=0.04, taper_len=0.16, crease=0.60, crown=0.03,
-         round=0.03, bow=0.035, bow_rear=0.025, rake=0.03, deck_crown=0.022,
+         round=0.045, shoulder=0.04, tuck=0.05, bow=0.035, bow_rear=0.025, rake=0.03, deck_crown=0.022,
          belt=[(2.29, 0.84), (0.95, 0.93), (-2.495, 0.93)],
          roof=[(0.95, 0.93), (0.45, 1.44), (-2.28, 1.44), (-2.47, 0.93)], tumble=0.10,
          pillars=[(-0.04, -0.12), (-0.98, -1.07)], doors=(0.88, -0.08), seams=(-1.03,), handles=(-0.87,), hatch_z=-2.28, hatch_cap=True, load_floor=True, bench=True,
@@ -6853,7 +6965,7 @@ FLEET = [
          name="Porsche 944 S2", name_ru="Porsche 944 S2",
          tip="3.0 l · 211 PS · rear transaxle, pop-up headlamps", tip_ru="3,0 л · 211 л.с. · трансэксл, подъёмные фары",
          W=0.8675, sill=0.16, R=0.316, tw=0.215, track=0.738, track_rear=0.725, axles=[1.27, -1.13], taper=0.06, taper_len=0.40, crease=0.50, nose_lift=0.03,
-         round=0.07, bow=0.16, bow_rear=0.09, rake_rear=0.04, bow_len=0.85, crown=0.05, deck_crown=0.04, dish=0.3,
+         round=0.07, shoulder=0.05, tuck=0.05, bow=0.16, bow_rear=0.09, rake_rear=0.04, bow_len=0.85, crown=0.05, deck_crown=0.04, dish=0.3,
          belt=[(2.12, 0.56), (1.30, 0.73), (0.55, 0.86), (-0.90, 0.92), (-1.82, 0.93), (-2.11, 0.87)],
          roof=[(0.55, 0.86), (-0.05, 1.25), (-0.70, 1.24), (-1.82, 0.93)], tumble=0.17,
          doors=(0.48, -0.62), hatch_z=-0.70, quarter_glass=True, handle_mat="black",
@@ -7313,22 +7425,16 @@ def previews(v, mesh, spec):
 
 
 def icon(v, mesh, spec):
+    import icon_common
     L = spec["nose"] - spec["tail"]
     mid = (spec["nose"] + spec["tail"]) / 2
     h = spec["height"]
-    img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=384, H=384, fov=24, alpha_bg=True)
-    box_ = img.getbbox()
-    if box_:
-        img = img.crop(box_)
-    side = max(img.size)
-    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
-    canvas.paste(img, ((side - img.size[0]) // 2, (side - img.size[1]) // 2))
-    canvas = canvas.resize((60, 60), Image.LANCZOS)
-    out = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    out.paste(canvas, (2, 2))
-    a = np.asarray(out).copy()
-    a[..., 3] = np.where(a[..., 3] > 110, 255, 0)
-    Image.fromarray(a, "RGBA").save(os.path.join(ASSETS, "textures/item/%s.png" % v["id"]))
+    for fov in (24, 29, 35, 42, 50):
+        img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=640, H=640, fov=fov, alpha_bg=True)
+        a = np.asarray(img)[..., 3] > 8
+        if not (a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()):
+            break
+    icon_common.finish(img).save(os.path.join(ASSETS, "textures/item/%s.png" % v["id"]))
 
 
 RECIPES = {

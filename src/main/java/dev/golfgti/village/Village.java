@@ -68,7 +68,7 @@ public final class Village {
 	private static volatile Map<StructurePoolElement, String> buildingElements = Map.of();
 
 	public static final Block DEALER_DESK = Registry.register(Registries.BLOCK, GolfGti.id("dealer_desk"),
-			new DealerDeskBlock(AbstractBlock.Settings.create().strength(2.5f).sounds(BlockSoundGroup.WOOD)));
+			new DealerDeskBlock(AbstractBlock.Settings.create().strength(2.5f).nonOpaque().sounds(BlockSoundGroup.WOOD)));
 	public static final Item DEALER_DESK_ITEM = Registry.register(Registries.ITEM, GolfGti.id("dealer_desk"), new BlockItem(DEALER_DESK, new Item.Settings()));
 
 	// The furniture of the two buildings. Boxes are for a block facing north, as its model is drawn.

@@ -73,14 +73,29 @@ final class CarCustoms {
 		}
 	}
 
+	/** The lacquer's reflections over the paint; none on a flat finish, and chrome has its own. */
+	void drawSheen(long mods, float strength, MatrixStack.Entry body, MatrixStack.Entry[] at, boolean[] stock, VertexConsumerProvider vertexConsumers, int light) {
+		int finish = Tuning.Slot.FINISH.of(mods);
+		if (finish != 3 && finish != 4 && strength > 0.02f) {
+			overlay(GolfRenderer.SHEEN, CarMeshDraw.OVER_SHEEN, 1f, 1f, 1f, strength, body, at, stock, vertexConsumers, light);
+			if (CarMeshDraw.daylight > 0.05f) {
+				overlay(WHITE, CarMeshDraw.OVER_GLINT, 1f, 1f, 1f, strength, body, at, stock, vertexConsumers, light);
+			}
+		}
+	}
+
+	private static boolean sharedByFittings(int kind) {
+		return kind <= CarMeshDraw.OVER_PEARL || kind >= CarMeshDraw.OVER_SHEEN;
+	}
+
 	private void overlay(Identifier texture, int kind, float r, float g, float b, float a, MatrixStack.Entry body, MatrixStack.Entry[] at, boolean[] stock,
 			VertexConsumerProvider vertexConsumers, int light) {
 		VertexConsumer consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucentCull(texture));
 		CarMeshDraw.drawOverlay("body_paint", body, consumer, light, NO_OVERLAY, kind, r, g, b, a);
-		if (this.pods != null && kind <= CarMeshDraw.OVER_PEARL) {
+		if (this.pods != null && sharedByFittings(kind)) {
 			CarMeshDraw.drawOverlay("pod_paint", this.pods, consumer, light, NO_OVERLAY, kind, r, g, b, a);
 		}
-		if (this.toolAt != null && kind <= CarMeshDraw.OVER_PEARL) {
+		if (this.toolAt != null && sharedByFittings(kind)) {
 			// The finish covers a tipper's body and a blade's back as it does the cab
 			CrashDeform bent = unbend(this.toolAt);
 			CarMeshDraw.drawOverlay("tool_paint", this.toolAt, consumer, light, NO_OVERLAY, kind, r, g, b, a);
@@ -92,7 +107,7 @@ final class CarCustoms {
 				CarMeshDraw.drawOverlay(PANELS[i] + "_paint", at[i], consumer, light, NO_OVERLAY, kind, r, g, b, a);
 			}
 		}
-		if (!this.fitted.isEmpty() && kind <= CarMeshDraw.OVER_PEARL) {
+		if (!this.fitted.isEmpty() && sharedByFittings(kind)) {
 			consumer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(texture));
 			for (int i = 0; i < this.fitted.size(); i++) {
 				CrashDeform bent = unbend(this.fittedAt.get(i));

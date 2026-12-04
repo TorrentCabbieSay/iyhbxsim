@@ -104,7 +104,7 @@ public class GolfGti implements ModInitializer {
 	public static final Item BRAKE_PADS = Registry.register(Registries.ITEM, id("brake_pads"), new Item(new Item.Settings().maxCount(16)));
 	public static final Item COOLANT = Registry.register(Registries.ITEM, id("coolant"), new Item(new Item.Settings().maxCount(16)));
 	public static final Block FUEL_PUMP = Registry.register(Registries.BLOCK, id("fuel_pump"),
-			new FuelPumpBlock(AbstractBlock.Settings.create().strength(3.5f).requiresTool().sounds(BlockSoundGroup.METAL)));
+			new FuelPumpBlock(AbstractBlock.Settings.create().strength(3.5f).requiresTool().nonOpaque().sounds(BlockSoundGroup.METAL)));
 	public static final Item FUEL_PUMP_ITEM = Registry.register(Registries.ITEM, id("fuel_pump"), new BlockItem(FUEL_PUMP, new Item.Settings()));
 
 	/** The customs workshop: the tool chest that takes the orders, the floor of its bay and the sign over the door. */
@@ -188,6 +188,22 @@ public class GolfGti implements ModInitializer {
 
 	/** Shards of metal and glass and sparks; only ever spawned by the client's crash effects. */
 	public static final SimpleParticleType SHARD = Registry.register(Registries.PARTICLE_TYPE, id("shard"), FabricParticleTypes.simple());
+	public static final SimpleParticleType GLASS = particle("glass");
+	public static final SimpleParticleType SPARK = particle("spark");
+	public static final SimpleParticleType SMOKE_DARK = particle("smoke_dark");
+	public static final SimpleParticleType STEAM = particle("steam");
+	public static final SimpleParticleType DUST = particle("dust");
+	public static final SimpleParticleType MIST = particle("mist");
+	public static final SimpleParticleType DROPLET = particle("droplet");
+	public static final SimpleParticleType MUD = particle("mud");
+	public static final SimpleParticleType FLAME = particle("flame");
+	public static final SimpleParticleType BACKFIRE = particle("backfire");
+	public static final SimpleParticleType FIREBALL = particle("fireball");
+	public static final SimpleParticleType FLASH = particle("flash");
+
+	private static SimpleParticleType particle(String name) {
+		return Registry.register(Registries.PARTICLE_TYPE, id(name), FabricParticleTypes.simple());
+	}
 
 	public static final RegistryKey<DamageType> RUN_OVER = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("run_over"));
 

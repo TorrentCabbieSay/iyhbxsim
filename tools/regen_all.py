@@ -23,9 +23,12 @@ STEPS = [
     ("assets", "gen_assets.py", True, "Golf mesh, atlases, HUD sheet, icons (previews go to tools/out/)"),
     ("fleet", "gen_fleet.py", True, "fleet meshes, atlas, icons, recipes, fleet.json, lang entries (includes gen_newvehicles, gen_emergency and gen_offroad)"),
     ("customs", "gen_customs.py", True, "workshop part meshes and atlases, paint and livery overlays"),
+    ("shading", "gen_shading.py", True, "the sky-over-ground strip the lacquer and glass mirror"),
     ("collision", "gen_collision.py", True, "data/golfgti/collision.json, measured from the meshes above"),
     ("items", "gen_items.py", True, "workshop item and fuel pump textures, models, recipes"),
-    ("damage", "gen_damage.py", True, "crack, scratch, dirt and shard textures"),
+    ("damage", "gen_damage.py", True, "crack, scratch, dirt, rain drop and blood overlay textures"),
+    ("fx", "gen_fx.py", True, "particle sprites and their definitions, lamp glow, light pool and skid tread textures"),
+    ("gui", "gen_gui.py", True, "instrument cluster sheet and the shared screen widgets"),
     ("machinery", "gen_machinery.py", True, "tow rope icon"),
     ("trailer", "gen_trailer.py", True, "car trailer mesh, texture and item icon (uses gen_fleet helpers, writes its own atlas)"),
     ("customs_art", "gen_customs_art.py", True, "workshop backdrop, icons, UI, block art and data"),
@@ -42,13 +45,9 @@ STEPS = [
 ]
 
 
-# Committed outputs that the current scripts no longer reproduce (checked with numpy 2.5.5, Pillow 13.0.0: the
-# scripts are deterministic and give the same bytes with Pillow 10 to 13, so these files predate the script
-# versions that now exist). --check ignores them. Regenerate them and commit the result to drop an entry.
-ASSETS = "src/main/resources/assets/golfgti/"
-KNOWN_STALE = {
-    ASSETS + "textures/item/%s.png" % n for n in ("coupe", "crew_pickup", "estate", "pickup", "saloon")
-}
+# Committed outputs that the current scripts do not reproduce; --check ignores them. Empty: everything is
+# reproducible (checked with numpy 2.5.5, Pillow 13.0.0).
+KNOWN_STALE = set()
 
 
 # OpenBLAS picks its matrix kernels from the CPU it runs on, and they round differently (a pixel off by one in

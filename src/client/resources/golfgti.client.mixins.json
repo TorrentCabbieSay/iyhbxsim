@@ -11,6 +11,7 @@
     "HeadFeatureRendererMixin",
     "LivingEntityRendererMixin",
     "OwnFigureMixin",
+    "ParticleManagerAccessor",
     "QuadrupedEntityModelAccessor",
     "SoundSystemMixin",
     "SourceAccessor",

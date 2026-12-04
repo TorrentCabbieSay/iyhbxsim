@@ -1,9 +1,11 @@
 package dev.golfgti.client.config;
 
 import com.mojang.serialization.Codec;
+import dev.golfgti.client.GuiKit;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.option.GameOptionsScreen;
 import net.minecraft.client.option.GameOptions;
@@ -39,6 +41,13 @@ public final class GolfGtiSettingsScreen extends GameOptionsScreen {
 	}
 
 	@Override
+	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+		super.renderBackground(context, mouseX, mouseY, delta);
+		GuiKit.nine(context, GuiKit.BAND, -4, -4, this.width + 8, this.layout.getHeaderHeight() + 4);
+		GuiKit.nine(context, GuiKit.PANEL_FACE, -6, this.height - this.layout.getFooterHeight(), this.width + 12, this.layout.getFooterHeight() + 6);
+	}
+
+	@Override
 	public void removed() {
 		super.removed();
 		GolfGtiConfig.get().save();
@@ -65,7 +74,8 @@ public final class GolfGtiSettingsScreen extends GameOptionsScreen {
 			return values[0];
 		}, Enum::name);
 		return new SimpleOption<>("golfgti.settings." + name, SimpleOption.constantTooltip(Text.translatable("golfgti.settings." + name + ".tooltip")),
-				(label, v) -> GameOptions.getGenericValueText(label, Text.translatable("golfgti.settings." + name + "." + v.name().toLowerCase(java.util.Locale.ROOT))),
+				// The cycling button puts the caption in front itself
+				(label, v) -> Text.translatable("golfgti.settings." + name + "." + v.name().toLowerCase(java.util.Locale.ROOT)),
 				new SimpleOption.PotentialValuesBasedCallbacks<>(List.of(values), codec), value, setter);
 	}
 }

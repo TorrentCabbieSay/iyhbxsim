@@ -1,7 +1,11 @@
 """Item and block textures and data files for the workshop items. Run from the repository root (needs pillow)."""
 import json
 import os
-from PIL import Image, ImageDraw
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import block_art
+import item_icons
 
 ASSETS = "src/main/resources/assets/golfgti"
 DATA = "src/main/resources/data/golfgti"
@@ -19,105 +23,24 @@ def write(path, obj):
         f.write("\n")
 
 
-def item(name, draw):
-    px = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    draw(ImageDraw.Draw(px))
-    save(px, "%s/textures/item/%s.png" % (ASSETS, name))
-    write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}})
+def item(name, sprite, model=True):
+    """Writes a 32x32 icon and, unless another script owns it, its generated-item model."""
+    save(sprite.image(), "%s/textures/item/%s.png" % (ASSETS, name))
+    if model:
+        write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}})
 
 
-STEEL, STEEL_D, STEEL_L = (150, 154, 160, 255), (92, 96, 104, 255), (206, 210, 216, 255)
-BLACK, RUBBER, RUBBER_L = (22, 22, 24, 255), (38, 38, 42, 255), (70, 70, 76, 255)
-RED, RED_D = (190, 34, 30, 255), (120, 18, 18, 255)
+for name, make in (("car_key", item_icons.car_key), ("jack", item_icons.jack), ("spare_wheel", item_icons.spare_wheel),
+                   ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant)):
+    item(name, make())
+# icons whose models are written elsewhere (or committed by hand)
+item("fuel_canister", item_icons.fuel_canister(), model=False)
+item("owners_manual", item_icons.owners_manual(), model=False)
 
-
-def key(d):
-    d.ellipse([2, 2, 8, 8], fill=BLACK, outline=(60, 60, 66, 255))
-    d.rectangle([4, 4, 5, 5], fill=(0, 0, 0, 0))
-    d.line([(8, 8), (13, 13)], fill=STEEL_L, width=2)
-    d.point((10, 12), fill=STEEL)
-    d.point((12, 14), fill=STEEL)
-    d.point((6, 3), fill=(40, 90, 170, 255))
-
-
-def jack(d):
-    d.rectangle([2, 13, 13, 14], fill=STEEL_D)
-    d.line([(3, 12), (8, 7)], fill=RED, width=2)
-    d.line([(12, 12), (7, 7)], fill=RED, width=2)
-    d.line([(8, 7), (3, 3)], fill=RED_D, width=2)
-    d.line([(7, 7), (12, 3)], fill=RED_D, width=2)
-    d.rectangle([4, 2, 11, 3], fill=STEEL_L)
-    d.line([(1, 8), (14, 8)], fill=STEEL)
-    d.point((14, 7), fill=BLACK)
-
-
-def wheel(d):
-    d.ellipse([1, 1, 14, 14], fill=RUBBER, outline=BLACK)
-    d.ellipse([4, 4, 11, 11], fill=STEEL_L, outline=STEEL_D)
-    d.ellipse([7, 7, 8, 8], fill=(30, 70, 150, 255))
-    for x, y in ((7, 5), (5, 7), (10, 8), (8, 10)):
-        d.point((x, y), fill=STEEL_D)
-    d.point((3, 3), fill=RUBBER_L)
-
-
-def tyres(d):
-    for ox, oy in ((0, 0), (4, 3)):
-        d.ellipse([1 + ox, 1 + oy, 11 + ox, 11 + oy], fill=RUBBER, outline=BLACK)
-        d.ellipse([4 + ox, 4 + oy, 8 + ox, 8 + oy], fill=(0, 0, 0, 0), outline=BLACK)
-        d.point((3 + ox, 3 + oy), fill=RUBBER_L)
-        d.point((9 + ox, 9 + oy), fill=RUBBER_L)
-
-
-def pads(d):
-    for oy in (2, 8):
-        d.rectangle([3, oy, 12, oy + 4], fill=STEEL_D, outline=BLACK)
-        d.rectangle([4, oy + 2, 11, oy + 3], fill=(110, 78, 50, 255))
-        d.point((7, oy + 1), fill=STEEL_L)
-
-
-def coolant(d):
-    d.rectangle([4, 5, 11, 14], fill=(30, 120, 190, 255), outline=(16, 60, 110, 255))
-    d.rectangle([5, 8, 10, 11], fill=(230, 232, 236, 255))
-    d.rectangle([6, 9, 9, 10], fill=(40, 170, 120, 255))
-    d.rectangle([6, 2, 9, 4], fill=BLACK)
-    d.point((5, 6), fill=(120, 190, 235, 255))
-
-
-for name, draw in (("car_key", key), ("jack", jack), ("spare_wheel", wheel), ("tyre_set", tyres), ("brake_pads", pads), ("coolant", coolant)):
-    item(name, draw)
-
-# ---- fuel pump block: a period pump with a dial face, a hose on one side and a lamp on top
-BODY, BODY_D, BODY_L, CREAM = (176, 34, 30, 255), (112, 20, 20, 255), (214, 62, 52, 255), (232, 226, 204, 255)
-
-
-def face(kind):
-    px = Image.new("RGBA", (16, 16), BODY)
-    d = ImageDraw.Draw(px)
-    d.rectangle([0, 0, 15, 15], outline=BODY_D)
-    d.rectangle([1, 13, 14, 14], fill=(60, 60, 66, 255))
-    d.line([(1, 1), (1, 12)], fill=BODY_L)
-    if kind == "front":
-        d.rectangle([3, 2, 12, 8], fill=CREAM, outline=BLACK)
-        d.line([(7, 7), (10, 4)], fill=RED_D)
-        for x in (4, 6, 8, 10):
-            d.point((x, 3), fill=BLACK)
-        d.rectangle([5, 10, 10, 11], fill=BLACK)
-    elif kind == "side":
-        d.line([(11, 3), (11, 10), (8, 12), (5, 10), (5, 5)], fill=BLACK, width=1)
-        d.rectangle([4, 3, 6, 5], fill=STEEL)
-        d.rectangle([10, 2, 12, 3], fill=STEEL_D)
-    else:
-        px = Image.new("RGBA", (16, 16), BODY_D)
-        d = ImageDraw.Draw(px)
-        d.rectangle([1, 1, 14, 14], fill=BODY, outline=BODY_D)
-        d.ellipse([5, 5, 10, 10], fill=CREAM, outline=BLACK)
-    return px
-
-
-for kind in ("front", "side", "top"):
-    save(face(kind), "%s/textures/block/fuel_pump_%s.png" % (ASSETS, kind))
-write("%s/models/block/fuel_pump.json" % ASSETS, {"parent": "minecraft:block/orientable", "textures": {
-    "top": "golfgti:block/fuel_pump_top", "front": "golfgti:block/fuel_pump_front", "side": "golfgti:block/fuel_pump_side"}})
+# ---- fuel pump block: a period pump with a plinth, display head, roof lamp plate and a nozzle holster on each side
+for tex_name, sprite in block_art.pump_textures().items():
+    save(sprite.image(), "%s/textures/block/%s.png" % (ASSETS, tex_name))
+write("%s/models/block/fuel_pump.json" % ASSETS, block_art.pump_model())
 write("%s/models/item/fuel_pump.json" % ASSETS, {"parent": "golfgti:block/fuel_pump"})
 write("%s/blockstates/fuel_pump.json" % ASSETS, {"variants": {
     "facing=north": {"model": "golfgti:block/fuel_pump"}, "facing=east": {"model": "golfgti:block/fuel_pump", "y": 90},
