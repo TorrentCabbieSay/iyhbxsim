@@ -1,9 +1,11 @@
 package dev.golfgti.client.config;
 
 import com.mojang.serialization.Codec;
+import dev.golfgti.client.GuiKit;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.option.GameOptionsScreen;
 import net.minecraft.client.option.GameOptions;
@@ -36,6 +38,13 @@ public final class GolfGtiSettingsScreen extends GameOptionsScreen {
 				toggle("windscreen_rain", c.windscreenRain, v -> c.windscreenRain = v),
 				choice("key_help", GolfGtiConfig.KeyHelp.values(), c.keyHelp, v -> c.keyHelp = v),
 				toggle("hints", c.hints, v -> c.hints = v));
+	}
+
+	@Override
+	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+		super.renderBackground(context, mouseX, mouseY, delta);
+		GuiKit.nine(context, GuiKit.BAND, -4, -4, this.width + 8, this.layout.getHeaderHeight() + 4);
+		GuiKit.nine(context, GuiKit.PANEL_FACE, -6, this.height - this.layout.getFooterHeight(), this.width + 12, this.layout.getFooterHeight() + 6);
 	}
 
 	@Override

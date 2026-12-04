@@ -1,5 +1,7 @@
 package dev.golfgti.client.manual;
 
+import dev.golfgti.client.GuiKit;
+import dev.golfgti.client.SkinButton;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.MinecraftClient;
@@ -44,9 +46,9 @@ public final class ManualScreen extends Screen {
 		this.left = (this.width - this.panelWidth) / 2;
 		this.top = (this.height - this.panelHeight) / 2 - 8;
 		int buttons = this.top + this.panelHeight + 4;
-		addDrawableChild(ButtonWidget.builder(Text.literal("<"), button -> select(this.topic - 1)).dimensions(this.left, buttons, 40, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.literal(">"), button -> select(this.topic + 1)).dimensions(this.left + 44, buttons, 40, 20).build());
-		addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"), button -> close()).dimensions(this.left + this.panelWidth - 100, buttons, 100, 20).build());
+		addDrawableChild(SkinButton.of(SkinButton.LEATHER, Text.literal("<"), button -> select(this.topic - 1), this.left, buttons, 40, 20));
+		addDrawableChild(SkinButton.of(SkinButton.LEATHER, Text.literal(">"), button -> select(this.topic + 1), this.left + 44, buttons, 40, 20));
+		addDrawableChild(SkinButton.of(SkinButton.LEATHER, Text.translatable("gui.done"), button -> close(), this.left + this.panelWidth - 100, buttons, 100, 20));
 		select(MathHelper.clamp(rememberedTopic, 0, Math.max(0, this.pages.size() - 1)));
 	}
 
@@ -99,9 +101,12 @@ public final class ManualScreen extends Screen {
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.renderBackground(context, mouseX, mouseY, delta);
-		context.fill(this.left, this.top, this.left + this.panelWidth, this.top + this.panelHeight, 0xF0E9DCB8);
-		context.drawBorder(this.left, this.top, this.panelWidth, this.panelHeight, 0xFF5A3E1E);
+		GuiKit.nine(context, GuiKit.PANEL_PAPER, this.left, this.top, this.panelWidth, this.panelHeight);
+		context.fill(this.left + 4, this.top + 4, this.left + LIST_WIDTH, this.top + this.panelHeight - 4, 0x1E6A4A22);
 		context.fill(this.left + LIST_WIDTH, this.top + 4, this.left + LIST_WIDTH + 1, this.top + this.panelHeight - 4, 0xFF8A6A3A);
+		context.fill(this.left + LIST_WIDTH + 1, this.top + 4, this.left + LIST_WIDTH + 2, this.top + this.panelHeight - 4, 0xAAF7EDD0);
+		GuiKit.nine(context, GuiKit.BAND, this.left + LIST_WIDTH + 6, this.top + 4, this.panelWidth - LIST_WIDTH - 12, 18);
+		GuiKit.dogEar(context, this.left + this.panelWidth - 2, this.top + this.panelHeight - 2);
 	}
 
 	@Override
@@ -118,24 +123,24 @@ public final class ManualScreen extends Screen {
 			int y = this.top + 4 + i * ROW;
 			boolean hover = mouseX >= this.left && mouseX < this.left + LIST_WIDTH && mouseY >= y && mouseY < y + ROW;
 			if (index == this.topic) {
-				context.fill(this.left + 2, y, this.left + LIST_WIDTH - 2, y + ROW, 0x66784A1E);
+				GuiKit.nine(context, GuiKit.ROW_PAPER_PICKED, this.left + 3, y, LIST_WIDTH - 6, ROW);
 			} else if (hover) {
-				context.fill(this.left + 2, y, this.left + LIST_WIDTH - 2, y + ROW, 0x33784A1E);
+				GuiKit.nine(context, GuiKit.ROW_PAPER_HOVER, this.left + 3, y, LIST_WIDTH - 6, ROW);
 			}
-			context.drawText(font, font.trimToWidth(this.pages.get(index).title(), LIST_WIDTH - 10), this.left + 5, y + 3, index == this.topic ? 0xFF3A1F00 : 0xFF5A4630, false);
+			context.drawText(font, font.trimToWidth(this.pages.get(index).title(), LIST_WIDTH - 10), this.left + 5, y + 3, index == this.topic ? 0xFF2A1400 : 0xFF5A4630, false);
 		}
 		int x = this.left + LIST_WIDTH + 10;
-		context.drawText(font, Text.literal(this.pages.get(this.topic).title()).formatted(Formatting.BOLD), x, this.top + 8, 0xFF3A1F00, false);
+		context.drawText(font, Text.literal(font.trimToWidth(this.pages.get(this.topic).title(), this.panelWidth - LIST_WIDTH - 30)).formatted(Formatting.BOLD), x, this.top + 9, 0xFFF6E7C4, true);
 		int y = this.top + 24;
 		int shown = Math.min(visibleLines(), this.lines.size() - this.textScroll);
 		for (int i = 0; i < shown; i++) {
 			context.drawText(font, this.lines.get(this.textScroll + i), x, y + i * (font.fontHeight + 2), 0xFF2A1E10, false);
 		}
 		if (maxTextScroll() > 0) {
-			int track = this.panelHeight - 36;
+			int track = this.panelHeight - 54;
 			int thumb = Math.max(8, track * visibleLines() / this.lines.size());
 			int thumbY = this.top + 24 + (track - thumb) * this.textScroll / maxTextScroll();
-			context.fill(this.left + this.panelWidth - 7, thumbY, this.left + this.panelWidth - 4, thumbY + thumb, 0xFF8A6A3A);
+			GuiKit.scrollbar(context, true, this.left + this.panelWidth - 11, this.top + 24, track, thumbY, thumb);
 		}
 	}
 

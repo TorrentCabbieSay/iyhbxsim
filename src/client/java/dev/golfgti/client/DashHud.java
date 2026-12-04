@@ -1,5 +1,6 @@
 package dev.golfgti.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.golfgti.GolfGti;
 import dev.golfgti.client.config.GolfGtiConfig;
 import dev.golfgti.entity.GolfEntity;
@@ -19,6 +20,15 @@ public final class DashHud {
 	private static final float SCALE = 0.62f;
 	private static final int WIDTH = 256;
 	private static final int HEIGHT = 112;
+	private static final int SHEET = 512;
+	// Sheet layout, mirrored from tools/gen_gui.py: face 2 texels per unit, glare under it, needle sprites, lamp cells of 48 texels
+	private static final int GLARE_V = 224;
+	private static final int LAMP_V = 336;
+	private static final int LAMP_CELL = 48;
+	// Needle sprites: u, v, texel width, texel height, unit width, unit height, pivot unit y from the sprite top
+	private static final int[] BIG = {256, 224, 24, 106, 12, 53, 42};
+	private static final int[] FUEL = {312, 224, 16, 52, 8, 26, 19};
+	private static final int[] TEMP = {352, 224, 16, 42, 8, 21, 14};
 
 	private DashHud() {
 	}
@@ -40,15 +50,18 @@ public final class DashHud {
 		// The lamp row and radio line sit above the cluster, so a top corner leaves room for them
 		matrices.translate(right ? context.getScaledWindowWidth() - WIDTH * scale - 4 : 4, bottom ? context.getScaledWindowHeight() - HEIGHT * scale - 4 : 20, 0);
 		matrices.scale(scale, scale, 1f);
-		context.drawTexture(TEXTURE, 0, 0, 0f, 0f, WIDTH, HEIGHT, 256, 256);
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		context.drawTexture(TEXTURE, 0, 0, WIDTH, HEIGHT, 0f, 0f, WIDTH * 2, HEIGHT * 2, SHEET, SHEET);
 
 		boolean ignitionOn = car.getEngineState() != GolfEntity.ENGINE_OFF;
 		float rpm = MathHelper.lerp(delta, car.prevRpm, car.getRpm());
 		float kmh = Math.abs(car.getSpeed()) * 3.6f;
-		needle(context, 58, 56, 40, -135f + 270f * MathHelper.clamp(rpm / 7000f, 0f, 1f));
-		needle(context, 198, 56, 40, -135f + 270f * MathHelper.clamp(kmh / 220f, 0f, 1f));
-		needle(context, 128, 84, 17, -60f + 120f * MathHelper.clamp(car.getFuel() / car.spec.tank, 0f, 1f));
-		needle(context, 128, 105, 12, -50f + 100f * car.getTemp());
+		needle(context, 58, 56, BIG, -135f + 270f * MathHelper.clamp(rpm / 7000f, 0f, 1f));
+		needle(context, 198, 56, BIG, -135f + 270f * MathHelper.clamp(kmh / 220f, 0f, 1f));
+		needle(context, 128, 84, FUEL, -60f + 120f * MathHelper.clamp(car.getFuel() / car.spec.tank, 0f, 1f));
+		needle(context, 128, 105, TEMP, -50f + 100f * car.getTemp());
+		context.drawTexture(TEXTURE, 0, 0, WIDTH, HEIGHT, 0f, GLARE_V, WIDTH, HEIGHT, SHEET, SHEET);
 
 		// Warning lamps for the things that wear out or get forgotten, in a row above the cluster
 		boolean slow = car.age % 16 < 8;
@@ -137,7 +150,7 @@ public final class DashHud {
 		}
 		boolean mph = config.units == GolfGtiConfig.Units.MPH;
 		context.drawCenteredTextWithShadow(text, Integer.toString(Math.round(mph ? kmh * 0.621371f : kmh)), 198, 84, 0xFFE8E8E0);
-		context.drawCenteredTextWithShadow(text, odometer(car.getOdometer(), mph), 58, 84, 0xFFA8A8B0);
+		context.drawCenteredTextWithShadow(text, odometer(car.getOdometer(), mph), 56, 84, 0xFFA8A8B0);
 		if (!car.getRadioTrack().isEmpty()) {
 			String playing = text.trimToWidth(dev.golfgti.client.radio.TrackLibrary.displayName(car.getRadioTrack()), 160);
 			context.drawTextWithShadow(text, Text.translatable("golfgti.radio.now_playing", playing), 4, -11, 0xFFFFB84A);
@@ -161,18 +174,21 @@ public final class DashHud {
 		return odometerText;
 	}
 
-	private static void needle(DrawContext context, int cx, int cy, int length, float degrees) {
+	/** A textured needle turning about its hub at (cx, cy); the shadow falls down and right whatever the angle. */
+	private static void needle(DrawContext context, int cx, int cy, int[] sprite, float degrees) {
 		MatrixStack matrices = context.getMatrices();
-		matrices.push();
-		matrices.translate(cx, cy, 0);
-		matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(degrees));
-		context.fill(-1, -length, 1, 5, 0xFFE8402C);
-		context.fill(-3, -3, 3, 3, 0xFF2A2A2E);
-		matrices.pop();
+		for (int pass = 0; pass < 2; pass++) {
+			matrices.push();
+			matrices.translate(cx + (pass == 0 ? 0.9f : 0f), cy + (pass == 0 ? 1.4f : 0f), 0);
+			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(degrees));
+			int u = sprite[0] + (pass == 0 ? sprite[2] + 4 : 0);
+			context.drawTexture(TEXTURE, -sprite[4] / 2, -sprite[6], sprite[4], sprite[5], (float) u, (float) sprite[1], sprite[2], sprite[3], SHEET, SHEET);
+			matrices.pop();
+		}
 	}
 
-	/** Lamp sprites are 24px cells in two rows of the sheet, at y=128 and y=152. */
+	/** Lamp cells are 48 texels (16 units, a 12 unit symbol inside a glow margin) in two rows of the sheet. */
 	private static void lamp(DrawContext context, int index, int x, int y, int row) {
-		context.drawTexture(TEXTURE, x, y, 12, 12, index * 24f, 128f + row * 24f, 24, 24, 256, 256);
+		context.drawTexture(TEXTURE, x - 2, y - 2, 16, 16, index * (float) LAMP_CELL, (float) (LAMP_V + row * LAMP_CELL), LAMP_CELL, LAMP_CELL, SHEET, SHEET);
 	}
 }
