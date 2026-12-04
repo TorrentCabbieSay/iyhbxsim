@@ -118,6 +118,7 @@ def art_bus(v):
     g.d.rectangle([0, 0, 99, 33], outline=(176, 180, 186, 255), width=1.2)
     g.d.rectangle([40, 11, 59, 22], fill=(190, 26, 30, 255), outline=CHR, width=0.6)
     ptext(g, 49.5, 16.5, "IKARUS", 3.4, (240, 240, 236, 255))
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head"] = lamp_front_art(32, 15, "head")
     A["ind_f"] = lens_art(14, 15, (236, 148, 34, 255), "facet")
@@ -538,6 +539,7 @@ GOLD, GOLD_HI, GOLD_LO = (214, 176, 84, 255), (246, 216, 130, 255), (140, 106, 4
 def wheel_delta():
     """Five-spoke gold alloy with a slotted spoke face and the shield in its cap; the sidewall lettering runs round the rim."""
     p = hp(96, 96, (0, 0, 0, 0), 3)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -608,6 +610,7 @@ def art_delta(v):
     g.d.polygon([(26, 0.6), (34, 0.6), (34, 5.2), (30, 8.2), (26, 5.2)], fill=(232, 232, 226, 255))
     g.d.rectangle([27.6, 1.6, 32.4, 4.6], fill=(24, 52, 118, 255))
     g.d.line([27.6, 3.1, 32.4, 3.1], fill=(206, 34, 44, 255), width=0.6)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head"] = lamp_front_art(36, 15, "head")
     A["ind_f"] = lens_art(12, 7, (236, 148, 34, 255), "facet")
@@ -978,6 +981,7 @@ CLOCKS = {"rpm": (0.27, 0.5), "speed": (0.73, 0.5), "fuel": (0.5, 0.26), "temp":
 def wheel_bike(rear):
     """Wire-spoked wheel with a polished rim; the sidewall lettering runs round the tyre."""
     p = hp(96, 96, (0, 0, 0, 0), 3)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))

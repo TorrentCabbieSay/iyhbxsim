@@ -55,6 +55,15 @@ def finish(big):
     shadow = np.clip(1.0 - np.sqrt(ex ** 2 + ey ** 2), 0, 1)
     shadow = (shadow > 0.25) * np.clip(shadow * 1.2, 0, 1) * 0.55
 
+    # contact darkening: body colour close to the dark masses (tyres, arches, bumpers, glass) falls into shade
+    L = canvas_rgb @ np.array([0.30, 0.59, 0.11])
+    dm = (solid & (L < 46)).astype(float)
+    pd = np.pad(dm, 2)
+    frac = sum(pd[i:i + SIZE, j:j + SIZE] for i in range(5) for j in range(5)) / 25.0
+    ao = 1.0 - 0.34 * np.clip(frac * 1.6, 0, 1) * (L >= 46) * solid
+    ao_c = np.array([0.94, 0.96, 1.0])
+    canvas_rgb = np.where((L >= 46)[..., None] & solid[..., None], canvas_rgb * ao[..., None] * (1 - (1 - ao_c) * (1 - ao)[..., None] * 3), canvas_rgb)
+
     # edge light: pixels whose upper-left neighbour is empty catch light, lower-right ones fall into shade
     up = np.pad(solid, ((1, 0), (0, 0)))[:-1]
     left = np.pad(solid, ((0, 0), (1, 0)))[:, :-1]

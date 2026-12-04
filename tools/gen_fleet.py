@@ -25,6 +25,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import car_art as ca
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "src/main/resources")
@@ -32,7 +33,7 @@ ASSETS = os.path.join(RES, "assets/golfgti")
 DATA = os.path.join(RES, "data/golfgti")
 OUT = os.path.join(ROOT, "tools/out")
 S = 1.2
-ATLAS = 2048      # width of the shared atlas
+ATLAS = 2560      # width of the shared atlas
 ATLAS_H = 4096    # its height: the Ram's art needed the room
 K = 2              # texture pixels per unit of the drawing code below
 
@@ -114,6 +115,7 @@ class Panel:
         assert self.y + rh < ATLAS_H, "atlas full"
         self.img = Image.new("RGBA", (rw, rh), fill)
         self.d = _Draw(self.img, self.k)
+        self.post = None
 
     def uv(self, a, b):
         return ((self.x + 0.5 + a * (self.rw - 1)) / ATLAS, (self.y + 0.5 + (1 - b) * (self.rh - 1)) / ATLAS_H)
@@ -126,6 +128,9 @@ class Panel:
         return [self.uv(0, 0), self.uv(1, 0), self.uv(1, 1), self.uv(0, 1)]
 
     def commit(self, target=None):
+        if self.post:
+            self.img, self.post = self.post(self.img), None
+            self.d = _Draw(self.img, self.k)
         (target or tex).paste(self.img, (self.x, self.y))
         return self
 
@@ -249,6 +254,7 @@ def star(d, cx, cy, r, color, width=2):
 def wheel_face(style, color=(186, 190, 196), n=5):
     """Wheel seen from outside: tyre wall round the edge, the rim and its centre drawn by style."""
     p = Panel(96, 96)
+    p.post = lambda im: ca.wheel_post(im, 0.70)
     d = p.d
     c = 47.5
     dark = (26, 26, 28, 255)
@@ -316,24 +322,17 @@ def wheel_face(style, color=(186, 190, 196), n=5):
 
 
 # What is seen through the wheel: the brake disc, its hub and the caliper
-P_BRAKE = Panel(48, 48, (18, 18, 20, 255))
-P_BRAKE.d.ellipse([9, 9, 38, 38], fill=(132, 136, 140, 255))
-P_BRAKE.d.ellipse([11, 11, 36, 36], fill=(112, 116, 120, 255))
-P_BRAKE.d.ellipse([17, 17, 30, 30], fill=(52, 54, 58, 255))
-P_BRAKE.d.rectangle([18, 5, 29, 13], fill=(60, 62, 66, 255))
+P_BRAKE = Panel(48, 48)
+P_BRAKE.img = ca.brake_disc(P_BRAKE.rw)
 P_BRAKE.commit()
 
-P_TREAD = Panel(32, 16, (30, 30, 31, 255))
-for _x in range(0, 32, 8):
-    P_TREAD.d.line([_x, 0, _x + 4, 7], fill=(14, 14, 15, 255), width=2)
-    P_TREAD.d.line([_x + 4, 8, _x, 15], fill=(14, 14, 15, 255), width=2)
+P_TREAD = Panel(32, 16)
+P_TREAD.img = ca.tread_tile("road", P_TREAD.rw, P_TREAD.rh)
 P_TREAD.commit()
 
 # Deep blocks for the off-road and lorry tyres
-P_TREAD_MUD = Panel(32, 16, (28, 28, 29, 255))
-for _x in range(0, 32, 8):
-    P_TREAD_MUD.d.rectangle([_x, 0, _x + 2, 15], fill=(10, 10, 11, 255))
-    P_TREAD_MUD.d.rectangle([_x + 4, 6, _x + 7, 9], fill=(10, 10, 11, 255))
+P_TREAD_MUD = Panel(32, 16)
+P_TREAD_MUD.img = ca.tread_tile("mud", P_TREAD_MUD.rw, P_TREAD_MUD.rh)
 P_TREAD_MUD.commit()
 
 
@@ -367,6 +366,7 @@ def ribbed(color):
 
 def plate(text, fg=(20, 20, 22, 255), bg=(234, 234, 226, 255), w=56, h=13, band=None):
     p = Panel(w, h, bg)
+    p.post = ca.relief
     p.d.rectangle([0, 0, w - 1, h - 1], outline=fg)
     if band:
         p.d.rectangle([1, 1, 5, h - 2], fill=band)
@@ -420,9 +420,21 @@ for _x in range(0, 32, 6):
     P_WOOD.d.line([_x, 0, _x, 31], fill=(84, 62, 40, 255))
 P_WOOD.commit()
 
-P_PAD = Panel(32, 16, (58, 58, 60, 255))
-P_PAD.d.rectangle([0, 5, 31, 10], fill=(92, 92, 94, 255))
-P_PAD.d.line([0, 0, 31, 0], fill=(22, 22, 24, 255))
+# A track shoe seen from outside: the plate between its seams, the grouser bar across it, bolt heads and wear
+P_PAD = Panel(32, 16, (62, 62, 66, 255))
+P_PAD.d.rectangle([0, 1, 31, 15], fill=(70, 71, 75, 255))
+P_PAD.d.line([0, 1, 31, 1], fill=(96, 97, 102, 255))
+P_PAD.d.line([0, 0, 31, 0], fill=(18, 18, 21, 255))
+P_PAD.d.line([0, 15, 31, 15], fill=(38, 38, 42, 255))
+P_PAD.d.rectangle([0, 5, 31, 10], fill=(84, 85, 90, 255))
+P_PAD.d.line([0, 5, 31, 5], fill=(122, 123, 128, 255))
+P_PAD.d.line([0, 10, 31, 10], fill=(44, 44, 48, 255))
+for _x in (3, 10, 21, 28):
+    for _y in (3, 12):
+        P_PAD.d.ellipse([_x - 1, _y - 1, _x + 1, _y + 1], fill=(48, 48, 52, 255))
+        P_PAD.d.line([_x - 1, _y - 1, _x, _y - 1], fill=(130, 130, 136, 255))
+for _x, _y in ((6, 7), (15, 8), (25, 6), (12, 13), (19, 2), (30, 9)):
+    P_PAD.d.rectangle([_x, _y, _x + 1, _y], fill=(96, 78, 58, 255))
 P_PAD.commit()
 
 P_MIRROR = Panel(32, 20)
@@ -1579,6 +1591,7 @@ def crest_art(p, cx, cy, s):
 def wheel_944():
     """Seven-spoke cast alloy with the crest in its cap; the tyre's sidewall lettering runs round the rim."""
     p = hp(96, 96, (0, 0, 0, 0), 4)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -1629,6 +1642,7 @@ def brake_944(R=0.316, rotor="rotor", caliper="caliper", cal_col="black"):
 def lens_art(w, h, color, kind="rib", frame=(14, 14, 16, 255)):
     """A moulded tail-lamp or indicator lens, w x h cm."""
     p = hp(w, h, frame, 6)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.7, 0.7, w - 1.7, h - 1.7], fill=color)
     dk, lt = shade_c(color, 0.6), shade_c(color, 1.22)
@@ -1649,6 +1663,7 @@ def lens_art(w, h, color, kind="rib", frame=(14, 14, 16, 255)):
 def lamp_front_art(w, h, kind="drive"):
     """A rectangular lamp behind a clear lens, w x h cm, with its reflector."""
     p = hp(w, h, (16, 16, 18, 255), 7)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.5, 0.5, w - 1.5, h - 1.5], fill=(214, 220, 224, 255))
     d.rectangle([1.3, 1.3, w - 2.3, h - 2.3], fill=(176, 182, 188, 255))
@@ -1666,6 +1681,7 @@ def lamp_front_art(w, h, kind="drive"):
 
 def plate9(text, w=52, h=11, rear=False, k=6):
     p = hp(w, h, (240, 240, 232, 255) if not rear else (238, 238, 228, 255), k)
+    p.post = ca.relief
     d = p.d
     d.rectangle([0, 0, w - 1, h - 1], outline=(20, 20, 22, 255), width=0.45)
     d.rectangle([0.5, 0.5, 4.8, h - 1.5], fill=(24, 58, 150, 255))
@@ -1684,18 +1700,8 @@ def art_944(v):
     swatch("leather9", (62, 62, 68, 255))
     A["wheel"] = wheel_944()
     v["wheel"] = A["wheel"]
-    # Tyre tread: directional blocks, four to a wheel's width
-    t = hp(32, 16, (30, 30, 31, 255), 4)
-    for x in range(0, 32, 8):
-        t.d.line([x, 0, x + 3, 7.5], fill=(12, 12, 13, 255), width=1.6)
-        t.d.line([x + 3, 8, x, 16], fill=(12, 12, 13, 255), width=1.6)
-    t.d.line([0, 8, 31, 8], fill=(12, 12, 13, 255), width=0.9)
-    v["tread"] = t.commit()
-    # Backplate behind the spokes: dark with the disc's shadow; the real disc and caliper are in the brake part
-    b = hp(48, 48, (14, 14, 16, 255), 3)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["tread"] = tread_art()
+    v["brake_tex"] = well_art()
     r = hp(48, 48, (0, 0, 0, 0), 4)
     circ(r.d, 24, 24, 24, fill=(126, 128, 132, 255))
     circ(r.d, 24, 24, 22.4, fill=(150, 152, 156, 255))
@@ -3098,6 +3104,7 @@ def bulldozer(v):
     for i in range(8):
         a = i * math.pi / 4
         spr.d.ellipse([23.5 + 10 * math.cos(a) - 1.5, 23.5 + 10 * math.sin(a) - 1.5, 23.5 + 10 * math.cos(a) + 1.5, 23.5 + 10 * math.sin(a) + 1.5], fill=(40, 40, 42, 255))
+    spr.post = lambda im: ca.wheel_post(im, 0.93)
     spr.commit()
     for sx in (1, -1):
         for z, r in ((zf, R - 0.05), (zr, R - 0.05)):
@@ -3271,6 +3278,7 @@ def txt_panel(txt, w, h, size, fill, k=10, bg=(0, 0, 0, 0)):
 def wheel_190e():
     """15-inch 'Gullideckel' alloy: a flat face with fifteen oval openings round a hub with the star, sidewall lettering round the rim."""
     p = hp(96, 96, (0, 0, 0, 0), 3)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -3331,6 +3339,7 @@ def caliper_art(text="ATE"):
 def lamp_head_art(inner_left):
     """Large rectangular headlamp unit, 32 x 19 cm: the inner fog and high-beam lens under fluting, the main reflector outboard of it."""
     p = hp(32, 19, (14, 14, 16, 255), 4)
+    p.post = ca.lamp_post
     d = p.d
     xi0, xi1, xo0, xo1 = (1.0, 11.2, 11.8, 31.0) if inner_left else (20.8, 31.0, 1.0, 20.2)
     d.rectangle([xo0, 1.0, xo1, 18.0], fill=(214, 220, 224, 255))
@@ -3365,16 +3374,8 @@ def art_190e(v):
     A = M
     swatch("leather9", (62, 62, 68, 255))
     A["wheel"] = v["wheel"] = wheel_190e()
-    t = hp(32, 16, (32, 32, 33, 255), 4)
-    for gx in (8.0, 24.0):
-        t.d.line([gx, 0, gx, 15], fill=(10, 10, 11, 255), width=1.5)
-    for x in range(0, 32, 4):
-        t.d.line([x, 0, x + 3, 15.5], fill=(14, 14, 15, 255), width=0.4)
-    v["tread"] = t.commit()
-    b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["tread"] = tread_art()
+    v["brake_tex"] = well_art()
     ART["rotor_m"] = rotor_art(24, 5)
     ART["caliper_m"] = caliper_art("ATE")
     # Front: the radiator grille, the headlamps and the bumper's furniture
@@ -3385,6 +3386,7 @@ def art_190e(v):
         g.d.line([2.2, y + 1.7, 55.8, y + 1.7], fill=(52, 54, 58, 255), width=0.3)
     g.d.rectangle([0, 0, 57, 27], outline=(214, 218, 224, 255), width=1.6)
     g.d.rectangle([1.6, 1.6, 56.4, 26.4], outline=(110, 114, 120, 255), width=0.3)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head_l"], A["head_r"] = lamp_head_art(True), lamp_head_art(False)
     A["ind_f"] = lens_art(11, 18, (236, 148, 34, 255), "facet")
@@ -4177,6 +4179,7 @@ def ram_head(p, cx, cy, s, fg=RAM_CHROME, bg=(24, 24, 26, 255), rim=None):
 def ram_grille_art():
     """Crosshair grille, 80 x 40 cm: chrome surround, a chrome cross and four black mesh openings, the ram at the top centre."""
     p = hp(80, 40, (20, 20, 22, 255), 5)
+    p.post = ca.relief
     d = p.d
     for q in range(4):
         x0, x1 = (4.2, 38.4) if q % 2 == 0 else (41.6, 75.8)
@@ -4206,6 +4209,7 @@ def ram_grille_art():
 def ram_head_lamp(left):
     """Rectangular headlamp, 31 x 17 cm: a wide reflector with the dipped and main beam bulbs, fluted lens, the amber side marker at the outer end."""
     p = hp(31, 17, (12, 12, 14, 255), 5)
+    p.post = ca.lamp_post
     d = p.d
     d.rectangle([0.5, 0.5, 30.2, 16.2], fill=(206, 212, 216, 255))
     vgrad(p, (1.2, 1.2, 29.6, 15.6), (236, 238, 238), (166, 172, 178))
@@ -4225,6 +4229,7 @@ def ram_head_lamp(left):
 def ram_plate(text, w=30, h=15, k=8):
     """US-size plate, 30 x 15 cm."""
     p = hp(w, h, (236, 236, 228, 255), k)
+    p.post = ca.relief
     d = p.d
     d.rectangle([0, 0, w - 1, h - 1], outline=(30, 30, 34, 255), width=0.5)
     d.rectangle([1.2, 1.2, w - 2.2, h - 2.2], outline=(40, 70, 150, 255), width=0.35)
@@ -4238,6 +4243,7 @@ def ram_plate(text, w=30, h=15, k=8):
 def wheel_ram():
     """16 x 7 in five-spoke cast aluminium: wide tapered spokes with pockets between them, a ram's-head centre cap, lug nuts; P245/75 R16 lettering round the tyre."""
     p = hp(96, 96, (0, 0, 0, 0), 4)
+    p.post = ca.wheel_post
     d = p.d
     c = 48
     d.ellipse([0, 0, 95, 95], fill=(24, 24, 25, 255))
@@ -4290,17 +4296,8 @@ def wheel_ram():
 
 
 def tread_ram():
-    """All-season block tread, 32 x 16: four circumferential grooves with staggered blocks between."""
-    t = hp(32, 16, (34, 34, 36, 255), 5)
-    for gx in (8.0, 16.0, 24.0):
-        t.d.line([gx, 0, gx, 16], fill=(10, 10, 11, 255), width=1.1)
-    for i in range(4):
-        x0 = i * 8.0
-        for y in (0.0, 8.0):
-            yy = y + (4.0 if i % 2 else 0.0)
-            t.d.line([x0 + 1.2, yy, x0 + 6.8, yy + 3.2], fill=(10, 10, 11, 255), width=0.8)
-            t.d.line([x0 + 1.2, yy + 4.0, x0 + 6.8, yy + 7.2], fill=(10, 10, 11, 255), width=0.5)
-    return t.commit()
+    """All-season tread: ribs and staggered blocks, shared with the rest of the fleet."""
+    return tread_art()
 
 
 def ram_cluster_art(lit):
@@ -4356,10 +4353,7 @@ def art_ram(v):
     A = RM
     v["wheel"] = A["wheel"] = wheel_ram()
     v["tread"] = tread_ram()
-    b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
-    v["brake_tex"] = b.commit()
+    v["brake_tex"] = well_art()
     ART["rotor_r"] = rotor_art(28, 5)
     ART["caliper_r"] = caliper_art("DODGE")
     # Front: crosshair grille with the ram, rectangular lamps, the valance's lamps and slots
@@ -5266,6 +5260,7 @@ def cluster_art_fleet(lit, o):
 def wheel_art_fleet(style, tyre, col=(196, 198, 202), n=5, brand="", rim=0.66, k=3):
     """A wheel's face out to the tyre's edge, 96 units across: lettering on the sidewall, the rim, openings onto the brake."""
     p = hp(96, 96, (0, 0, 0, 0), k)
+    p.post = lambda im: ca.wheel_post(im, rim + 0.02)
     d = p.d
     c = 48
     rr = 48 * rim
@@ -5320,24 +5315,15 @@ def wheel_art_fleet(style, tyre, col=(196, 198, 202), n=5, brand="", rim=0.66, k
 
 
 def tread_art(mud=False):
-    t = hp(32, 16, (32, 32, 33, 255), 4)
-    if mud:
-        for x in range(0, 32, 8):
-            for y0, dx in ((0.5, 0.0), (8.5, 4.0)):
-                t.d.polygon([(x + dx, y0), (x + dx + 5.0, y0), (x + dx + 6.4, y0 + 6.0), (x + dx + 1.4, y0 + 6.0)], fill=(12, 12, 13, 255))
-    else:
-        for gx in (8.0, 24.0):
-            t.d.line([gx, 0, gx, 15], fill=(10, 10, 11, 255), width=1.5)
-        for x in range(0, 32, 4):
-            t.d.line([x, 0, x + 3, 15.5], fill=(14, 14, 15, 255), width=0.4)
+    t = hp(32, 16, (0, 0, 0, 0), 4)
+    t.img = ca.tread_tile("mud" if mud else "road", t.rw, t.rh)
     return t.commit()
 
 
 def well_art():
-    """What is seen through a wheel's openings where there is no disc: the dark of the drum."""
+    """What is seen through a wheel's openings where there is no disc: the drum, finned and bolted."""
     b = hp(48, 48, (14, 14, 16, 255), 2)
-    circ(b.d, 24, 24, 21, fill=(30, 31, 34, 255))
-    circ(b.d, 24, 24, 12, fill=(20, 20, 22, 255))
+    b.img = ca.drum_face(b.rw)
     return b.commit()
 
 
@@ -5351,6 +5337,7 @@ def drum_brake(R):
 def plate_art(text, w=52, h=11, fg=(18, 18, 20, 255), bg=(240, 240, 232, 255), band=None, k=4, size=6.4):
     """A number plate w x h cm; band gives the colour of a national strip at its left."""
     p = hp(w, h, bg, k)
+    p.post = ca.relief
     p.d.rectangle([0, 0, w - 1, h - 1], outline=fg, width=0.45)
     x0 = 0.0
     if band:
@@ -5763,6 +5750,7 @@ def art_240(v):
     ptext(g, 36.5, 12.6, "VOLVO", 2.0, CHR)
     g.d.line([40.0, 9.0, 43.0, 6.0], fill=CHR, width=0.6)
     g.d.rectangle([0, 0, 72, 24], outline=CHR, width=1.2)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["head"] = lamp_front_art(30, 21, "head")
     # The corner lamp: the side lamp over the indicator
@@ -5982,6 +5970,7 @@ LR = {}                   # the Defender's art
 def round_lens(color, px=12, k=8, bezel=(40, 40, 42, 255)):
     """A small round lamp: its lens in a black rubber bezel, with a screw at the centre."""
     p = hp(px, px, (0, 0, 0, 0), k)
+    p.post = ca.lamp_post
     c = px / 2.0
     circ(p.d, c, c, c - 0.2, fill=bezel)
     circ(p.d, c, c, c - 1.2, fill=color)
@@ -5994,6 +5983,7 @@ def round_lens(color, px=12, k=8, bezel=(40, 40, 42, 255)):
 def head_round_art(px=20, k=6):
     """A seven-inch sealed-beam headlamp behind its fluted glass."""
     p = hp(px, px, (0, 0, 0, 0), k)
+    p.post = ca.lamp_post
     c = px / 2.0
     circ(p.d, c, c, c - 0.1, fill=(30, 30, 32, 255))
     circ(p.d, c, c, c - 1.0, fill=(206, 210, 216, 255))
@@ -6036,6 +6026,7 @@ def art_defender(v):
     for y in np.arange(1.5, 34, 2.0):
         g.d.line([1, y, 71, y], fill=(50, 52, 54, 255), width=0.35)
     g.d.rectangle([0, 0, 71, 33], outline=(34, 34, 36, 255), width=1.4)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["oval"] = oval_badge("LAND ROVER", 18, 9)
     A["head"] = head_round_art()
@@ -6272,6 +6263,7 @@ def art_814(v):
     g.d.ellipse([70, 10, 93, 33], fill=(20, 20, 22, 255))
     star(g.d, 81.5, 21.5, 11, CHR, 1.6)
     g.d.rectangle([0, 0, 163, 43], outline=(40, 41, 44, 255), width=1.5)
+    g.post = ca.relief
     A["grille"] = g.commit()
     A["b814"] = txt_panel("814", 20, 6, 5.0, CHR, k=8)
     A["head"] = lamp_front_art(28, 16, "head")
@@ -7371,7 +7363,11 @@ def icon(v, mesh, spec):
     L = spec["nose"] - spec["tail"]
     mid = (spec["nose"] + spec["tail"]) / 2
     h = spec["height"]
-    img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=640, H=640, fov=24, alpha_bg=True)
+    for fov in (24, 29, 35, 42, 50):
+        img = render(mesh, (L * 1.5, h * 0.9 + L * 0.35, mid + L * 1.35), (0, h * 0.38, mid), spec["color"], W=640, H=640, fov=fov, alpha_bg=True)
+        a = np.asarray(img)[..., 3] > 8
+        if not (a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()):
+            break
     icon_common.finish(img).save(os.path.join(ASSETS, "textures/item/%s.png" % v["id"]))
 
 
