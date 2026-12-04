@@ -604,3 +604,25 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   lamps lit, the fittings on the 944 and the Volvo, the workshop screen offering the new options, a second client.
   A vehicle with a driver cannot be moved by `/tp` (its client puts it back), which is why the finish was tested on
   a short stage.
+
+## 1.27.0: the visual overhaul
+
+- Renderer: `CarMesh.smooth(data)` gives every part vertex normals (faces within about 42 degrees share them),
+  cached per array and used by `CarMeshDraw.emit` unless a crash deformation is bending the part. The lacquer's
+  reflection is `CarMeshDraw.OVER_SHEEN` (texture `textures/entity/sheen.png` from `tools/gen_shading.py`, looked up
+  by the height of the reflected eye ray) and `OVER_GLINT` (the sun), drawn by `CarCustoms.drawSheen` after the
+  paint finishes; the panes get the same through `CarMeshDraw.glassSheen`. Wreckage and the trailer do not have it.
+- Effects: `tools/gen_fx.py` writes every particle sprite and `particles/*.json`, the lamp halo, light pool and skid
+  tread. `render/FxParticles` registers the factories. Fire, sparks and flashes draw through `FxSheet.ADDITIVE`,
+  which the game only draws because `mixin/ParticleManagerAccessor` adds it to the particle manager's list of
+  sheets. `render/LampGlow` queues halos and pools from `CarLamps` and draws them after the entities.
+- Screens: `tools/gen_gui.py` writes `cluster.png` (512, blurred by its `.mcmeta`) and `widgets.png`; `GuiKit` and
+  `SkinButton` draw the shared panels and buttons. The customs screen and its art are as they were.
+- Items and blocks: `tools/pixelart.py`, `item_icons.py`, `block_art*.py`, `skin_art.py`, `skin_chars.py` are
+  helpers the item, village and track generators import. The dealer's desk and the fuel pump are `nonOpaque` now
+  that their models are not cubes.
+- Vehicles: `tools/icon_common.py` frames and outlines every vehicle icon; the fleet's swatches are material tiles.
+- Checked in-game (dev server and client under Xvfb): the sheen by day, lamps, halos and pools at night, the
+  instrument cluster while driving, tyre smoke, exhaust, skid marks, the smoke of a burning wreck, a crash into a
+  wall, the fireball, every block and item. Not checked: backfire, rain spray, dust on loose ground, snow, the
+  dealer, head unit, manual and settings screens (offline mock-ups only), a second client.

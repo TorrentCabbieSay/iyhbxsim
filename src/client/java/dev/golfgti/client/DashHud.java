@@ -62,6 +62,8 @@ public final class DashHud {
 		needle(context, 128, 84, FUEL, -60f + 120f * MathHelper.clamp(car.getFuel() / car.spec.tank, 0f, 1f));
 		needle(context, 128, 105, TEMP, -50f + 100f * car.getTemp());
 		context.drawTexture(TEXTURE, 0, 0, WIDTH, HEIGHT, 0f, GLARE_V, WIDTH, HEIGHT, SHEET, SHEET);
+		// Readouts and lamps go above the needles: a needle quad fills the depth buffer even where it is clear
+		matrices.translate(0f, 0f, 20f);
 
 		// Warning lamps for the things that wear out or get forgotten, in a row above the cluster
 		boolean slow = car.age % 16 < 8;
