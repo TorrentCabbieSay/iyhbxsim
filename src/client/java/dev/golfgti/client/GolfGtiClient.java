@@ -65,6 +65,8 @@ public class GolfGtiClient implements ClientModInitializer {
 		GolfEntity.clientSkid = SkidMarks::mark;
 		dev.golfgti.client.render.BloodSpots.register();
 		dev.golfgti.client.render.BloodPrints.register();
+		dev.golfgti.client.render.Ragdoll.register();
+		net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(GolfGti.FUEL_SPILL, net.minecraft.client.render.RenderLayer.getTranslucent());
 		SkidMarks.register();
 		dev.golfgti.client.render.LampGlow.register();
 

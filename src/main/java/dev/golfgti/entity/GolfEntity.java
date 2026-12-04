@@ -1239,6 +1239,12 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	static final Smash SMASH_PANE = new Smash(5f, 0.05, 0f);
 	static final Smash SMASH_FENCE = new Smash(8f, 0.12, 3.2f);
 	static final Smash SMASH_GLASS = new Smash(9f, 0.15, 4f);
+	/** Signs, banners, lanterns, torches, flower pots, cones: whatever stands about and weighs nothing. */
+	static final Smash SMASH_SIGN = new Smash(3f, 0.03, 0.8f);
+	/** Barrels, composters, pumpkins, doors, awnings, scaffolding: the stuff of market stalls and yards. */
+	static final Smash SMASH_CRATE = new Smash(7f, 0.1, 3f);
+	/** Iron railings. */
+	static final Smash SMASH_RAILING = new Smash(12f, 0.2, 5f);
 	/** Earth before a lowered dozer blade. */
 	static final Smash SMASH_EARTH = new Smash(0.25f, 0.06, 0f);
 
@@ -1357,6 +1363,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		tickHitParts();
 		tickWear(absSpeed);
 		tickDamage();
+		Traffic.tick(this);
 		this.machinery.serverTick();
 
 		if (absSpeed > 3f) {

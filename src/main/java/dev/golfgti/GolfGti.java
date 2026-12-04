@@ -94,7 +94,17 @@ public class GolfGti implements ModInitializer {
 	public static final Item GOLF_ITEM = Registry.register(Registries.ITEM, id("golf_gti"), new GolfItem(VehicleSpec.GOLF, new Item.Settings().maxCount(1)));
 	/** The rest of the fleet: the items that park them, in the order of data/golfgti/fleet.json. */
 	public static final List<Item> FLEET_ITEMS = registerFleet();
-	public static final Item FUEL_CANISTER = Registry.register(Registries.ITEM, id("fuel_canister"), new Item(new Item.Settings().maxCount(16)));
+	/** Fuel poured out or leaked: a film on the ground that fire runs along. */
+	public static final Block FUEL_SPILL = Registry.register(Registries.BLOCK, id("fuel_spill"),
+			new dev.golfgti.block.FuelSpillBlock(AbstractBlock.Settings.create()
+					.replaceable()
+					.noCollision()
+					.dropsNothing()
+					.nonOpaque()
+					.breakInstantly()
+					.ticksRandomly()
+					.pistonBehavior(PistonBehavior.DESTROY)));
+	public static final Item FUEL_CANISTER = Registry.register(Registries.ITEM, id("fuel_canister"), new dev.golfgti.item.FuelCanisterItem(new Item.Settings().maxCount(16)));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -273,6 +283,8 @@ public class GolfGti implements ModInitializer {
 		PayloadTypeRegistry.playC2S().register(CarActionPayload.ID, CarActionPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarImpactPayload.ID, CarImpactPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(CrashFxPayload.ID, CrashFxPayload.CODEC);
+		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.ThrownPayload.ID, dev.golfgti.net.ThrownPayload.CODEC);
+		net.fabricmc.fabric.api.registry.FlammableBlockRegistry.getDefaultInstance().add(FUEL_SPILL, 100, 60);
 		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.BloodTrackPayload.ID, dev.golfgti.net.BloodTrackPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(dev.golfgti.net.CarShovePayload.ID, dev.golfgti.net.CarShovePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(RadioPayload.ID, RadioPayload.CODEC);
@@ -293,6 +305,7 @@ public class GolfGti implements ModInitializer {
 		ServerTickEvents.END_WORLD_TICK.register(world -> {
 			dev.golfgti.entity.BloodTracks.tick(world);
 			dev.golfgti.entity.Wounds.tick(world);
+			dev.golfgti.entity.Spray.tick(world);
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.golfgti.entity.BloodTracks.sendAll(handler.getPlayer()));
 		net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> dev.golfgti.entity.BloodTracks.sendAll(player));

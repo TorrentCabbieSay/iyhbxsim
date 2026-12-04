@@ -1,6 +1,7 @@
 package dev.golfgti.entity;
 
 import dev.golfgti.GolfGti;
+import dev.golfgti.net.ThrownPayload;
 import dev.golfgti.tuning.Tuning;
 import dev.golfgti.net.CarImpactPayload;
 import dev.golfgti.net.CarShovePayload;
@@ -157,6 +158,14 @@ final class CrashDamage {
 			}
 			if (!scooped) {
 				this.felled.put(body, car.age);
+			}
+			// Everyone who can see them sees them go head over heels and lie where they land
+			ThrownPayload thrownOff = new ThrownPayload(body.getId(), MathHelper.clamp(ticks / 2, 25, 70));
+			for (ServerPlayerEntity watcher : PlayerLookup.tracking(body)) {
+				ServerPlayNetworking.send(watcher, thrownOff);
+			}
+			if (body instanceof ServerPlayerEntity self) {
+				ServerPlayNetworking.send(self, thrownOff);
 			}
 		}
 		// Before a motorbike's rider is thrown off by the blow: the speed is lost by whoever is driving it, and with

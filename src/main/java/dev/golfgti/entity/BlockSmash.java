@@ -1,7 +1,20 @@
 package dev.golfgti.entity;
 
 import dev.golfgti.GolfGti;
+import dev.golfgti.village.Village;
+import java.util.List;
+import net.minecraft.block.AbstractTorchBlock;
 import net.minecraft.block.Block;
+import net.minecraft.block.ChainBlock;
+import net.minecraft.block.LadderBlock;
+import net.minecraft.block.LanternBlock;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.WorldEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.FluidBlock;
@@ -164,6 +177,19 @@ final class BlockSmash {
 		if (state.isIn(BlockTags.WOODEN_FENCES) || state.isIn(BlockTags.FENCE_GATES)) {
 			return SMASH_FENCE;
 		}
+		if (state.isIn(BlockTags.ALL_SIGNS) || state.isIn(BlockTags.BANNERS) || state.isIn(BlockTags.FLOWER_POTS) || state.isIn(BlockTags.CANDLES)
+				|| state.isIn(BlockTags.WOOL_CARPETS) || block instanceof LanternBlock || block instanceof ChainBlock || block instanceof AbstractTorchBlock
+				|| block instanceof LadderBlock || block == Village.TRAFFIC_CONE || block == Village.PRICE_BOARD) {
+			return SMASH_SIGN;
+		}
+		if (state.isOf(Blocks.BARREL) || state.isOf(Blocks.COMPOSTER) || state.isOf(Blocks.MELON) || state.isOf(Blocks.PUMPKIN) || state.isOf(Blocks.CARVED_PUMPKIN)
+				|| state.isOf(Blocks.JACK_O_LANTERN) || state.isOf(Blocks.SCAFFOLDING) || state.isOf(Blocks.HAY_BLOCK) || state.isIn(BlockTags.WOOL)
+				|| state.isIn(BlockTags.WOODEN_DOORS) || state.isIn(BlockTags.WOODEN_TRAPDOORS) || block == Village.TYRE_STACK || block == Village.OIL_DRUM) {
+			return SMASH_CRATE;
+		}
+		if (state.isOf(Blocks.IRON_BARS)) {
+			return SMASH_RAILING;
+		}
 		if (state.getSoundGroup() == BlockSoundGroup.GLASS) {
 			if (block instanceof PaneBlock) {
 				return SMASH_PANE;
@@ -252,7 +278,7 @@ final class BlockSmash {
 						clientSmashSender.accept(hit);
 					} else if (world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) {
 						if (!(smash == SMASH_EARTH && car.machinery.cutEarth(hit, state))) {
-							world.breakBlock(hit, true, car);
+							scatter((ServerWorld) world, hit, state, smash, motion.x, motion.z);
 						}
 					}
 				}
@@ -264,6 +290,57 @@ final class BlockSmash {
 		return keep < 1 ? new Vec3d(motion.x * keep, motion.y, motion.z * keep) : motion;
 	}
 
+	/** Whether this is something that stands on what is under it, and comes down with it. */
+	private static boolean topples(Smash smash) {
+		return smash == SMASH_FENCE || smash == SMASH_SIGN || smash == SMASH_RAILING || smash == SMASH_PANE;
+	}
+
+	/**
+	 * Breaks a block the car has gone through. What is left of it does not drop where it stood: it is thrown on
+	 * the way the car was going, with splinters of it, and a post takes down the lamp or the sign it carried.
+	 */
+	private void scatter(ServerWorld world, BlockPos hit, BlockState state, Smash smash, double vx, double vz) {
+		if (smash == SMASH_EARTH || smash == SMASH_PLANT || smash == SMASH_LEAVES || smash.crush()) {
+			world.breakBlock(hit, true, car);
+			return;
+		}
+		double speed = Math.hypot(vx, vz);
+		if (speed > 0.9) {
+			vx *= 0.9 / speed;
+			vz *= 0.9 / speed;
+		}
+		BlockPos.Mutable at = hit.mutableCopy();
+		for (int height = 0; height < 7; height++) {
+			if (height > 0) {
+				at.move(0, 1, 0);
+				state = world.getBlockState(at);
+				Smash above = smashable(state);
+				if (above == null || !topples(above) || !topples(smash)) {
+					break;
+				}
+			}
+			world.syncWorldEvent(WorldEvents.BLOCK_BROKEN, at, Block.getRawIdFromState(state));
+			List<ItemStack> drops = world.getGameRules().getBoolean(GameRules.DO_TILE_DROPS)
+					? Block.getDroppedStacks(state, world, at, state.hasBlockEntity() ? world.getBlockEntity(at) : null, car, ItemStack.EMPTY) : List.of();
+			world.setBlockState(at, state.getFluidState().getBlockState(), Block.NOTIFY_ALL);
+			Random random = car.getRandom();
+			double x = at.getX() + 0.5;
+			double y = at.getY() + 0.5;
+			double z = at.getZ() + 0.5;
+			for (ItemStack stack : drops) {
+				ItemEntity item = new ItemEntity(world, x, y, z, stack, vx * (0.55 + random.nextDouble() * 0.6) + (random.nextDouble() - 0.5) * 0.3,
+						0.2 + random.nextDouble() * 0.25 + height * 0.03, vz * (0.55 + random.nextDouble() * 0.6) + (random.nextDouble() - 0.5) * 0.3);
+				item.setToDefaultPickupDelay();
+				world.spawnEntity(item);
+			}
+			BlockStateParticleEffect splinter = new BlockStateParticleEffect(ParticleTypes.BLOCK, state);
+			for (int i = 0; i < 5; i++) {
+				world.spawnParticles(splinter, x + (random.nextDouble() - 0.5) * 0.6, y + (random.nextDouble() - 0.5) * 0.6, z + (random.nextDouble() - 0.5) * 0.6, 0,
+						vx * 14 + (random.nextDouble() - 0.5) * 6, 4 + random.nextDouble() * 5, vz * 14 + (random.nextDouble() - 0.5) * 6, 1.0);
+			}
+		}
+	}
+
 	/** A block the driver's client has ploughed through. Refused ones are sent back so the client puts them up again. */
 	public void smashFromDriver(BlockPos pos, ServerPlayerEntity player) {
 		World world = car.getWorld();
@@ -273,7 +350,7 @@ final class BlockSmash {
 				&& world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING) && player.canModifyBlocks() && world.canPlayerModifyAt(player, pos);
 		if (allowed) {
 			if (!(smash == SMASH_EARTH && car.machinery.cutEarth(pos, state))) {
-				world.breakBlock(pos, true, car);
+				scatter((ServerWorld) world, pos, state, smash, car.stepX(), car.stepZ());
 			}
 		} else {
 			player.networkHandler.sendPacket(new BlockUpdateS2CPacket(world, pos));
