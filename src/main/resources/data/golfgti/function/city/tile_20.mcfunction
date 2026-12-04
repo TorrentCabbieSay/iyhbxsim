@@ -4290,4 +4290,3 @@ setblock ~44 ~52 ~-53 minecraft:redstone_block
 setblock ~67 ~52 ~-63 minecraft:redstone_block
 setblock ~62 ~56 ~-79 minecraft:redstone_block
 summon golfgti:garage_mechanic ~64.5 ~ ~-5.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"]}
-summon golfgti:rally_car ~59.5 ~ ~-9.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2051742,Switches:2112}

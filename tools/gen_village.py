@@ -13,7 +13,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import nbtio
-from nbtio import Byte, Float, IntArray
+from nbtio import Byte, Float
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "data", "golfgti", "structure", "village")
 DATA_VERSION = 3955  # 1.21.1
@@ -29,7 +29,6 @@ PALETTES = {
         stair="minecraft:spruce_stairs", slab="minecraft:spruce_slab", door="minecraft:oak_door",
         fence="minecraft:oak_fence", counter="minecraft:spruce_planks", counter_stair="minecraft:spruce_stairs",
         carpet="minecraft:red_carpet", village="minecraft:plains",
-        cars=[("golf_gti", 0xB3141F), ("estate", 0x2E5E9E)], inside="coupe", inside_color=0xE0C020, workshop_car=("golf_gti", 0x1C1C1C),
     ),
     "desert": dict(
         roof="flat", base="minecraft:sandstone", floor="minecraft:smooth_sandstone",
@@ -38,7 +37,6 @@ PALETTES = {
         stair="minecraft:sandstone_stairs", slab="minecraft:sandstone_slab", door="minecraft:jungle_door",
         fence="minecraft:sandstone_wall", counter="minecraft:smooth_sandstone", counter_stair="minecraft:sandstone_stairs",
         carpet="minecraft:orange_carpet", village="minecraft:desert",
-        cars=[("pickup", 0xC9A227), ("coupe", 0xB3141F)], inside="golf_gti", inside_color=0xF0F0F0, workshop_car=("saloon", 0x7A5230),
     ),
     "savanna": dict(
         roof="flat", base="minecraft:cobblestone", floor="minecraft:smooth_stone",
@@ -47,7 +45,6 @@ PALETTES = {
         stair="minecraft:acacia_stairs", slab="minecraft:acacia_slab", door="minecraft:acacia_door",
         fence="minecraft:acacia_fence", counter="minecraft:acacia_planks", counter_stair="minecraft:acacia_stairs",
         carpet="minecraft:orange_carpet", village="minecraft:savanna",
-        cars=[("pickup", 0xD2691E), ("saloon", 0x2E7D32)], inside="estate", inside_color=0xB3141F, workshop_car=("pickup", 0x3A3A3A),
     ),
     "snowy": dict(
         roof="gable", base="minecraft:cobblestone", floor="minecraft:polished_diorite",
@@ -56,7 +53,6 @@ PALETTES = {
         stair="minecraft:spruce_stairs", slab="minecraft:spruce_slab", door="minecraft:spruce_door",
         fence="minecraft:spruce_fence", counter="minecraft:stripped_spruce_log", counter_stair="minecraft:spruce_stairs",
         carpet="minecraft:blue_carpet", village="minecraft:snowy",
-        cars=[("estate", 0x1F4E8C), ("crew_pickup", 0xB3141F)], inside="saloon", inside_color=0xE8E8E8, workshop_car=("estate", 0x2E5E9E),
     ),
     "taiga": dict(
         roof="gable", base="minecraft:mossy_cobblestone", floor="minecraft:stone_bricks",
@@ -65,7 +61,6 @@ PALETTES = {
         stair="minecraft:dark_oak_stairs", slab="minecraft:dark_oak_slab", door="minecraft:spruce_door",
         fence="minecraft:spruce_fence", counter="minecraft:dark_oak_planks", counter_stair="minecraft:dark_oak_stairs",
         carpet="minecraft:green_carpet", village="minecraft:taiga",
-        cars=[("pickup", 0x2E7D32), ("saloon", 0x8A8A8A)], inside="coupe", inside_color=0xB3141F, workshop_car=("pickup", 0xB3141F),
     ),
 }
 
@@ -120,13 +115,6 @@ class Plan:
         self.put(0, 1, 6, "minecraft:jigsaw", {"orientation": "west_up"}, {
             "id": "minecraft:jigsaw", "name": "minecraft:building_entrance", "target": "minecraft:building_entrance",
             "pool": "minecraft:empty", "joint": "aligned", "final_state": "minecraft:air"})
-
-    def car(self, spec, color, x, y, z, yaw, owner=True):
-        nbt = {"id": "golfgti:" + spec, "Switches": 2048, "Color": color,
-               "Rotation": nbtio.Typed(5, [Float(yaw), Float(0.0)]), "PersistenceRequired": Byte(1)}
-        if owner:
-            nbt["Owner"] = IntArray([0, 0, 0, 0])  # nobody's key fits a showroom car
-        self.entities.append((x, y, z, nbt))
 
     def npc(self, kind, x, y, z, yaw):
         """A shopkeeper of the mod's own (golfgti:car_dealer, golfgti:garage_mechanic)."""
@@ -204,7 +192,7 @@ def dealership(pal):
     p = Plan("dealership", pal)
     X0, X1, Z0, Z1 = 7, 15, 2, 10  # building walls
     forecourt(p, 6, 12)
-    # bays for the display cars: painted outline on the paving
+    # bays for the cars that are bought: painted outline on the paving
     for z0 in (1, 9):
         for x in range(1, 7):
             p.put(x, 0, z0, pal["stripe"]); p.put(x, 0, z0 + 2, pal["stripe"])
@@ -263,17 +251,12 @@ def dealership(pal):
         p.post(6, 1, z)
         p.post(6, 2, z)
         p.lantern(6, 3, z, False)
-    # the lit sign over the door (three blocks wide, hung by the middle), a price board by each car on show
+    # the lit sign over the door (three blocks wide, hung by the middle), a price board by each place for a car
     p.decor(6, 4, 6, "dealership_sign")
     p.decor(6, 1, 3, "price_board"); p.decor(6, 1, 9, "price_board")
     p.decor(9, 1, 3, "price_board", "south")
     p.jigsaw()
-    # people and cars
     p.npc("car_dealer", 13.5, 1, 7.5, 90.0)
-    (s1, c1), (s2, c2) = pal["cars"]
-    p.car(s1, c1, 3.5, 1.0, 2.5, 270.0)
-    p.car(s2, c2, 3.5, 1.0, 10.5, 270.0)
-    p.car(pal["inside"], pal["inside_color"], 10.5, 1.0, 4.5, 90.0)
     return p
 
 
@@ -342,8 +325,6 @@ def customs(pal):
     p.decor(1, 1, 3, "traffic_cone"); p.decor(1, 1, 9, "traffic_cone")
     p.jigsaw()
     p.npc("garage_mechanic", 12.5, 1, 7.5, 90.0)
-    spec, color = pal["workshop_car"]
-    p.car(spec, color, 9.5, 1.0, 6.5, 90.0)
     return p
 
 

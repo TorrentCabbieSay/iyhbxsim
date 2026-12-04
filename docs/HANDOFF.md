@@ -693,3 +693,11 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   slowness for 582 ticks; spider, bee, squid and frog bodies and pieces render; prints were still there after
   a trip to the Nether and back, and after stopping and restarting the server and the client. Not checked:
   the sounds (no audio device), rain, a second client, a player driving over the living.
+
+## 1.30.1: no cars at the car shop and the garage
+
+- `gen_village.py` no longer puts display cars into the dealership and customs templates, and `gen_city.py` none into
+  the city's showroom, forecourt and garage bay; the shopkeepers and price boards stay. `gen_city.py` still draws
+  the three paint colours of the forecourt cars from its generator, so the rest of the city came out unchanged.
+- Bought cars are delivered to the forecourt as before (`Dealership.deliver`). Villages and cities already made
+  keep their cars.

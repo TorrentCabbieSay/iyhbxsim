@@ -152,9 +152,11 @@ bend with it in a crash, and go with the panel they are bolted to.
 Since 1.19.0 every village (plains, desert, savanna, snowy and taiga, each in its own materials) gets one **car shop** and one
 **customization garage**, placed once per village wherever a plot is big enough.
 
-- **Car shop**: a glazed showroom on a chequered tile floor with cars on display, a forecourt, a price board and a
+- **Car shop**: a glazed showroom on a chequered tile floor, a forecourt, price boards and a
   key cabinet behind the counter. The **Car Dealer**, in a suit and tie, stands at the desk: talk to him to open the
-  showroom list and buy a vehicle for emeralds.
+  showroom list and buy a vehicle for emeralds. Since 1.30.1 no cars stand in the showroom, on the forecourt or in
+  the garage bay when the buildings are made (in villages and in the city alike); what you buy is still parked on the
+  forecourt. Buildings made before keep the cars they had.
 - **Garage**: a workshop bay behind a roller shutter with a Customs Workbench, tool chests, oil drums, stacks of
   tyres and cones out front. The **Garage Mechanic**, in overalls and a cap, sells fuel, spares and workshop
   equipment for emeralds, and his stock does not run out. Park a car in the bay to rebuild it at the workbench.
@@ -751,7 +753,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.30.0 && git push origin v1.30.0
+git tag v1.30.1 && git push origin v1.30.1
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
