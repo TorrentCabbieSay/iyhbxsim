@@ -237,6 +237,8 @@ final class CarMeshDraw {
 	public static final int GRIME_SCRAPES = 1;
 	public static final int GRIME_BLOOD = 2;
 	public static final int GRIME_GORE = 3;
+	/** Blood all round a tyre, at the level in {@code a}. */
+	public static final int GRIME_TYRE = 4;
 	/** Panes of glass that {@link #drawGrime} is to leave alone; set only while glass is drawn. */
 	public static int skipPanes;
 	/** Where the mesh being drawn ends, for what is spattered on its nose and tail. */
@@ -271,7 +273,10 @@ final class CarMeshDraw {
 				float y = data[q + v * 5 + 1];
 				float z = data[q + v * 5 + 2];
 				float alpha;
-				if (kind == GRIME_DIRT) {
+				if (kind == GRIME_TYRE) {
+					// The tread wears clean on the road as fast as the blood goes; the walls keep theirs for longer
+					alpha = nx > ny && nx > nz ? Math.min(1f, a * 2.5f) : a * a * (3f - 2f * a);
+				} else if (kind == GRIME_DIRT) {
 					// Thick along the sills and behind the wheels, thinning out towards the roof
 					alpha = a * (1f - smooth((y - 0.5f) / 0.8f)) + Math.max(0f, a - 0.7f) * 0.8f;
 				} else if (kind == GRIME_BLOOD || kind == GRIME_GORE) {
@@ -300,6 +305,11 @@ final class CarMeshDraw {
 				} else {
 					CUSTOM_U[v] = z * 0.5f;
 					CUSTOM_V[v] = x * 0.5f;
+				}
+				if (kind == GRIME_TYRE) {
+					// A wheel is small: the texture is laid finer on it
+					CUSTOM_U[v] *= 2.5f;
+					CUSTOM_V[v] *= 2.5f;
 				}
 			}
 			if (most > 0.03f) {

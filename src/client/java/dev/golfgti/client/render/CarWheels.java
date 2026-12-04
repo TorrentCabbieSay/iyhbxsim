@@ -10,6 +10,19 @@ import static dev.golfgti.client.render.GolfRenderer.NO_OVERLAY;
 
 /** Draws the road wheels, and the sprockets and tracks of crawlers. */
 final class CarWheels {
+	/** Set while {@link #drawTyreBlood} runs: only what is on the tyres is drawn, into a buffer of its own. */
+	private static boolean bloodPass;
+
+	/** Blood on the tyres that have been through it, over the wheels already drawn. */
+	static void drawTyreBlood(GolfEntity car, float tickDelta, MatrixStack matrices, VertexConsumer consumer, int light, float heave, long mods, float wheelScale) {
+		bloodPass = true;
+		try {
+			drawWheels(car, tickDelta, matrices, consumer, light, 1f, heave, mods, false, wheelScale);
+		} finally {
+			bloodPass = false;
+		}
+	}
+
 	/**
 	 * @param fittedPass draws only the wheels that wear the workshop's alloys, which have another atlas; otherwise all
 	 *                   the rest
@@ -20,20 +33,18 @@ final class CarWheels {
 		float rimR = (rimColor >> 16 & 255) / 255f * dull;
 		float rimG = (rimColor >> 8 & 255) / 255f * dull;
 		float rimB = (rimColor & 255) / 255f * dull;
-		// What the wheels have been through shows on the tyres
-		float bloody = dull * (1f - 0.6f * car.getBlood(GolfEntity.BLOOD_WHEELS));
 		float spin = (float) Math.toDegrees(MathHelper.lerp(tickDelta, car.prevWheelRot, car.wheelRot));
 		float steer = car.getWheelAngle(tickDelta);
 		// The tyres burn away in a fire
 		boolean bare = car.getChar() > 0.6f && CarMesh.has("wheel_bare");
 		if (!CarMesh.has("wheel")) {
-			if (!fittedPass) {
+			if (!fittedPass && !bloodPass) {
 				drawTracks(car, tickDelta, matrices, consumer, light, dull);
 			}
 			return;
 		}
 		boolean rigid = CarMesh.hasAnchor("rigid_axles");
-		if (rigid && !fittedPass) {
+		if (rigid && !fittedPass && !bloodPass) {
 			drawAxles(car, tickDelta, matrices, consumer, light, dull, heave, wheelScale);
 		}
 		int count = 4;
@@ -52,7 +63,8 @@ final class CarWheels {
 			boolean left = at[0] > 0;
 			boolean flat = !bare && car.isTyreFlat(i) && !car.isWheelLost(i) && CarMesh.has("tyre");
 			boolean alloy = rims != 0 && !bare && !flat && !car.isWheelLost(i);
-			if (alloy != fittedPass) {
+			float blood = bloodPass ? car.getTyreBlood(i) : 0f;
+			if (bloodPass ? blood < 0.03f || bare || flat || car.isWheelLost(i) : alloy != fittedPass) {
 				continue;
 			}
 			float sag = flat ? 0.075f : 0f;
@@ -80,14 +92,18 @@ final class CarWheels {
 				matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180f));
 			}
 			float turn = left ? spin : -spin;
-			if (alloy) {
+			if (bloodPass) {
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
+				String tyre = alloy ? "mod_tyre" + (axle >= 2 && CarMesh.has("wheel_rear") && CarMesh.has("mod_tyre_rear") ? "_rear" : "") : CarMesh.has("tyre") && whole.equals("wheel") ? "tyre" : whole;
+				CarMeshDraw.drawGrime(tyre, matrices.peek(), consumer, light, NO_OVERLAY, CarMeshDraw.GRIME_TYRE, blood, 0f, 0f);
+			} else if (alloy) {
 				// The brake stays put behind the spokes while the wheel turns
 				CarMeshDraw.draw("mod_brake_" + Tuning.Slot.BRAKES.of(mods), matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(turn));
 				// Twin rear wheels, and those of a second rear axle, have a pair of their own: the outer one dished, the inner beside it
 				String pair = axle >= 2 && CarMesh.has("wheel_rear") && CarMesh.has("mod_tyre_rear") ? "_rear" : "";
 				CarMeshDraw.draw("mod_rim_" + rims + pair, matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-				CarMeshDraw.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
+				CarMeshDraw.draw("mod_tyre" + pair, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 			} else if (car.isWheelLost(i)) {
 				// Only the brake disc is left on the hub
 				CarMeshDraw.draw("brake", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
@@ -101,9 +117,9 @@ final class CarWheels {
 				if (!bare && rimColor != 0xFFFFFF && whole.equals("wheel") && CarMesh.has("tyre")) {
 					// Standard wheels resprayed: the rim takes the colour, the tyre does not
 					CarMeshDraw.draw("wheel_bare", matrices.peek(), consumer, light, NO_OVERLAY, rimR, rimG, rimB, 1f);
-					CarMeshDraw.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
+					CarMeshDraw.draw("tyre", matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				} else {
-					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, bloody, bloody, 1f);
+					CarMeshDraw.draw(bare ? "wheel_bare" : whole, matrices.peek(), consumer, light, NO_OVERLAY, dull, dull, dull, 1f);
 				}
 			}
 			matrices.pop();

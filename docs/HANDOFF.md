@@ -641,3 +641,35 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `GRIME_GORE` (the smear, from a heavy blow); `GolfRenderer` lays both over the paint and, after the glass, over
   the windows that are present, with `CarMeshDraw.skipPanes` keeping them off the windscreen, which
   `WindscreenRain` covers. What the server stores is unchanged. Checked on the Golf from outside only.
+
+## 1.29.0: run over in detail, bloody tyres and their prints
+
+- `CorpseEntity.beneath` now takes where the body lies along the car as well as across it. `struck` is the bumper
+  meeting a body in the road (from 3 m/s, if it stands higher than 0.55 of the wheel radius): it is knocked on
+  ahead, at most once in 30 ticks. `Impact.wheelOver` picks the one wheel over it; front and rear wheel of a side
+  each crush once. `sever` takes limbs off a lying body, a limb at full squash becomes a `CHUNK`, a chunk becomes a
+  splash. `shed` stops making pieces where 48 lie within six blocks. `jostle` eases overlapping bodies apart.
+- Pieces have their own bounding boxes (`getDimensions`): limb 0.4 x 0.22, flesh 0.22 x 0.14, stain 0.8 x 0.06.
+- `CorpseEntity.splash` leaves a `STAIN` where no body lay (four minutes; merges with one within 0.7 blocks).
+  `wet` (NBT `Wet`) counts down the ticks for which blood comes off on tyres; `wetTyres` tests each wheel against
+  the pool, whose radius is `pool()`, shared with `CorpseRenderer`.
+- `GolfEntity.TYRE_BLOOD` (NBT `TyreBlood`) holds a byte per wheel; `BLOOD_WHEELS` now means all four. An old
+  save's wheel byte in `Blood` is spread over the four. It wears off by distance in `BodyWork.tickWear`.
+- Client: `CarWheels.drawTyreBlood` draws `blood_soak.png` over each tyre as `GRIME_TYRE`. `CarClient` calls
+  `clientBloodTrack` for every wheel with blood on it; `SkidMarks` keeps those prints in a second layer drawn with
+  `textures/effect/blood_track.png` (from `tools/gen_fx.py`).
+- Checked in-game (dev server and client under Xvfb): a driverless Golf sent at 80 km/h through two zombies, a
+  villager and a cow; a Golf pushed at 36 km/h over a lying body, a limb, a piece of flesh and a stain, with the
+  results read back from NBT. Not checked: a driven car, vehicles other than the Golf, crawlers, alloys, rain.
+
+## 1.29.1: tyres wear clean as the car is driven
+
+- `GolfEntity.stepX/stepZ` give how far a car moved from one tick to the next. On the server `prevX` is no use
+  for a car a player drives: its position is set between ticks by the driver's packets, so `getX() - prevX` is
+  zero there. `CorpseEntity` and the tyre wear in `BodyWork.tickWear` use the step. `speed` is not used for the
+  wear either: it over-reads under wheelspin.
+- Wear is `TYRE_BLOOD_WEAR` 255ths per block, a soaked tyre being clean after 100 blocks. `GRIME_TYRE` draws the
+  tread at the level itself and the walls at 2.5 times it; the print's strength is 1.3 times the level.
+- Checked in-game with a player driving (`ride Driver mount`, keys by xdotool): a tyre level of 248 read 230,
+  203, 162, 105, 38 and 0 at 14, 24, 41, 63, 89 and 119 blocks; a lying body driven over was knocked on and
+  crushed and bloodied only the two tyres of its side.

@@ -73,4 +73,19 @@ class ImpactTest {
 		// An iron golem is not knocked back: it stands like a wall
 		assertTrue(Impact.bodyMass(1.4, 2.7, 1.0) > 5000);
 	}
+
+	@Test
+	void onlyTheWheelThatPassesOverCrushes() {
+		// A hatchback: wheels 0.7 either side of the middle line, axles 1.25 ahead of and behind the middle
+		assertEquals(0, Impact.wheelOver(0.7, 1.25, 0.7, 1.25, -1.25, 0.4, 0.3));
+		assertEquals(1, Impact.wheelOver(-0.6, 1.4, 0.7, 1.25, -1.25, 0.4, 0.3));
+		assertEquals(2, Impact.wheelOver(0.9, -1.2, 0.7, 1.25, -1.25, 0.4, 0.3));
+		assertEquals(3, Impact.wheelOver(-0.7, -1.25, 0.7, 1.25, -1.25, 0.1, 0.0));
+		// Between the wheels and between the axles nothing bears on it
+		assertEquals(-1, Impact.wheelOver(0.0, 1.25, 0.7, 1.25, -1.25, 0.1, 0.3));
+		assertEquals(-1, Impact.wheelOver(0.7, 0.0, 0.7, 1.25, -1.25, 0.4, 0.3));
+		// A scrap of flesh is missed by a tyre that a whole body would be under
+		assertEquals(-1, Impact.wheelOver(0.3, 1.25, 0.7, 1.25, -1.25, 0.1, 0.3));
+		assertEquals(0, Impact.wheelOver(0.3, 1.25, 0.7, 1.25, -1.25, 0.4, 0.3));
+	}
 }

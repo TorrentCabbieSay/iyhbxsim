@@ -63,6 +63,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		GolfEntity.clientActionSender = action -> ClientPlayNetworking.send(new CarActionPayload(action));
 		GolfEntity.clientSmashSender = pos -> ClientPlayNetworking.send(new SmashPayload(pos));
 		GolfEntity.clientSkid = SkidMarks::mark;
+		GolfEntity.clientBloodTrack = SkidMarks::markBlood;
 		SkidMarks.register();
 		dev.golfgti.client.render.LampGlow.register();
 
