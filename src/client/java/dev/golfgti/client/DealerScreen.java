@@ -107,7 +107,7 @@ public class DealerScreen extends Screen {
 			matrices.pop();
 			context.drawText(this.textRenderer, Text.translatable("item.golfgti." + spec.id), left + 42, y + 6, 0xFF1E1A14, false);
 			context.drawText(this.textRenderer, Text.translatable("golfgti.dealer.mass", Math.round(spec.mass)), left + 42, y + 19, 0xFF6A6050, false);
-			drawPrice(context, Dealership.price(spec), left + WIDTH - 70, y + 11);
+			drawPrice(context, Dealership.price(spec), left + WIDTH - 70, y + 15); // lower line, clear of a long name
 		}
 	}
 

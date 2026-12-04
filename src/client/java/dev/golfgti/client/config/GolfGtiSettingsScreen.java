@@ -74,7 +74,8 @@ public final class GolfGtiSettingsScreen extends GameOptionsScreen {
 			return values[0];
 		}, Enum::name);
 		return new SimpleOption<>("golfgti.settings." + name, SimpleOption.constantTooltip(Text.translatable("golfgti.settings." + name + ".tooltip")),
-				(label, v) -> GameOptions.getGenericValueText(label, Text.translatable("golfgti.settings." + name + "." + v.name().toLowerCase(java.util.Locale.ROOT))),
+				// The cycling button puts the caption in front itself
+				(label, v) -> Text.translatable("golfgti.settings." + name + "." + v.name().toLowerCase(java.util.Locale.ROOT)),
 				new SimpleOption.PotentialValuesBasedCallbacks<>(List.of(values), codec), value, setter);
 	}
 }
