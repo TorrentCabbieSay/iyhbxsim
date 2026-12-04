@@ -276,13 +276,15 @@ final class CarClient {
 			BlockState below = world.getBlockState(car.getVelocityAffectingPos());
 			// Wheelspin is at the driven front wheels, a slide shows at the rear
 			int first = spin ? 0 : 2;
-			if (car.getDataTracker().get(TYRE_BLOOD) != 0 && absSpeed > 0.3f && !car.spec.tracked && !car.isTouchingWater()) {
-				// Tyres that have been through blood print their tread on the ground until it has worn off them
+			if (car.getDataTracker().get(TYRE_BLOOD) != 0 && absSpeed > 3f && !car.isTouchingWater()) {
+				// Tyres that have been through blood throw it off behind them, the more the wetter and the faster they are
 				for (int wheel = 0; wheel < 4; wheel++) {
 					float blood = car.getTyreBlood(wheel);
-					if (blood >= 0.04f && !car.isWheelLost(wheel)) {
-						Vec3d p = toWorld(car.wheelAcross(wheel), 0.08, car.wheelAlong(wheel));
-						clientBloodTrack.mark(car, wheel, p.x, car.wheelGround[wheel] + 0.02, p.z, blood);
+					if (blood >= 0.2f && !car.isWheelLost(wheel) && car.getRandom().nextFloat() < blood * Math.min(1f, absSpeed / 14f)) {
+						Vec3d p = toWorld(car.wheelAcross(wheel) * 1.04, 0.12 + car.getRandom().nextFloat() * 0.25, car.wheelAlong(wheel) - Math.signum(car.speed) * 0.3);
+						double back = -car.speed * 0.012;
+						world.addParticle(GolfGti.BLOOD, p.x, p.y, p.z, fx * back + car.getVelocity().x * 0.6 + car.getRandom().nextGaussian() * 0.04,
+								0.08 + car.getRandom().nextFloat() * 0.14, fz * back + car.getVelocity().z * 0.6 + car.getRandom().nextGaussian() * 0.04);
 					}
 				}
 			}

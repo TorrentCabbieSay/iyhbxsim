@@ -1,6 +1,7 @@
 package dev.golfgti.client.render;
 
 import com.mojang.authlib.GameProfile;
+import dev.golfgti.GolfGti;
 import dev.golfgti.entity.CorpseEntity;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.OtherClientPlayerEntity;
@@ -20,6 +21,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 
 /**
  * Draws a body as the creature it was: a copy of it made from what the corpse carries, laid on its side without what
@@ -108,7 +113,8 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 			// The part alone, laid flat with its joint over the spot
 			matrices.translate(0f, 0.13f, 0f);
 			matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(tumble + 90f));
-			matrices.translate(-part.pivotX / 16f, part.pivotY / 16f - 1.501f, part.pivotZ / 16f);
+			float[] joint = Dismember.joint(((LivingEntityRenderer<?, ?>) renderer).getModel(), part);
+			matrices.translate(-joint[0] / 16f, joint[1] / 16f - 1.501f, joint[2] / 16f);
 			Dismember.piece(piece);
 			try {
 				renderer.render(body, 0f, 1f, matrices, vertexConsumers, light);
@@ -146,48 +152,122 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 		}
 	}
 
-	/** A ragged pool with drops thrown out round it, the same for a body every time it is drawn. */
+	private static final Identifier POOL = GolfGti.id("textures/effect/blood_pool.png");
+	private static final Identifier SPOT = GolfGti.id("textures/effect/blood_spot.png");
+	/** The pool is laid in this many squares each way, each at the height of the ground under it. */
+	private static final int CELLS = 6;
+	private static final int DROPS = 7;
+	/** How far out of the middle of its texture the pool reaches. */
+	private static final float POOL_REACH = 0.72f;
+
+	/** The ground under a pool, relative to the body: NaN where there is none, as over an edge or inside a wall. */
+	private static final class Ground {
+		double x;
+		double y;
+		double z;
+		float half;
+		int age;
+		final float[] cells = new float[CELLS * CELLS];
+		final float[] dropX = new float[DROPS];
+		final float[] dropZ = new float[DROPS];
+		final float[] dropHalf = new float[DROPS];
+		final float[] dropY = new float[DROPS];
+	}
+
+	private static float groundAt(CorpseEntity corpse, double dx, double dz) {
+		Vec3d from = new Vec3d(corpse.getX() + dx, corpse.getY() + 0.6, corpse.getZ() + dz);
+		Vec3d to = new Vec3d(from.x, corpse.getY() - 0.8, from.z);
+		BlockHitResult hit = corpse.getWorld().raycast(new RaycastContext(from, to, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, corpse));
+		if (hit.getType() == HitResult.Type.MISS || hit.getPos().y >= from.y - 1.0e-6) {
+			return Float.NaN;
+		}
+		return (float) (hit.getPos().y - corpse.getY());
+	}
+
+	private static Ground ground(CorpseEntity corpse, float half) {
+		Ground ground = corpse.pooled instanceof Ground known ? known : new Ground();
+		boolean fresh = corpse.pooled != ground;
+		if (!fresh && Math.abs(half - ground.half) < 0.04f && corpse.age - ground.age < 40
+				&& corpse.squaredDistanceTo(ground.x, ground.y, ground.z) < 0.0025) {
+			return ground;
+		}
+		corpse.pooled = ground;
+		ground.x = corpse.getX();
+		ground.y = corpse.getY();
+		ground.z = corpse.getZ();
+		ground.half = half;
+		ground.age = corpse.age;
+		float cell = 2f * half / CELLS;
+		for (int i = 0; i < CELLS * CELLS; i++) {
+			ground.cells[i] = groundAt(corpse, -half + (i % CELLS + 0.5f) * cell, -half + (i / CELLS + 0.5f) * cell);
+		}
+		// Drops thrown out round it, the same for a body every time
+		long seed = corpse.getId() * 0x9E3779B97F4A7C15L;
+		float spread = half * POOL_REACH;
+		for (int drop = 0; drop < DROPS; drop++) {
+			seed = seed * 6364136223846793005L + 1442695040888963407L;
+			float angle = MathHelper.TAU * ((seed >>> 40) & 0xFFFF) / 65535f;
+			float out = spread * (1.0f + 0.6f * ((seed >>> 24) & 0xFF) / 255f);
+			ground.dropX[drop] = MathHelper.cos(angle) * out;
+			ground.dropZ[drop] = MathHelper.sin(angle) * out;
+			ground.dropHalf[drop] = Math.min(0.2f, spread * (0.1f + 0.14f * ((seed >>> 16) & 0xFF) / 255f));
+			ground.dropY[drop] = groundAt(corpse, ground.dropX[drop], ground.dropZ[drop]);
+		}
+		return ground;
+	}
+
+	/**
+	 * A pool of blood with drops round it, lying on the ground it has run over: down a step, and not out over an
+	 * edge. Wet it is red and dark in the middle; as it dries it goes dull.
+	 */
 	private static void pool(CorpseEntity corpse, MatrixStack matrices, VertexConsumerProvider vertexConsumers, float spread, int light) {
 		if (spread < 0.05f) {
 			return;
 		}
-		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE));
+		float half = spread / POOL_REACH;
+		Ground ground = ground(corpse, half);
+		half = ground.half;
+		float wet = corpse.wetness();
+		int tone = (int) (140f + 115f * wet);
+		int alpha = (int) (205f + 40f * wet);
 		MatrixStack.Entry entry = matrices.peek();
-		long seed = corpse.getId() * 0x9E3779B97F4A7C15L;
-		seed = blot(buffer, entry, 0f, 0f, spread, 10, 0.02f, seed, light);
-		for (int drop = 0, drops = 4 + (corpse.getId() & 3); drop < drops; drop++) {
-			seed = seed * 6364136223846793005L + 1442695040888963407L;
-			float angle = MathHelper.TAU * ((seed >>> 40) & 0xFFFF) / 65535f;
-			float out = spread * (1.05f + 0.55f * ((seed >>> 24) & 0xFF) / 255f);
-			float size = Math.min(0.16f, spread * (0.07f + 0.12f * ((seed >>> 16) & 0xFF) / 255f));
-			seed = blot(buffer, entry, MathHelper.cos(angle) * out, MathHelper.sin(angle) * out, size, 6, 0.021f, seed, light);
+		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(POOL));
+		// Which way round the texture lies differs from body to body
+		boolean flipU = (corpse.getId() & 1) != 0;
+		boolean flipV = (corpse.getId() & 2) != 0;
+		float cell = 2f * half / CELLS;
+		for (int i = 0; i < CELLS * CELLS; i++) {
+			float y = ground.cells[i];
+			if (Float.isNaN(y)) {
+				continue;
+			}
+			float x0 = -half + (i % CELLS) * cell;
+			float z0 = -half + (i / CELLS) * cell;
+			for (int corner = 0; corner < 4; corner++) {
+				float x = x0 + (corner == 2 || corner == 3 ? cell : 0f);
+				float z = z0 + (corner == 1 || corner == 2 ? cell : 0f);
+				float u = (x + half) / (2f * half);
+				float v = (z + half) / (2f * half);
+				buffer.vertex(entry, x, y + 0.02f, z).color(tone, tone, tone, alpha).texture(flipU ? 1f - u : u, flipV ? 1f - v : v)
+						.overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, 0f, 1f, 0f);
+			}
 		}
-	}
-
-	private static long blot(VertexConsumer buffer, MatrixStack.Entry entry, float x, float z, float spread, int points, float y, long seed, int light) {
-		float[] reach = new float[points + 1];
-		for (int i = 0; i < points; i++) {
-			seed = seed * 6364136223846793005L + 1442695040888963407L;
-			reach[i] = spread * (0.7f + 0.3f * ((seed >>> 40) & 0xFFFF) / 65535f);
+		buffer = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(SPOT));
+		for (int drop = 0; drop < DROPS; drop++) {
+			float y = ground.dropY[drop];
+			if (Float.isNaN(y)) {
+				continue;
+			}
+			float size = ground.dropHalf[drop];
+			float u0 = (drop & 1) * 0.5f;
+			float v0 = (drop >> 1 & 1) * 0.5f;
+			for (int corner = 0; corner < 4; corner++) {
+				float cx = corner == 2 || corner == 3 ? 1f : -1f;
+				float cz = corner == 1 || corner == 2 ? 1f : -1f;
+				buffer.vertex(entry, ground.dropX[drop] + cx * size, y + 0.022f, ground.dropZ[drop] + cz * size).color(tone, tone, tone, alpha)
+						.texture(u0 + (cx + 1f) * 0.25f, v0 + (cz + 1f) * 0.25f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, 0f, 1f, 0f);
+			}
 		}
-		reach[points] = reach[0];
-		for (int i = 0; i < points; i++) {
-			float a = MathHelper.TAU * i / points;
-			float b = MathHelper.TAU * (i + 1) / points;
-			float ax = x + MathHelper.cos(a) * reach[i];
-			float az = z + MathHelper.sin(a) * reach[i];
-			float bx = x + MathHelper.cos(b) * reach[i + 1];
-			float bz = z + MathHelper.sin(b) * reach[i + 1];
-			point(buffer, entry, x, y, z, light);
-			point(buffer, entry, ax, y, az, light);
-			point(buffer, entry, bx, y, bz, light);
-			point(buffer, entry, bx, y, bz, light);
-		}
-		return seed;
-	}
-
-	private static void point(VertexConsumer buffer, MatrixStack.Entry entry, float x, float y, float z, int light) {
-		buffer.vertex(entry, x, y, z).color(96, 4, 4, 225).texture(0.5f, 0.5f).overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry, 0f, 1f, 0f);
 	}
 
 	@Override

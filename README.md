@@ -32,6 +32,10 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 
 ![Tyres from soaked to clean as the blood wears off](docs/blood_tyres.png)
 
+- **Gore in more detail** (since 1.30.0): a bloody tyre at speed throws drops up behind it, and they land as spots on the road and redden the sills and arches of the car. Pools have an outline and a sheen of their own while wet, lie along a slope or a step instead of floating over it, and dry dull. Blood is its own particle, and a body hit, a body crushed and flesh bursting each have their own sound. A living creature is run over wheel by wheel like a lying body: only the wheel that passes over it hurts it, the rear one after the front one. One that survives the car is wounded: it bleeds for 10 to 60 seconds by how hard it was hit, and walks slower meanwhile (players bleed but are not slowed). Spiders, bees, squid, frogs and other creatures that are not built like a person or a cow now lose their own legs, wings and tentacles. The tyre prints belong to the world now: the server keeps them for ten minutes (rain ages them faster), saves them with the world and sends them to whoever joins or comes back from another dimension.
+
+![Drops thrown up by the tyres, pools and prints](docs/gore.png)
+
 ![Blood on the paint and the glass](docs/blood.png)
 
 - **Struck vehicles and wreckage** (since 1.20.9): a vehicle that is run into is dented where it is hit, however heavy it is as a whole: the side of a bus struck by a car at 110 km/h is stove in as the car's own nose would be at 50, while the bus is shifted by under 3 m/s. Wreckage is stopped by the whole outline of a vehicle, not only by the square round its cabin, and what breaks off against something heavier falls back from it instead of flying on through.
@@ -747,7 +751,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.29.1 && git push origin v1.29.1
+git tag v1.30.0 && git push origin v1.30.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

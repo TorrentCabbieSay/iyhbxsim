@@ -25,6 +25,7 @@ public final class FxParticles {
 		registry.register(GolfGti.DUST, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.DUST));
 		registry.register(GolfGti.MIST, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.MIST));
 		registry.register(GolfGti.DROPLET, sprites -> new DropletParticle.Factory(sprites, false));
+		registry.register(GolfGti.BLOOD, BloodParticle.Factory::new);
 		registry.register(GolfGti.MUD, sprites -> new DropletParticle.Factory(sprites, true));
 		registry.register(GolfGti.FLAME, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FLAME));
 		registry.register(GolfGti.BACKFIRE, sprites -> new FlameParticle.Factory(sprites, FlameParticle.BACKFIRE));

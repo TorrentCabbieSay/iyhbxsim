@@ -37,6 +37,8 @@ final class CrashDamage {
 	private final Map<LivingEntity, Integer> met = new WeakHashMap<>();
 	private final Map<LivingEntity, Integer> felled = new WeakHashMap<>();
 	private final Map<LivingEntity, Integer> crushed = new WeakHashMap<>();
+	/** The wheel that last went over each of them, or -2 for the floor. */
+	private final Map<LivingEntity, Integer> crushedBy = new WeakHashMap<>();
 	/** Set while the car takes its share of a blow that another vehicle dealt, which it must not hand on again. */
 	private boolean struckNow;
 	/** A creature no taller than this goes under the bumper instead of being struck by it. */
@@ -80,7 +82,7 @@ final class CrashDamage {
 			}
 			if (liesUnder(body)) {
 				if (along < lead - 0.2 && along > -trail + 0.2) {
-					underWheels(body, across);
+					underWheels(body, across, along * dir);
 				}
 			} else if (along < lead + r + 0.25 && along > lead - 1.2 - absSpeed / 20) {
 				strikeBody(body, hx * dir, hz * dir, dir, lead, absSpeed);
@@ -135,8 +137,13 @@ final class CrashDamage {
 				car.addBlood(BLOOD_TOP, stain * (screen ? 1.2f : 0.7f));
 			}
 		}
+		if (harm > 0) {
+			body.getWorld().playSound(null, body.getX(), body.getY(), body.getZ(), GolfGti.BODY_HIT, body.getSoundCategory(), (float) Math.min(1.0, 0.4 + closing / 25), 0.9f + car.getRandom().nextFloat() * 0.2f);
+		}
 		if (body.isDead()) {
 			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, (float) closing);
+		} else {
+			Wounds.open(body, harm);
 		}
 		if (gain > 5) {
 			body.removeAllPassengers();
@@ -172,37 +179,54 @@ final class CrashDamage {
 		}
 	}
 
-	/** A body under the car: a wheel that goes over it bears the car's weight, and between the wheels a low car scrapes it. */
-	private void underWheels(LivingEntity body, double across) {
+	/**
+	 * A body under the car: the wheel that goes over it bears the car's weight, each in its turn, and between the
+	 * wheels a low car scrapes it.
+	 */
+	private void underWheels(LivingEntity body, double across, double along) {
+		int over = -1;
+		boolean wheel;
+		if (car.spec.tracked) {
+			wheel = Math.abs(across) > car.spec.track - 0.6;
+		} else {
+			over = Impact.wheelOver(across, along, car.spec.track, car.spec.frontAxle, car.spec.rearAxle, body.getWidth() / 2, Math.hypot(car.stepX(), car.stepZ()));
+			wheel = over >= 0 && !car.isWheelLost(over);
+		}
 		Integer last = this.crushed.get(body);
-		if (last != null && car.age - last < 12) {
+		Integer by = this.crushedBy.get(body);
+		// The rear wheel follows the front one at once; the same wheel, or the floor, not again so soon
+		if (last != null && car.age - last < (wheel && by != null && by != over ? 2 : 12)) {
 			return;
 		}
-		boolean wheel = car.spec.tracked ? Math.abs(across) > car.spec.track - 0.6
-				: Math.abs(Math.abs(across) - car.spec.track) < 0.3 + body.getWidth() / 2;
 		float harm = wheel ? (float) MathHelper.clamp(car.effectiveMass() / 220, 3, 40) : car.spec.wheelRadius < 0.45f ? 2f : 0f;
 		if (harm <= 0 || !body.damage(runOverSource(), harm)) {
 			return;
 		}
 		this.crushed.put(body, car.age);
+		this.crushedBy.put(body, wheel ? over : -2);
 		CorpseEntity.bleed(car.getWorld(), body.getPos().add(0, 0.2, 0), harm);
 		CorpseEntity.splash(car.getWorld(), body.getX(), body.getY(), body.getZ(), Math.min(0.6f, harm / 25f));
-		// It is on the tyres of the side that went over them; from under the floor, a little on all four
-		for (int tyre = 0; tyre < 4; tyre++) {
-			if (!wheel) {
-				car.addTyreBlood(tyre, 0.1f);
-			} else if (car.spec.tracked || car.wheelAcross(tyre) > 0 == across > 0) {
-				car.addTyreBlood(tyre, 0.45f);
+		// It is on the tyre that went over them, and thrown up round it; from under the floor, only on the sills
+		if (!wheel) {
+			car.addBlood(BLOOD_SILLS, 0.1f);
+		} else {
+			for (int tyre = 0; tyre < 4; tyre++) {
+				if (car.spec.tracked ? car.wheelAcross(tyre) > 0 == across > 0 : tyre == over) {
+					car.addTyreBlood(tyre, 0.45f);
+				}
 			}
+			car.addBlood(BLOOD_SILLS, 0.15f);
 		}
 		if (body.isDead()) {
 			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f, 0f);
+		} else {
+			Wounds.open(body, harm);
 		}
 		if (wheel) {
 			Vec3d moving = body.getVelocity();
 			body.setVelocity(moving.x * 0.2, Math.min(moving.y, 0), moving.z * 0.2);
 			body.velocityModified = true;
-			car.playSound(SoundEvents.ENTITY_GENERIC_BIG_FALL, 0.8f, 0.6f);
+			car.playSound(GolfGti.BODY_CRUSH, 0.9f, 0.9f + car.getRandom().nextFloat() * 0.2f);
 		}
 	}
 

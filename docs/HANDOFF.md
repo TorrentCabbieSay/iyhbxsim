@@ -673,3 +673,23 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game with a player driving (`ride Driver mount`, keys by xdotool): a tyre level of 248 read 230,
   203, 162, 105, 38 and 0 at 14, 24, 41, 63, 89 and 119 blocks; a lying body driven over was knocked on and
   crushed and bloodied only the two tyres of its side.
+
+## 1.30.0: gore in more detail
+
+- `BloodTracks` (a `PersistentState` per world, `data/golfgti_blood_tracks.dat`) holds the tyre prints: at most
+  6000 segments, 12000 ticks each, aged faster in rain. `BodyWork.tickWear` calls `BloodTracks.roll(car)`; new
+  segments go out each tick in `BloodTrackPayload`, the whole set on join and on changing dimension. The client
+  draws them in `BloodPrints`; `SkidMarks` is rubber only again.
+- The top byte of `Blood` is the sills and arches now (`BLOOD_SILLS`); `CarSave` reads the byte as tyre blood only
+  from a save without `TyreBlood`.
+- `Wounds` (weak map, server) opens on a survivor of 1.5 or more harm: 200 to 1200 ticks of blood, slowness for
+  anything but a player. `CrashDamage.underWheels` uses `Impact.wheelOver` for the living too and remembers
+  which wheel hurt last, so the rear wheel is let in before the 12-tick interval.
+- `Dismember` finds limbs by the names of the model's parts through `ModelPartAccessor`, so models that are not
+  bipeds or quadrupeds (spider, bee, squid, frog) come apart too. `BloodParticle`, `BloodSpots` (client-only
+  landing spots), `blood_pool.png` and `blood_spot.png` from `gen_fx.py`, three sounds from `gen_sounds.py`.
+- Checked in-game (dev server and client under Xvfb): a driverless Golf at 80 km/h through zombies, a villager,
+  a cow and a chicken threw drops and left spots, pools and prints; a zombie of 400 health survived with
+  slowness for 582 ticks; spider, bee, squid and frog bodies and pieces render; prints were still there after
+  a trip to the Nether and back, and after stopping and restarting the server and the client. Not checked:
+  the sounds (no audio device), rain, a second client, a player driving over the living.
