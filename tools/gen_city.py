@@ -207,11 +207,11 @@ class City:
     def summon(self, kind, x, y, z, yaw, extra=""):
         self.entities.append((x, y, z, 'summon golfgti:%s %%s %%s %%s {Rotation:[%.1ff,0f],PersistenceRequired:1b,Tags:["golfgti_city"]%s}' % (kind, yaw, extra)))
 
-    def car(self, kind, x, z, yaw, colour=None, y=0, locked=False):
+    def car(self, kind, x, z, yaw, colour=None, y=0):
         colour = self.rng.choice(PAINT) if colour is None else colour
         if kind == "police_car":
             colour = 0xF2F2EE
-        self.summon(kind, x, y, z, yaw, ",Color:%d%s" % (colour, ",Switches:2112" if locked else ""))
+        self.summon(kind, x, y, z, yaw, ",Color:%d" % colour)
 
     def top(self, x, z):
         """The highest block there is at a place."""
@@ -773,10 +773,9 @@ class City:
             self.put(x, 1, bz0 - 2, "golfgti:traffic_cone[facing=north]")
         self.put(x0 + 1, 1, z0 + 8, "golfgti:tyre_stack[tyres=3]")
         self.summon("garage_mechanic", bx0 + 12.5, 0, bz1 - 2.5, 180)
-        self.car("rally_car", bx0 + 7.5, bz0 + 5.5, 180, 0x1F4E9E, locked=True)
 
     def showroom(self, x0, z0):
-        """The car shop: a glazed hall with cars on its tiles, the dealer at his desk, more cars on the forecourt."""
+        """The car shop: an empty glazed hall with the dealer at his desk; what is bought is put on the forecourt."""
         x1, z1 = x0 + 30, z0 + 18
         self.claim(x0, x1, z0, z1)
         self.fill(x0, x1, 0, 0, z0, z1, PAVING)
@@ -798,12 +797,11 @@ class City:
         self.put(bx0 + 12, 1, bz1 - 3, "golfgti:dealer_desk[facing=north]")
         self.put(bx0 + 14, 1, bz1 - 1, "golfgti:key_cabinet[facing=north]")
         self.summon("car_dealer", bx0 + 12.5, 0, bz1 - 1.5, 180)
-        for n, (kind, colour) in enumerate((("coupe", 0xA01C1C), ("saloon", 0xB8B8C0))):
-            x = bx0 + 5 + 14 * n
-            self.car(kind, x + 0.5, bz0 + 5.5, 150 if n == 0 else 210, colour, locked=True)
-            self.put(x + 3, 1, bz0 + 2, "golfgti:price_board[facing=north]")
-        for kind, x in (("estate", 4.5), ("crew_pickup", 9.5), ("pickup", 24.5)):
-            self.car(kind, x0 + x, z0 + 3.5, 180, locked=True)
+        for x in (bx0 + 8, bx0 + 22):
+            self.put(x, 1, bz0 + 2, "golfgti:price_board[facing=north]")
+        # Three cars stood on the forecourt once; their paint is still drawn so that the rest of the city stays as it was
+        for _ in range(3):
+            self.rng.choice(PAINT)
 
     def car_park(self, x0, z0):
         """Where the city is entered: bays of cars that are anybody's."""

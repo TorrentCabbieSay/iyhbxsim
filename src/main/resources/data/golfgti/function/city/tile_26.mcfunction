@@ -3219,11 +3219,6 @@ setblock ~102 ~52 ~-53 minecraft:redstone_block
 setblock ~126 ~52 ~-56 minecraft:redstone_block
 setblock ~99 ~56 ~-73 minecraft:redstone_block
 summon golfgti:car_dealer ~111.5 ~ ~-4.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"]}
-summon golfgti:coupe ~104.5 ~ ~-8.5 {Rotation:[150.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:10492956,Switches:2112}
-summon golfgti:saloon ~118.5 ~ ~-8.5 {Rotation:[210.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:12105920,Switches:2112}
-summon golfgti:estate ~100.5 ~ ~-17.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:6954874,Switches:2112}
-summon golfgti:crew_pickup ~105.5 ~ ~-17.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:10492956,Switches:2112}
-summon golfgti:pickup ~120.5 ~ ~-17.5 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2788492,Switches:2112}
 summon golfgti:coupe ~112.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:15263968}
 summon golfgti:rally_car ~120.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2788492}
 summon golfgti:pickup ~128.5 ~ ~-87.0 {Rotation:[180.0f,0f],PersistenceRequired:1b,Tags:["golfgti_city"],Color:2788492}
