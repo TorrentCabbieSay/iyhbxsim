@@ -28,6 +28,7 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 	private static final Identifier DIRT = GolfGti.id("textures/entity/dirt.png");
 	private static final Identifier SCRATCHES = GolfGti.id("textures/entity/scratches.png");
 	static final Identifier WHITE = Identifier.ofVanilla("textures/misc/white.png");
+	static final Identifier SHEEN = GolfGti.id("textures/entity/sheen.png");
 	static final int FULL_BRIGHT = LightmapTextureManager.MAX_LIGHT_COORDINATE;
 	static final int NO_OVERLAY = OverlayTexture.DEFAULT_UV;
 
@@ -302,6 +303,14 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 		if (mods != 0L && charred < 0.3f) {
 			this.customs.drawPaintwork(mods, body, at, stock, vertexConsumers, light, red, green, blue);
 		}
+		if (charred < 0.3f) {
+			float angle = car.getWorld().getSkyAngleRadians(tickDelta);
+			CarMeshDraw.sunX = -MathHelper.sin(angle);
+			CarMeshDraw.sunY = MathHelper.cos(angle);
+			CarMeshDraw.sunZ = 0f;
+			CarMeshDraw.daylight = MathHelper.clamp(MathHelper.cos(angle) * 2f + 0.5f, 0f, 1f) * (1f - 0.6f * car.getWorld().getRainGradient(tickDelta));
+			this.customs.drawSheen(mods, (1f - charred / 0.3f) * (1f - 0.85f * car.getDirt()), body, at, stock, vertexConsumers, light);
+		}
 
 		// Scraped paint and road dirt lie on top of the same faces again
 		float scrapedRoof = car.getScrape(GolfEntity.SCRAPE_ROOF);
@@ -456,6 +465,17 @@ public class GolfRenderer extends EntityRenderer<GolfEntity> {
 			VertexConsumer film = vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE));
 			drawGlass(body, glassAt, film, light, glazed, present & CarMesh.PANE_FRONT, false, 0.02f, tint * 0.4f);
 			drawGlass(body, glassAt, film, light, glazed, present & ~CarMesh.PANE_FRONT, false, 0.02f, tint);
+		}
+		if (present != 0 && charred < 0.3f) {
+			// The panes mirror the sky more strongly than the paint does
+			CarMeshDraw.glassSheen = 1.25f * (1f - charred / 0.3f);
+			drawGlass(body, glassAt, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(SHEEN)), light, glazed, present, false, 1f, 1f);
+			if (CarMeshDraw.daylight > 0.05f) {
+				CarMeshDraw.glassGlint = true;
+				drawGlass(body, glassAt, vertexConsumers.getBuffer(RenderLayer.getEntityTranslucent(WHITE)), light, glazed, present, false, 1f, 1f);
+				CarMeshDraw.glassGlint = false;
+			}
+			CarMeshDraw.glassSheen = 0f;
 		}
 
 		if (!burnt) {

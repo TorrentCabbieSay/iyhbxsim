@@ -23,6 +23,7 @@ STEPS = [
     ("assets", "gen_assets.py", True, "Golf mesh, atlases, HUD sheet, icons (previews go to tools/out/)"),
     ("fleet", "gen_fleet.py", True, "fleet meshes, atlas, icons, recipes, fleet.json, lang entries (includes gen_newvehicles, gen_emergency and gen_offroad)"),
     ("customs", "gen_customs.py", True, "workshop part meshes and atlases, paint and livery overlays"),
+    ("shading", "gen_shading.py", True, "the sky-over-ground strip the lacquer and glass mirror"),
     ("collision", "gen_collision.py", True, "data/golfgti/collision.json, measured from the meshes above"),
     ("items", "gen_items.py", True, "workshop item and fuel pump textures, models, recipes"),
     ("damage", "gen_damage.py", True, "crack, scratch, dirt and shard textures"),

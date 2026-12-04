@@ -103,6 +103,7 @@ public final class CarMesh {
 
 	public static void load(ResourceManager manager) {
 		MODELS.clear();
+		SMOOTH.clear();
 		for (VehicleSpec spec : VehicleSpec.all()) {
 			Model model = new Model();
 			model.cuts = spec.tears ? new float[] {(float) spec.cutFront, (float) spec.cutRear, (float) spec.cutRoof, (float) spec.cutLining} : null;
@@ -289,6 +290,94 @@ public final class CarMesh {
 	static float[] part(String name) {
 		float[] data = torn.get(name);
 		return data != null ? data : parts.get(name);
+	}
+
+	private static final Map<float[], float[]> SMOOTH = new java.util.IdentityHashMap<>();
+	/** Faces meeting at less than this (cosine) share their normals; sharper edges stay creases. */
+	private static final float CREASE = 0.74f;
+
+	/**
+	 * Vertex normals of a part, twelve floats a quad: each corner takes the area-weighted normals of the faces
+	 * that meet there, so curved bodywork is lit as a curve and not as facets.
+	 */
+	static float[] smooth(float[] data) {
+		float[] smooth = SMOOTH.get(data);
+		if (smooth == null) {
+			smooth = smoothNormals(data);
+			SMOOTH.put(data, smooth);
+		}
+		return smooth;
+	}
+
+	private static float[] smoothNormals(float[] data) {
+		int quads = data.length / QUAD_FLOATS;
+		float[] area = new float[quads];
+		Map<Long, int[]> corners = new HashMap<>();
+		for (int n = 0; n < quads; n++) {
+			int q = n * QUAD_FLOATS;
+			float ax = data[q + 10] - data[q];
+			float ay = data[q + 11] - data[q + 1];
+			float az = data[q + 12] - data[q + 2];
+			float bx = data[q + 15] - data[q + 5];
+			float by = data[q + 16] - data[q + 6];
+			float bz = data[q + 17] - data[q + 7];
+			float cx = ay * bz - az * by;
+			float cy = az * bx - ax * bz;
+			float cz = ax * by - ay * bx;
+			area[n] = 0.5f * (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
+			for (int v = 0; v < 4; v++) {
+				Long key = cornerKey(data, q + v * 5);
+				int[] list = corners.get(key);
+				if (list == null) {
+					list = new int[5];
+				} else if (list[0] + 1 == list.length) {
+					list = java.util.Arrays.copyOf(list, list.length * 2);
+				}
+				list[++list[0]] = n;
+				corners.put(key, list);
+			}
+		}
+		float[] smooth = new float[quads * 12];
+		for (int n = 0; n < quads; n++) {
+			int q = n * QUAD_FLOATS;
+			float nx = data[q + 20];
+			float ny = data[q + 21];
+			float nz = data[q + 22];
+			for (int v = 0; v < 4; v++) {
+				int[] list = corners.get(cornerKey(data, q + v * 5));
+				float sx = 0f;
+				float sy = 0f;
+				float sz = 0f;
+				for (int k = 1; k <= list[0]; k++) {
+					int o = list[k] * QUAD_FLOATS;
+					if (data[o + 20] * nx + data[o + 21] * ny + data[o + 22] * nz >= CREASE) {
+						float weight = area[list[k]];
+						sx += data[o + 20] * weight;
+						sy += data[o + 21] * weight;
+						sz += data[o + 22] * weight;
+					}
+				}
+				float length = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+				int i = n * 12 + v * 3;
+				if (length > 1.0e-6f) {
+					smooth[i] = sx / length;
+					smooth[i + 1] = sy / length;
+					smooth[i + 2] = sz / length;
+				} else {
+					smooth[i] = nx;
+					smooth[i + 1] = ny;
+					smooth[i + 2] = nz;
+				}
+			}
+		}
+		return smooth;
+	}
+
+	private static Long cornerKey(float[] data, int i) {
+		long x = Math.round(data[i] * 2000f) & 0x1FFFFF;
+		long y = Math.round(data[i + 1] * 2000f) & 0x1FFFFF;
+		long z = Math.round(data[i + 2] * 2000f) & 0x1FFFFF;
+		return x << 42 | y << 21 | z;
 	}
 
 	/** Leaves the given sections of the shell out of everything drawn from now on; 0 draws it whole again. */
