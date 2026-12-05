@@ -13,6 +13,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import item_icons
+
 from gen_shotgun import ASSETS, BRASS, DARK, DISPLAY, SHEET, SHRINK, STEEL, WOOD, box, flash, write_json
 
 MUZZLE = 3.0
@@ -95,7 +97,7 @@ def cartridge():
 
 
 def main():
-    Image.fromarray(cartridge(), "RGBA").save(os.path.join(ASSETS, "textures", "item", "revolver_round.png"))
+    item_icons.revolver_round().image().save(os.path.join(ASSETS, "textures", "item", "revolver_round.png"))
     models = os.path.join(ASSETS, "models", "item")
     elements = gun()
     display = dict(DISPLAY, gui=centred(elements, (90, -45, 90), 1.3), ground=centred(elements, (0, 0, 90), 0.8),

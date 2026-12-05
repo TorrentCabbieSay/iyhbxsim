@@ -20,6 +20,7 @@ import block_art
 import block_art2
 import block_art3
 import block_art4
+import club_art
 import dancer_art
 import item_icons
 import skin_chars
@@ -199,9 +200,9 @@ def tool_chest():
 
 
 def oil_drum():
-    """A blue steel drum with rolled hoops and a yellow label."""
+    """A blue steel drum, a true octagon with chimes and beads rolled in, a yellow label, a lid with two bungs."""
     save_all(block_art2.oil_drum_textures())
-    write_json(block_art2.oil_drum_model(), ASSETS, "models", "block", "oil_drum.json")
+    model("oil_drum", {"side": "oil_drum_side", "top": "oil_drum_top"}, club_art.drum_elements(), particle="oil_drum_side")
     facing_state("oil_drum")
     block_item("oil_drum")
     loot("oil_drum")
@@ -294,7 +295,20 @@ def unicorn_sign():
     paint.rectangle((0, 64, 255, 255), fill=(34, 30, 44, 255))
     paint.rectangle((192, 0, 255, 63), fill=(34, 30, 44, 255))
     paint.rectangle((0, 64, 191, 127), outline=(58, 52, 72, 255))
-    save(sheet, "block", "unicorn_sign.png")
+    # the neon buzzes: the sheet is a strip of four states, a dim flutter, the tube of the C dying, and a blink out
+    def dimmed(factor, box=(0, 0, 191, 63)):
+        out = sheet.copy()
+        for x in range(box[0], box[2] + 1):
+            for y in range(box[1], box[3] + 1):
+                p = sheet.getpixel((x, y))
+                out.putpixel((x, y), tuple(int(night[i] + (p[i] - night[i]) * factor) for i in range(3)) + (255,))
+        return out
+    strip = Image.new("RGBA", (256, 256 * 4))
+    for i, frame in enumerate((sheet, dimmed(0.6), dimmed(0.22, (112, 34, 130, 62)), dimmed(0.12, (56, 4, 190, 60)))):
+        strip.paste(frame, (0, 256 * i))
+    save(strip, "block", "unicorn_sign.png")
+    flicker = [(0, 70), (1, 2), (0, 3), (1, 2), (0, 100), (2, 3), (0, 2), (2, 2), (0, 2), (2, 4), (0, 80), (3, 1), (0, 2), (3, 1), (0, 60)]
+    write_json({"animation": {"frametime": 1, "frames": [{"index": i, "time": t} for i, t in flicker]}}, ASSETS, "textures", "block", "unicorn_sign.png.mcmeta")
     casing = ("all", [0, 8.25, 12, 9])
     end = ("all", [0, 8.25, 0.75, 12.25])
     model("unicorn_sign", {"all": "unicorn_sign"}, [element(
@@ -312,17 +326,9 @@ def unicorn_sign():
 
 
 def dance_pole():
-    """A polished brass pole, a block high; one is stood on another from the stage to the ceiling."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y in range(16):
-        for x, c in ((7, (255, 232, 150)), (8, (214, 168, 70))):
-            img.putpixel((x, y), shade(c, -14 if y in (0, 15) else 0))
-    for x in range(16):
-        for y in range(16):
-            if img.getpixel((x, y))[3] == 0:
-                img.putpixel((x, y), shade((190, 146, 58), ((x * 7 + y * 3) % 5) * 4 - 8))
-    save(img, "block", "dance_pole.png")
-    model("dance_pole", {"all": "dance_pole"}, [element((7, 0, 7, 9, 16, 9), {s: ("all", [7, 0, 9, 16]) for s in SIDES} | {"up": ("all", [7, 7, 9, 9]), "down": ("all", [7, 7, 9, 9])})])
+    """A polished brass pole a block high, on a flange with a band and a collar: stood on one another the joints read as couplings."""
+    save(club_art.brass_sheet(), "block", "dance_pole.png")
+    model("dance_pole", {"all": "dance_pole"}, club_art.pole_elements())
     facing_state("dance_pole")
     block_item("dance_pole")
     loot("dance_pole")
@@ -330,22 +336,9 @@ def dance_pole():
 
 
 def velvet_rope():
-    """A red rope between two brass posts, across the way to the VIP room."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(2):
-            img.putpixel((x, y), shade((255, 232, 150) if x == 0 else (214, 168, 70), 18 if y < 2 else (-14 if y == 15 else 0)))
-    for x in range(2, 14):
-        for y in range(3):
-            img.putpixel((x, y), shade((176, 26, 44), (10, 0, -22)[y] + (8 if x % 3 == 0 else 0)))
-    for x in range(2, 16):
-        for y in range(3, 16):
-            img.putpixel((x, y), shade((190, 146, 58), ((x * 7 + y * 3) % 5) * 4 - 8))
-    save(img, "block", "velvet_rope.png")
-    brass = {s: ("all", [0, 0, 2, 14]) for s in SIDES} | {"up": ("all", [0, 0, 2, 2]), "down": ("all", [0, 14, 2, 16])}
-    cloth = {s: ("all", [2, 0, 14, 3]) for s in SIDES} | {"up": ("all", [2, 0, 14, 1]), "down": ("all", [2, 2, 14, 3])}
-    model("velvet_rope", {"all": "velvet_rope"}, [
-        element((0, 0, 7, 2, 14, 9), brass), element((14, 0, 7, 16, 14, 9), brass), element((2, 9, 7.5, 14, 12, 8.5), cloth)])
+    """A red rope sagging between two brass stands, across the way to the VIP room."""
+    save(club_art.rope_sheet(), "block", "velvet_rope.png")
+    model("velvet_rope", {"all": "velvet_rope"}, club_art.rope_elements())
     facing_state("velvet_rope")
     block_item("velvet_rope")
     loot("velvet_rope")
@@ -356,28 +349,12 @@ STAGE_LIGHT_COLOURS = ((255, 79, 176), (79, 216, 255), (160, 96, 255), (255, 176
 
 
 def stage_light():
-    """A spotlight hung from the ceiling: a stem, a dark can and a lens of the beam's colour, one model a colour."""
+    """A spot hung from the ceiling: clamp, yoke, a finned can with a hood, and a lens of the beam's colour, one model a colour."""
     variants = {}
     for i, colour in enumerate(STAGE_LIGHT_COLOURS):
         name = "stage_light_%d" % i
-        img = canvas((38, 36, 46), 5, 61 + i)
-        # the can's sides: a rim above and below, cooling slots between
-        rect(img, 0, 0, 15, 0, (70, 66, 82))
-        rect(img, 0, 6, 15, 6, (22, 20, 28))
-        for x in range(1, 16, 3):
-            rect(img, x, 2, x, 4, (16, 14, 20))
-        # the lens, bright in the middle
-        rect(img, 8, 8, 15, 15, shade(colour, -70))
-        rect(img, 9, 9, 14, 14, shade(colour, -10))
-        rect(img, 10, 10, 13, 13, shade(colour, 60))
-        rect(img, 11, 11, 12, 12, (255, 255, 255))
-        save(img, "block", name + ".png")
-        can = {s: ("all", [0, 0, 6, 7]) for s in SIDES} | {"up": ("all", [0, 8, 6, 14]), "down": ("all", [0, 8, 6, 14])}
-        stem = {s: ("all", [6, 8, 8, 10]) for s in SIDES}
-        model(name, {"all": name}, [
-            element((7, 14, 7, 9, 16, 9), stem),
-            element((5, 7, 5, 11, 14, 11), can),
-            element((6, 6, 6, 10, 7, 10), {s: ("all", [8, 8, 12, 9]) for s in SIDES} | {"down": ("all", [8, 8, 16, 16])}, shade_faces=False)])
+        save(club_art.light_sheet(colour), "block", name + ".png")
+        model(name, {"all": name}, club_art.light_elements())
         for side in SIDES:
             variants["colour=%d,facing=%s" % (i, side)] = {"model": "golfgti:block/" + name}
     write_json({"variants": variants}, ASSETS, "blockstates", "stage_light.json")
@@ -387,30 +364,14 @@ def stage_light():
 
 
 def club_speaker():
-    """A loudspeaker cabinet: black vinyl, a bass cone and a tweeter behind cloth, a lamp that is lit while it plays."""
-    side = canvas((30, 28, 34), 4, 71)
-    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):
-        side.putpixel((x, y), (92, 88, 100, 255))
-    rect(side, 5, 7, 10, 8, (14, 12, 16))                                       # a carrying grip
-    save(side, "block", "club_speaker_side.png")
+    """A PA cabinet: steel corners and a rail round a recessed baffle, a woofer cone and a horn tweeter built from steps, a carrying
+    pocket with a grip in each side, a lamp. While it plays (on) the sheet is animated, the cone pumping with the 96 BPM beat."""
+    meta = club_art.speaker_textures()
+    write_json(meta, ASSETS, "textures", "block", "club_speaker.png.mcmeta")
     states = {}
     for on in (True, False):
         name = "club_speaker" if on else "club_speaker_off"
-        front = canvas((24, 22, 28), 3, 72)
-        rect(front, 0, 0, 15, 0, (60, 56, 68)); rect(front, 0, 15, 15, 15, (60, 56, 68))
-        rect(front, 0, 0, 0, 15, (60, 56, 68)); rect(front, 15, 0, 15, 15, (60, 56, 68))
-        for cx, cy, radius in ((7.5, 9.5, 4.6), (7.5, 3.0, 1.6)):
-            for x in range(16):
-                for y in range(16):
-                    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
-                    if d <= radius:
-                        ring = d / radius
-                        front.putpixel((x, y), shade((70, 68, 78), int(-46 * (1 - ring)) + (18 if ring > 0.8 else 0)))
-        front.putpixel((13, 2), (255, 79, 176, 255) if on else (70, 30, 54, 255))
-        save(front, "block", name + "_front.png")
-        write_json({"parent": "minecraft:block/orientable", "textures": {
-            "top": "golfgti:block/club_speaker_side", "side": "golfgti:block/club_speaker_side", "front": "golfgti:block/%s_front" % name}},
-            ASSETS, "models", "block", name + ".json")
+        model(name, {"all": name}, club_art.speaker_elements(), particle="club_speaker_off")
         for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
             states["facing=%s,on=%s" % (facing, "true" if on else "false")] = dict({"model": "golfgti:block/" + name}, **({"y": y} if y else {}))
     write_json({"variants": states}, ASSETS, "blockstates", "club_speaker.json")
@@ -420,72 +381,25 @@ def club_speaker():
 
 
 def stage_curtain():
-    """A drop of red velvet in folds, a few pixels thick, hung against the wall behind a stage."""
-    img = Image.new("RGBA", (16, 16))
-    folds = (-34, -12, 10, 22, 6, -18, -40, -16, 8, 24, 10, -14, -36, -10, 12, 0)
-    for x in range(16):
-        for y in range(16):
-            img.putpixel((x, y), shade((150, 20, 44), folds[x] + (-10 if y == 15 else 0) + ((x * 5 + y * 3) % 4) * 2))
-    save(img, "block", "stage_curtain.png")
-    edge = ("all", [0, 0, 2, 16])
-    model("stage_curtain", {"all": "stage_curtain"}, [element(
-        (0, 0, 14, 16, 16, 16), {"north": "all", "south": "all", "east": edge, "west": edge, "up": ("all", [0, 0, 16, 2]), "down": ("all", [0, 14, 16, 16])})])
+    """Velvet in pleats, built as slanting slabs inside the two pixels of the block, tiling up and sideways."""
+    save(club_art.curtain_sheet(), "block", "stage_curtain.png")
+    model("stage_curtain", {"all": "stage_curtain"}, club_art.curtain_elements())
     facing_state("stage_curtain")
     block_item("stage_curtain")
     loot("stage_curtain")
     recipe("stage_curtain", ["WWW", "WWW"], {"W": "red_wool"}, 6)
 
 
-def flat_item(name, rows, colours):
-    """An item drawn from rows of letters, each a colour; a dot is clear."""
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, c in enumerate(row):
-            if c != ".":
-                img.putpixel((x, y), tuple(colours[c]) + (255,))
-    save(img, "item", name + ".png")
+def icon_item(name, sprite):
+    """A 32x32 item icon from the shared pixel-art toolkit, with its generated-item model."""
+    save(sprite.image(), "item", name + ".png")
     write_json({"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}}, ASSETS, "models", "item", name + ".json")
 
 
 def vip_room():
     """What the VIP room adds for the hand: the pass that opens the rope, and the champagne poured there."""
-    flat_item("vip_pass", [
-        "................",
-        "................",
-        ".dddddddddddddd.",
-        ".dGGGGGGGGGGGGd.",
-        ".dGggggggggggGd.",
-        ".dGkgkgkkkgkkGd.",
-        ".dGkgkgkgkgkgGd.",
-        ".dGkgkgkgkgkkGd.",
-        ".dGkkkgkgkgkgGd.",
-        ".dGgkggkkkgkgGd.",
-        ".dGggggggggggGd.",
-        ".dGpppppppppgGd.",
-        ".dGGGGGGGGGGGGd.",
-        ".dddddddddddddd.",
-        "................",
-        "................",
-    ], {"d": (96, 66, 20), "G": (255, 226, 120), "g": (228, 180, 62), "k": (40, 24, 46), "p": (232, 76, 154)})
-    flat_item("champagne", [
-        "................",
-        ".......yy.......",
-        "......yYYy......",
-        "......yYYy......",
-        "......yyyy......",
-        "......dGGd......",
-        "......dGgd......",
-        ".....dGGggd.....",
-        "....dGLGgggd....",
-        "....dGLGgggd....",
-        "....dwwwwwwd....",
-        "....dwppppwd....",
-        "....dwwwwwwd....",
-        "....dGLGgggd....",
-        "....dGGggggd....",
-        ".....dddddd.....",
-    ], {"y": (214, 168, 70), "Y": (255, 232, 150), "d": (14, 44, 26), "G": (36, 110, 62), "g": (24, 78, 46), "L": (96, 176, 110),
-        "w": (236, 226, 190), "p": (232, 76, 154)})
+    icon_item("vip_pass", item_icons.vip_pass())
+    icon_item("champagne", item_icons.champagne())
 
 
 def bartender():
