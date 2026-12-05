@@ -16,6 +16,7 @@ import net.minecraft.text.Text;
  * wear. A card is picked by clicking it; the button under the costumes sends the choice.
  */
 public class DancerChoiceScreen extends Screen {
+	// Those that can be asked for: she is not asked to wear nothing, but tipped
 	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless"};
 	private static final int CARD_W = 68;
 	private static final int CARD_H = 116;
@@ -33,7 +34,7 @@ public class DancerChoiceScreen extends Screen {
 		super(Text.translatable("golfgti.dancer.title"));
 		this.offer = offer;
 		this.look = Math.floorMod(offer.look(), DancerEntity.LOOKS);
-		this.costume = Math.floorMod(offer.costume(), COSTUMES.length);
+		this.costume = offer.costume() >= 0 && offer.costume() < COSTUMES.length ? offer.costume() : DancerEntity.TOPLESS;
 	}
 
 	@Override

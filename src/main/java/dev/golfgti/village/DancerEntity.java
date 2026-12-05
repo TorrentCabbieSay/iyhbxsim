@@ -47,7 +47,11 @@ public class DancerEntity extends PathAwareEntity {
 	/** Two more, not among those she may have for her own, for the VIP room where the game rule allows them: lingerie, and the same without its bra. */
 	public static final int VIP_COSTUME = 3;
 	public static final int TOPLESS = 4;
-	public static final int ALL_COSTUMES = 5;
+	/** Nothing but her heels: not to be asked for, but tipped for. */
+	public static final int NUDE = 5;
+	public static final int ALL_COSTUMES = 6;
+	/** Ticks after the last tip before she dresses again and the count starts over. */
+	private static final int DRESS_TICKS = 3600;
 	/** What she is doing: {@link #mode()}. */
 	public static final int ON_POLE = 0;
 	public static final int COMING = 1;
@@ -70,6 +74,8 @@ public class DancerEntity extends PathAwareEntity {
 	private static final String HOME_YAW = "PoleYaw";
 	private static final String LOOK_NAMES = "LookNames";
 	private static final String ASKED_COSTUME = "AskedCostume";
+	private static final String TIPS = "Tips";
+	private static final String SINCE_TIP = "SinceTip";
 	/** How near a guest must be to say who dances. */
 	private static final double ASK_REACH = 8.0;
 	/** How long a private dance lasts, how long she may take to reach the guest, and how near him she stops. */
@@ -88,6 +94,9 @@ public class DancerEntity extends PathAwareEntity {
 	/** In the VIP room: what each of the looks is called there, and the costume a guest asked for, if any did. */
 	private final String[] lookNames = new String[LOOKS];
 	private int askedCostume = -1;
+	/** In the VIP room: the emeralds she has been tipped since she last dressed, and how long ago the last was. */
+	private int tips;
+	private int sinceTip;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -136,6 +145,9 @@ public class DancerEntity extends PathAwareEntity {
 		super.mobTick();
 		if (!this.settled) {
 			settle();
+		}
+		if (this.tips > 0 && ++this.sinceTip > DRESS_TICKS) {
+			this.tips = 0;
 		}
 		int costume = this.vip ? vipCostume() : this.ownCostume;
 		if (costume() != costume) {
@@ -207,16 +219,38 @@ public class DancerEntity extends PathAwareEntity {
 
 	/** What the VIP room's dancer wears: what was asked for, or else lingerie where the world allows it. */
 	private int vipCostume() {
+		int stripped = adult() ? Tipping.stripped(this.tips) : -1;
+		if (stripped >= 0) {
+			return stripped;
+		}
 		if (this.askedCostume < 0) {
 			return adult() ? VIP_COSTUME : this.ownCostume;
 		}
 		return this.askedCostume >= VIP_COSTUME && !adult() ? this.ownCostume : this.askedCostume;
 	}
 
+	/** The VIP room's dancer has been handed so many emeralds: they count towards what she takes off. */
+	private void tipped(PlayerEntity player, int given) {
+		if (!this.vip || !adult()) {
+			return;
+		}
+		int before = this.tips;
+		this.tips = Math.min(Tipping.ALL, this.tips + given);
+		this.sinceTip = 0;
+		if (Tipping.stripped(this.tips) != Tipping.stripped(before)) {
+			player.sendMessage(Text.translatable(this.tips >= Tipping.ALL ? "message.golfgti.dancer_strips" : "message.golfgti.dancer_top", getDisplayName()), false);
+			if (getWorld() instanceof ServerWorld world) {
+				world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.2, getZ(), 12, 0.4, 0.6, 0.4, 0.0);
+			}
+		} else if (this.tips < Tipping.ALL) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_tips", this.tips, Tipping.ALL), true);
+		}
+	}
+
 	/** A guest of the VIP room has said who is to dance and in what: she is on the podium at once. */
 	public void choose(ServerPlayerEntity player, int look, int costume) {
 		if (!this.vip || !this.settled || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH
-				|| look < 0 || look >= LOOKS || costume < 0 || costume >= ALL_COSTUMES || costume >= VIP_COSTUME && !adult()) {
+				|| look < 0 || look >= LOOKS || costume < 0 || costume > TOPLESS || costume >= VIP_COSTUME && !adult()) {
 			return;
 		}
 		if (mode() != ON_POLE) {
@@ -224,6 +258,10 @@ public class DancerEntity extends PathAwareEntity {
 			return;
 		}
 		boolean other = look != look();
+		if (other) {
+			// The tips were the other's
+			this.tips = 0;
+		}
 		this.askedCostume = costume;
 		setAppearance(look, vipCostume());
 		setCustomName(Text.literal(this.lookNames[look]));
@@ -348,11 +386,14 @@ public class DancerEntity extends PathAwareEntity {
 			return ActionResult.success(getWorld().isClient);
 		}
 		if (getWorld() instanceof ServerWorld world) {
-			held.decrementUnlessCreative(1, player);
+			// Sneaking, he hands over all she still wants for taking everything off
+			int given = this.vip && adult() && player.isSneaking() && this.tips < Tipping.ALL ? Math.min(held.getCount(), Tipping.ALL - this.tips) : 1;
+			held.decrementUnlessCreative(given, player);
 			world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.6, getZ(), 5, 0.4, 0.3, 0.4, 0.0);
 			playSound(Club.TIP, 0.7f, 0.95f + 0.1f * this.random.nextFloat());
 			world.sendEntityStatus(this, this.random.nextBoolean() ? KISS : WAVE);
 			if (this.vip && this.settled) {
+				tipped(player, given);
 				if ((mode() == PRIVATE || mode() == LAP) && this.guest == player) {
 					// Another emerald keeps her dancing
 					this.timer = DANCE_TICKS;
@@ -400,6 +441,8 @@ public class DancerEntity extends PathAwareEntity {
 			nbt.put(LOOK_NAMES, names);
 		}
 		nbt.putInt(ASKED_COSTUME, this.askedCostume);
+		nbt.putInt(TIPS, this.tips);
+		nbt.putInt(SINCE_TIP, this.sinceTip);
 		if (this.home != null) {
 			nbt.putDouble(HOME + "X", this.home.x);
 			nbt.putDouble(HOME + "Y", this.home.y);
@@ -423,7 +466,9 @@ public class DancerEntity extends PathAwareEntity {
 				this.lookNames[look] = names.getString(look);
 			}
 		}
-		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, ALL_COSTUMES - 1) : -1;
+		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, TOPLESS) : -1;
+		this.tips = MathHelper.clamp(nbt.getInt(TIPS), 0, Tipping.ALL);
+		this.sinceTip = nbt.getInt(SINCE_TIP);
 		if (nbt.contains(HOME + "X")) {
 			this.home = new Vec3d(nbt.getDouble(HOME + "X"), nbt.getDouble(HOME + "Y"), nbt.getDouble(HOME + "Z"));
 			this.homeYaw = nbt.getFloat(HOME_YAW);

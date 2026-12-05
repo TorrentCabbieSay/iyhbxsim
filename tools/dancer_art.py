@@ -16,10 +16,11 @@ LOOKS = (
     ("raven", (246, 210, 186), (40, 32, 48), (120, 96, 170), (146, 84, 214), "bob", (120, 90, 170), (170, 36, 74)),
     ("red", (242, 198, 166), (196, 74, 38), (60, 150, 110), (38, 178, 168), "tails", (90, 160, 150), (222, 80, 84)),
 )
-# In the order of DancerEntity.costume(); the last two are worn only in the VIP room, and only where the game rule
-# allows. Topless is the lingerie without its bra.
-COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless")
-VIP_ONLY = ("lingerie", "topless")
+# In the order of DancerEntity.costume(); those from lingerie on are seen only in the VIP room, and only where the
+# game rule allows. Topless is the lingerie without its bra; nude is nothing but her heels, and is not chosen but
+# tipped for.
+COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless", "nude")
+VIP_ONLY = ("lingerie", "topless", "nude")
 
 HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
 CHEST, WAIST, HIPS = (0, 16, 8, 6, 3), (22, 16, 6, 3, 3), (40, 16, 8, 3, 4)
@@ -214,7 +215,7 @@ def bust(costume, side, face, x, y, w, h):
                 return "accent"
             return "cloth"
         return "cloth"
-    if costume == "topless":                        # bare
+    if costume in ("topless", "nude"):              # bare
         return "nipple" if face == "front" and x in (3, 4) and y in (4, 5) else "skin"
     if face == "front":
         if abs(x - 3.5) <= y * 0.7 + 0.5:
@@ -365,15 +366,17 @@ def skin(look, costume):
     head(s, p)
     c = p.costume
 
-    def part(box, fn, extra=None):
+    def part(box, fn, extra=None, bare=True):
         def colour(face, x, y, w, h):
-            col = p.colour(fn(c, face, x, y, w, h), face, x, y, w, h)
+            # Nude, every part is skin whatever its costume would put there; the bust says for itself
+            material = "skin" if c == "nude" and bare else fn(c, face, x, y, w, h)
+            col = p.colour(material, face, x, y, w, h)
             return extra(face, x, y, w, h, col) if extra else col
         s.paint(box, colour)
     part(CHEST, chest)
 
     def belly(face, x, y, w, h, col):
-        if face == "front" and waist(c, face, x, y, w, h) == "skin":
+        if face == "front" and (c == "nude" or waist(c, face, x, y, w, h) == "skin"):
             if (x, y) in ((5, 3), (6, 3)):
                 return tone(p.skin, -0.28)                                                            # navel
             if x in (0, w - 1):
@@ -382,7 +385,12 @@ def skin(look, costume):
                 return tone(p.skin, 0.06)
         return col
     part(WAIST, waist, belly)
-    part(HIPS, hips)
+
+    def groin(face, x, y, w, h, col):
+        if c == "nude" and face == "front" and x in (w // 2 - 1, w // 2) and y in (h - 2, h - 1):
+            return tone(p.hair, -0.15)
+        return col
+    part(HIPS, hips, groin)
     for side in (0, 1):
         def cup(face, x, y, w, h, col, side=side):
             if face == "front":
@@ -396,7 +404,7 @@ def skin(look, costume):
                 if (x, y) in ((3, 2), (4, 2), (3, 3)):
                     return tone(col, 0.18)                                                            # a highlight
             return col
-        part(BUST[side], lambda cc, face, x, y, w, h, side=side: bust(cc, side, face, x, y, w, h), cup)
+        part(BUST[side], lambda cc, face, x, y, w, h, side=side: bust(cc, side, face, x, y, w, h), cup, bare=False)
 
         def cheek(face, x, y, w, h, col, side=side):
             if face == "back":

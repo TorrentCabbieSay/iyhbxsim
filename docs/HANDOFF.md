@@ -985,3 +985,15 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `VIP_COSTUME` up need the game rule, in `choose`, in `vipCostume` and in the choice screen.
 - Checked in-game under Xvfb: the choice screen with five costumes, both new skins on the podium.
 
+
+
+## 1.50.0: the VIP room's dancer strips for tips
+
+- `DancerEntity` counts the emeralds a VIP dancer is handed (`Tips`, `SinceTip` in her NBT). `Tipping.stripped(tips)`
+  gives the costume they have her down to: `TOPLESS` from `Tipping.TOP` (15), the new `NUDE` (5) from `Tipping.ALL`
+  (30); `vipCostume` puts that before whatever was asked for. The count is cleared `DRESS_TICKS` (3600) after
+  the last tip and when another look is chosen. A sneaking guest hands over the rest of the thirty in one use.
+- `nude` is a sixth sheet of `dancer_art.py`: every part skin (the `bare` switch of `part`), the bust as topless,
+  a navel, a tuft in her hair's colour, the heels kept. It cannot be asked for in the choice screen or by its
+  payload (`choose` refuses anything above `TOPLESS`).
+- Checked in-game under Xvfb: 30 emeralds handed over sneaking, `Tips` 30 on the server, the nude sheet drawn.

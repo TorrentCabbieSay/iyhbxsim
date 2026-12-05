@@ -279,6 +279,10 @@ is not used up. Using the rope without a pass says where to get one.
 - Since 1.49.0 there is a fifth costume in that choice, **Topless**: the lingerie without its bra, her breasts
   bare and her nipples a deeper shade of her own skin. It is offered, like the lingerie, only where
   `vanillaUnicornAdult` is on; with the rule off she is back in her stage costume.
+- Since 1.50.0 the VIP room's dancer **strips for tips**. The emeralds handed to her are counted: at 15 her bra
+  comes off, at 30 everything but her heels. One emerald goes with each use; sneaking, you hand over all she
+  still wants at once. The count shows as you tip. She dresses again, and the count starts over, three minutes
+  after the last tip, or when another dancer is asked for. Only where `vanillaUnicornAdult` is on.
 - The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
   bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
 - The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.
