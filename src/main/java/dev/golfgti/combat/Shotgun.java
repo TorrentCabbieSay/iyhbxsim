@@ -19,9 +19,14 @@ public final class Shotgun {
 
 	public enum Shell {
 		/** Nine 8.4 mm balls of 3.5 g at 400 m/s, spreading about 3 cm for each metre they go. */
-		BUCKSHOT('b', 9, 400.0, 140.0, 3.4f, 0.48f, 70.0),
+		BUCKSHOT('b', 9, 400.0, 140.0, 3.4f, 0.48f, 70.0, true),
 		/** One 28 g slug at 480 m/s: it goes where the bead is and keeps its weight far longer. */
-		SLUG('s', 1, 480.0, 290.0, 30f, 0.1f, 150.0);
+		SLUG('s', 1, 480.0, 290.0, 30f, 0.1f, 150.0, true),
+		/**
+		 * The revolver's round, kept with the shells so that one flight serves them all: a 10 g bullet of .357 at
+		 * 380 m/s. It makes a hole and breaks bone; it does not take anything off.
+		 */
+		MAGNUM('m', 1, 380.0, 350.0, 13f, 0.12f, 120.0, false);
 
 		public final char code;
 		public final int pellets;
@@ -35,8 +40,10 @@ public final class Shotgun {
 		public final float spread;
 		/** Past this it has not enough left to matter. */
 		public final double range;
+		/** Whether enough of it in one place takes a limb, or a head, off. */
+		public final boolean severs;
 
-		Shell(char code, int pellets, double speed, double carry, float harm, float spread, double range) {
+		Shell(char code, int pellets, double speed, double carry, float harm, float spread, double range, boolean severs) {
 			this.code = code;
 			this.pellets = pellets;
 			this.speed = speed;
@@ -44,6 +51,7 @@ public final class Shotgun {
 			this.harm = harm;
 			this.spread = spread;
 			this.range = range;
+			this.severs = severs;
 		}
 
 		public static Shell of(char code) {
