@@ -445,3 +445,33 @@ def sledgehammer():
     _bar(sp, (22, 8), (24, 10), 3, STEEL)
     sp.outline()
     return sp
+
+
+CLOTH = ramp((226, 222, 208), 5)
+LEATHER = ramp((92, 56, 36), 5)
+
+
+def bandage():
+    """A roll of bandage standing on its end, a length of it hanging loose."""
+    sp = Sprite()
+    _bar(sp, (9, 22), (21, 22), 13, CLOTH, caps=False)
+    sp.fill(ellipse_mask(S, S, (8, 11, 22, 18)), CLOTH, sphere(sp, 15, 14.5, 7) * 0.5 + 0.5)
+    sp.fill(ellipse_mask(S, S, (13, 13, 17, 16)), DARKSTEEL, sphere(sp, 15, 14.5, 2))
+    for y in range(18, 28, 3):
+        sp.hline(9, 21, y, CLOTH[1])
+    _bar(sp, (22, 20), (26, 27), 3, CLOTH)
+    sp.px(26, 28, CLOTH[1]); sp.px(25, 28, CLOTH[1])
+    sp.outline()
+    return sp
+
+
+def tourniquet():
+    """A leather strap in a loop, with the stick that twists it tight through it."""
+    sp = Sprite()
+    ring = ellipse_mask(S, S, (6, 9, 25, 26)) & ~ellipse_mask(S, S, (10, 13, 21, 22))
+    sp.fill(ring, LEATHER, sphere(sp, 15.5, 17.5, 10))
+    _bar(sp, (19, 12), (27, 6), 3, LEATHER)
+    sp.px(27, 6, BRASS[3]); sp.px(26, 7, BRASS[3])
+    _bar(sp, (4, 24), (27, 12), 2, WOOD)
+    sp.outline()
+    return sp

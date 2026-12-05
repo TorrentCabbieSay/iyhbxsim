@@ -145,6 +145,10 @@ final class CrashDamage {
 			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, (float) closing);
 		} else {
 			Wounds.open(body, harm);
+			// From some 45 km/h a bumper may take off what it meets first
+			if (closing >= 12.5 && harm >= 6f && car.getRandom().nextFloat() < 0.35f) {
+				dev.golfgti.combat.Trauma.sever(body, dev.golfgti.combat.Trauma.underWheel(body, car.getRandom().nextBoolean(), car.getRandom().nextFloat()), body.getVelocity().multiply(0.6));
+			}
 		}
 		if (gain > 5) {
 			body.removeAllPassengers();
@@ -230,6 +234,11 @@ final class CrashDamage {
 			CorpseEntity.leave(body, body.getVelocity().multiply(0.2, 0, 0.2), 1f, 0f);
 		} else {
 			Wounds.open(body, harm);
+			// The wheel that went over them and did not kill them has what it went over
+			if (wheel && harm >= 4f && car.getRandom().nextFloat() < 0.6f) {
+				dev.golfgti.combat.Trauma.sever(body, dev.golfgti.combat.Trauma.underWheel(body, across > 0, car.getRandom().nextFloat()),
+						new Vec3d(car.stepX() * 0.4, 0.1, car.stepZ() * 0.4));
+			}
 		}
 		if (wheel) {
 			Vec3d moving = body.getVelocity();

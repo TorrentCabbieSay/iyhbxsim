@@ -210,7 +210,7 @@ final class CarPhysics {
 		// Shallow water holds back a vehicle built to wade far less than one that ploughs into it
 		double waterDrag = water && car.spec.ford > 0.9 && car.getFluidHeight(FluidTags.WATER) <= car.spec.ford ? 0.3 : 1.0;
 		// Hot brakes fade; worn pads never bite as they did
-		double fade = (car.brakeHeat < 0.6f ? 1.0 : Math.max(0.35, 1.0 - (car.brakeHeat - 0.6f) * 1.3)) * (1.0 - 0.5 * car.getPadWear()) * Tuning.brakes(mods);
+		double fade = (car.brakeHeat < 0.6f ? 1.0 : Math.max(0.35, 1.0 - (car.brakeHeat - 0.6f) * 1.3)) * Wear.padBite(car.getPadWear()) * Tuning.brakes(mods);
 		boolean manual = car.isManualClutch() && car.getControllingPassenger() != null;
 		car.clutch = manual ? car.clutch + MathHelper.clamp(1f - car.inClutch - car.clutch, -0.5f, 0.07f) : 1f;
 		boolean stalled = false;

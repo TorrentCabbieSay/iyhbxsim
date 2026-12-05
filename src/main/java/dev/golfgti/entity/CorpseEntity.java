@@ -16,6 +16,8 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.WitchEntity;
 import net.minecraft.entity.passive.MerchantEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -54,6 +56,8 @@ public class CorpseEntity extends Entity {
 	private static final TrackedData<Integer> PIECE = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MISSING = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	/** How wet its blood still is, in tenths, for how it is drawn. */
+	/** The vehicle whose boot it is being lifted into, by its id; 0 when it is not. */
+	private static final TrackedData<Integer> STOW = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> WETNESS = DataTracker.registerData(CorpseEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	public static final int HEAD = 1;
 	public static final int ARM_R = 2;
@@ -66,6 +70,8 @@ public class CorpseEntity extends Entity {
 	public static final int STAIN = 64;
 
 	private static final int LIFETIME = 12000;
+	/** For this long a body is fresh enough to draw the dead to it and to frighten the living. */
+	private static final int FRESH = 6000;
 	/** How long a splash on the road lasts, where no body lay. */
 	private static final int SPLASH_LIFETIME = 4800;
 	private static final float BLOOD_RED = 0.42f;
@@ -85,6 +91,17 @@ public class CorpseEntity extends Entity {
 	private double lerpX;
 	private double lerpY;
 	private double lerpZ;
+	private float lerpYaw;
+	/** Ticks it takes to lift a body into a boot. */
+	public static final int STOW_TIME = 16;
+	private int stowTicks;
+	private Vec3d stowFrom;
+	/** Client: how far it is into being hauled (0 lying, 1 hauled), and how far along the heaving of it. */
+	public float drag;
+	public float prevDrag;
+	public float dragPhase;
+	public float prevDragPhase;
+	public boolean dragByHand;
 	/** Client: the tumbling of a body in flight, and the creature it is drawn as. */
 	public float tumble;
 	public float prevTumble;
@@ -97,32 +114,60 @@ public class CorpseEntity extends Entity {
 	}
 
 	/** Leaves the body of someone a vehicle has just killed, moving as the blow sent them. */
-	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
-		leave(dead, velocity, blood, violence, 0);
+	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
+		return leave(dead, velocity, blood, violence, 0);
+	}
+
+	/** What it takes to draw a creature, as it is saved; null for one that is not saved at all. */
+	private static NbtCompound drawn(LivingEntity body) {
+		NbtCompound saved = new NbtCompound();
+		if (!body.saveSelfNbt(saved)) {
+			return null;
+		}
+		for (String key : new String[] {"UUID", "Brain", "Attributes", "Offers", "Passengers", "Inventory", "Items", "leash", "Leash", "Gossips",
+				"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "fabric:attachments"}) {
+			saved.remove(key);
+		}
+		saved.putShort("DeathTime", (short) 0);
+		saved.putShort("HurtTime", (short) 0);
+		saved.putFloat("Health", 0f);
+		return saved;
+	}
+
+	/** A limb cut off someone who goes on living: it lies where it falls like any other piece. */
+	public static void shedFrom(LivingEntity alive, int part, Vec3d velocity) {
+		if (!(alive.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		CorpseEntity owner = new CorpseEntity(MachineryRegistry.CORPSE, world);
+		if (alive instanceof PlayerEntity player) {
+			owner.dataTracker.set(PLAYER, Optional.of(player.getUuid()));
+			owner.dataTracker.set(PLAYER_NAME, player.getGameProfile().getName());
+		} else {
+			NbtCompound saved = drawn(alive);
+			if (saved == null) {
+				return;
+			}
+			owner.dataTracker.set(BODY, saved);
+		}
+		// Never spawned itself: it only lends the piece what it is a piece of
+		owner.shed(world, alive.getPos().add(0, alive.getHeight() * ((part & (LEG_R | LEG_L)) != 0 ? 0.25 : 0.6), 0), part, velocity, 0.35);
 	}
 
 	/** The same, of someone a weapon has killed: {@code cut} is what the blow itself took off. */
-	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
+	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
 		if (!(dead.getWorld() instanceof ServerWorld world) || dead.getWidth() > 4f) {
-			return;
+			return null;
 		}
 		CorpseEntity corpse = new CorpseEntity(MachineryRegistry.CORPSE, world);
 		if (dead instanceof PlayerEntity player) {
 			corpse.dataTracker.set(PLAYER, Optional.of(player.getUuid()));
 			corpse.dataTracker.set(PLAYER_NAME, player.getGameProfile().getName());
 		} else {
-			NbtCompound saved = new NbtCompound();
-			if (!dead.saveSelfNbt(saved)) {
-				return;
+			NbtCompound saved = drawn(dead);
+			if (saved == null) {
+				return null;
 			}
-			// Only what it takes to draw it
-			for (String key : new String[] {"UUID", "Brain", "Attributes", "Offers", "Passengers", "Inventory", "Items", "leash", "Leash", "Gossips",
-					"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ"}) {
-				saved.remove(key);
-			}
-			saved.putShort("DeathTime", (short) 0);
-			saved.putShort("HurtTime", (short) 0);
-			saved.putFloat("Health", 0f);
 			corpse.dataTracker.set(BODY, saved);
 			// The creature itself dies unseen, so that what it drops and the experience it gives are as ever
 			dead.setInvisible(true);
@@ -141,8 +186,11 @@ public class CorpseEntity extends Entity {
 			}
 			chunks = MathHelper.clamp((int) ((violence - 14f) / 5f), 0, 4);
 		}
+		// What it had lost while it lived is missing from the body, and lies wherever it fell then
+		int gone = dev.golfgti.combat.Trauma.lost(dead) & ~HEAD;
+		torn &= ~gone;
 		corpse.weight = Impact.bodyMass(dead.getWidth(), dead.getHeight(), 0);
-		corpse.dataTracker.set(MISSING, torn);
+		corpse.dataTracker.set(MISSING, torn | gone);
 		corpse.dataTracker.set(BLOOD, MathHelper.clamp(blood + (torn != 0 ? 0.3f : 0f), 0.2f, 1f));
 		corpse.refreshPositionAndAngles(dead.getX(), dead.getY(), dead.getZ(), dead.getYaw(), 0f);
 		corpse.setVelocity(velocity);
@@ -161,6 +209,8 @@ public class CorpseEntity extends Entity {
 			bleed(world, dead.getPos().add(0, dead.getHeight() * 0.6, 0), 10);
 			world.playSound(null, dead.getX(), dead.getY(), dead.getZ(), GolfGti.GORE_SPLAT, dead.getSoundCategory(), 1f, 0.8f);
 		}
+		Drag.passOn(dead, corpse);
+		return corpse;
 	}
 
 	/** What is torn off flies on by itself, a little apart from the rest, scattered by as much as {@code scatter}. */
@@ -294,6 +344,7 @@ public class CorpseEntity extends Entity {
 		builder.add(PIECE, 0);
 		builder.add(MISSING, 0);
 		builder.add(WETNESS, 10);
+		builder.add(STOW, 0);
 	}
 
 	@Override
@@ -303,7 +354,24 @@ public class CorpseEntity extends Entity {
 			if (this.lerpSteps > 0) {
 				double t = 1.0 / this.lerpSteps;
 				setPosition(MathHelper.lerp(t, getX(), this.lerpX), MathHelper.lerp(t, getY(), this.lerpY), MathHelper.lerp(t, getZ(), this.lerpZ));
+				setYaw(getYaw() + MathHelper.wrapDegrees(this.lerpYaw - getYaw()) * (float) t);
 				this.lerpSteps--;
+			}
+			Entity holder = getWorld().getEntityById(getAttachedOrElse(Drag.ROPED_TO, 0));
+			int into = stowing();
+			boolean hauled = holder != null || into != 0;
+			this.prevDrag = this.drag;
+			this.prevDragPhase = this.dragPhase;
+			this.drag += MathHelper.clamp((hauled ? 1f : 0f) - this.drag, -0.1f, 0.15f);
+			if (holder != null) {
+				this.dragByHand = holder instanceof PlayerEntity;
+			}
+			if (into != 0) {
+				if (this.stowTicks++ == 0 && getWorld().getEntityById(into) instanceof GolfEntity car) {
+					car.bootOpenedAt = car.age;
+				}
+			} else {
+				this.stowTicks = 0;
 			}
 			double dx = getX() - this.prevX;
 			double dy = getY() - this.prevY;
@@ -311,7 +379,11 @@ public class CorpseEntity extends Entity {
 			float moved = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 			this.prevTumble = this.tumble;
 			// Thrown, it turns over and over; lying on a car that drives on, or at rest, it does not
-			if (moved > 0.08f && this.dataTracker.get(RIDES) < 0f) {
+			if (hauled) {
+				// Each heave of it is a step of whoever hauls it; behind a car it rattles along
+				this.dragPhase += Math.min((float) Math.sqrt(dx * dx + dz * dz) * 2.2f, 0.45f);
+			}
+			if (moved > 0.08f && this.dataTracker.get(RIDES) < 0f && !hauled) {
 				this.tumble += 8f + moved * 30f;
 			} else {
 				float rest = Math.round(this.tumble / 360f) * 360f;
@@ -330,9 +402,15 @@ public class CorpseEntity extends Entity {
 			stain();
 			return;
 		}
+		if (stowing() != 0 && stowStep()) {
+			return;
+		}
 		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME)) {
 			fade();
 			return;
+		}
+		if (piece() == 0 && this.age % 40 == 7 && this.age < FRESH) {
+			draw();
 		}
 		// Where something was torn off, it goes on bleeding for a while
 		if (this.age < 160 && this.age % 6 == 0 && (missing() != 0 || piece() != 0 && piece() != CHUNK)) {
@@ -496,6 +574,54 @@ public class CorpseEntity extends Entity {
 				}
 			}
 		}
+	}
+
+	public int stowing() {
+		return this.dataTracker.get(STOW);
+	}
+
+	/** How far it is into the boot, from 0 on the ground to 1 inside. */
+	public float stowProgress(float tickDelta) {
+		return stowing() == 0 ? 0f : Math.min(1f, (this.stowTicks + tickDelta) / STOW_TIME);
+	}
+
+	/** Lifted off the ground and into this vehicle's boot. */
+	void stowInto(GolfEntity car) {
+		this.stowFrom = getPos();
+		this.stowTicks = 0;
+		this.dataTracker.set(STOW, car.getId());
+	}
+
+	/** One tick of the lift: up off the ground, over the sill and down into the boot. False once there is no boot to go into. */
+	private boolean stowStep() {
+		if (!(getWorld().getEntityById(stowing()) instanceof GolfEntity car) || car.isRemoved() || this.stowFrom == null) {
+			this.dataTracker.set(STOW, 0);
+			return false;
+		}
+		this.stowTicks++;
+		float t = Math.min(1f, this.stowTicks / (float) STOW_TIME);
+		float eased = t * t * (3f - 2f * t);
+		Vec3d to = Drag.bootPoint(car);
+		setPosition(MathHelper.lerp(eased, this.stowFrom.x, to.x), MathHelper.lerp(eased, this.stowFrom.y, to.y) + MathHelper.sin(MathHelper.PI * t) * 0.4, MathHelper.lerp(eased, this.stowFrom.z, to.z));
+		setVelocity(Vec3d.ZERO);
+		setOnGround(false);
+		// It goes in across the car, whichever way round is nearer
+		float across = MathHelper.wrapDegrees(car.getYaw() - getYaw());
+		if (Math.abs(across) > 90f) {
+			across = MathHelper.wrapDegrees(across + 180f);
+		}
+		setYaw(getYaw() + MathHelper.clamp(across, -14f, 14f));
+		if (this.stowTicks >= STOW_TIME) {
+			this.dataTracker.set(STOW, 0);
+			Drag.stowed(this, car);
+		}
+		return true;
+	}
+
+	/** Turned, a little each tick, to lie along the way it is pulled: head first by the arm, feet first on a rope. */
+	void turnAlong(double dx, double dz, boolean headFirst) {
+		float wanted = (float) Math.toDegrees(headFirst ? Math.atan2(-dz, -dx) : Math.atan2(dz, dx));
+		setYaw(getYaw() + MathHelper.clamp(MathHelper.wrapDegrees(wanted - getYaw()), -16f, 16f));
 	}
 
 	/** When the body goes, its blood stays on the road. */
@@ -695,6 +821,19 @@ public class CorpseEntity extends Entity {
 		return true;
 	}
 
+	/** A body in the open is seen and smelt: villagers who catch sight of it take fright, and zombies with nothing better to do come to it. */
+	private void draw() {
+		World world = getWorld();
+		for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class, getBoundingBox().expand(10, 4, 10), v -> v.isAlive() && v.squaredDistanceTo(this) < 100)) {
+			dev.golfgti.combat.Trauma.frighten(villager);
+		}
+		for (ZombieEntity zombie : world.getEntitiesByClass(ZombieEntity.class, getBoundingBox().expand(24, 8, 24), z -> z.isAlive() && z.getTarget() == null)) {
+			if (zombie.squaredDistanceTo(this) > 4 && (zombie.getNavigation().isIdle() || this.age % 200 == 7)) {
+				zombie.getNavigation().startMovingTo(getX(), getY(), getZ(), 1.0);
+			}
+		}
+	}
+
 	/** A blow from a player clears it away. */
 	@Override
 	public boolean damage(DamageSource source, float amount) {
@@ -717,6 +856,7 @@ public class CorpseEntity extends Entity {
 		this.lerpX = x;
 		this.lerpY = y;
 		this.lerpZ = z;
+		this.lerpYaw = yaw;
 		this.lerpSteps = Math.max(interpolationSteps, 3);
 	}
 

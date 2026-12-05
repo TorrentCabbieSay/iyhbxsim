@@ -1,0 +1,22 @@
+package dev.golfgti.client.mixin;
+
+import dev.golfgti.client.render.BloodLayer;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.PlayerEntityRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** The player's own hand, seen from within, has on it what the rest of the figure has. */
+@Mixin(PlayerEntityRenderer.class)
+public abstract class PlayerEntityRendererMixin {
+	@Inject(method = "renderArm", at = @At("TAIL"))
+	private void golfgti$bloodOnTheHand(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve,
+			CallbackInfo ci) {
+		BloodLayer.arm(matrices, vertexConsumers, light, player, arm, sleeve);
+	}
+}

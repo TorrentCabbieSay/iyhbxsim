@@ -19,5 +19,6 @@ public abstract class BipedEntityModelMixin {
 	@Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
 	private void golfgti$sitInCar(LivingEntity entity, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
 		RiderPose.apply((BipedEntityModel<?>) (Object) this, entity, animationProgress);
+		dev.golfgti.client.render.PainPose.pose((BipedEntityModel<?>) (Object) this, entity, limbAngle);
 	}
 }

@@ -2,5 +2,13 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "golfgti:item/fire_axe"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "golfgti:bloody": 1
+      },
+      "model": "golfgti:item/fire_axe_bloody"
+    }
+  ]
 }

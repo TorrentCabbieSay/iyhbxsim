@@ -48,6 +48,8 @@ final class CabinState {
 	static final float ENTRY_TICKS = 18f;
 	private static final String[] DOOR_HINGES = {null, "door_l_hinge", "door_r_hinge", null, "door_rl_hinge", "door_rr_hinge"};
 
+	private static final float BOOT_TICKS = 30f;
+
 	/** Swings open, and shut again, the door beside a seat somebody has just taken or left. */
 	static void boardingDoors(CabinState cabin, GolfEntity car, float tickDelta, float[] flap) {
 		float now = car.age + tickDelta;
@@ -64,6 +66,11 @@ final class CabinState {
 					swing(cabin, car, seat, now);
 				}
 			}
+		}
+		// The tailgate goes up for what is lifted into the boot, and comes down after it
+		float lifted = (now - car.bootOpenedAt) / BOOT_TICKS;
+		if (lifted >= 0f && lifted < 1f) {
+			flap[3] = Math.max(flap[3], 64f * smoothDoor(MathHelper.sin(MathHelper.PI * lifted)));
 		}
 		cabin.riders = java.util.List.copyOf(aboard);
 		for (int door = 1; door < 6; door++) {

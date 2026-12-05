@@ -85,8 +85,10 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 			pool(corpse, matrices, vertexConsumers, corpse.pool(tickDelta), light);
 			return;
 		}
-		if (corpse.onRoad()) {
-			pool(corpse, matrices, vertexConsumers, corpse.pool(tickDelta), light);
+		float hauled = piece == 0 ? MathHelper.lerp(tickDelta, corpse.prevDrag, corpse.drag) : 0f;
+		if (corpse.onRoad() && hauled < 1f) {
+			// The pool stays where it ran out: under a body that is hauled off there is none
+			pool(corpse, matrices, vertexConsumers, corpse.pool(tickDelta) * (1f - hauled), light);
 		}
 		Entity body = drawn(corpse);
 		if (body == null && piece == 0) {
@@ -94,7 +96,7 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 		}
 		float tumble = MathHelper.lerp(tickDelta, corpse.prevTumble, corpse.tumble) % 360f;
 		matrices.push();
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-corpse.getYaw()));
+		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-MathHelper.lerpAngleDegrees(tickDelta, corpse.prevYaw, corpse.getYaw())));
 		matrices.scale(1f + 0.25f * squash, 1f - 0.82f * squash, 1f + 0.25f * squash);
 		EntityRenderer<? super Entity> renderer = body != null ? this.dispatcher.getRenderer(body) : null;
 		ModelPart part = piece != 0 && renderer instanceof LivingEntityRenderer<?, ?> living ? Dismember.find(living.getModel(), piece) : null;
@@ -123,14 +125,42 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 			}
 		} else {
 			// On its side, its middle over the spot, turning end over end while it flies
-			matrices.translate(0f, Math.min(body.getWidth(), 0.9f) * 0.45f, 0f);
+			float half = body.getHeight() / 2f;
+			float phase = MathHelper.lerp(tickDelta, corpse.prevDragPhase, corpse.dragPhase);
+			float stow = corpse.stowProgress(tickDelta);
+			boolean byHand = corpse.dragByHand || stow > 0f;
+			// Hauled, it is on its back and not on its side, so it lies lower
+			matrices.translate(0f, MathHelper.lerp(hauled, Math.min(body.getWidth(), 0.9f) * 0.45f, Math.min(body.getWidth(), 0.9f) * 0.22f), 0f);
 			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(tumble));
-			matrices.translate(body.getHeight() / 2f, 0f, 0f);
+			if (hauled > 0f) {
+				float heave = MathHelper.sin(phase);
+				if (byHand) {
+					// Held up by the arm, the shoulders are off the ground and come up further with each heave; the heels drag.
+					// Lifted into a boot it is carried level.
+					float lift = hauled * (13f + 5f * heave) * (1f - stow);
+					matrices.translate(half, 0f, 0f);
+					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-lift));
+					matrices.translate(-half, 0f, 0f);
+				} else {
+					// On a rope by the ankles: the feet are a little off the ground, and it jolts over what it is pulled across
+					matrices.translate(-half, 0.05f * hauled * Math.abs(heave), 0f);
+					matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(hauled * (5f + 3f * heave)));
+					matrices.translate(half, 0f, 0f);
+				}
+				// Over onto its back, rolling a little from side to side as it goes
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(hauled * (-90f + 7f * MathHelper.sin(phase * 0.5f) * (1f - stow))));
+				// Into the boot it goes knees first, folded smaller
+				float fold = 1f - 0.35f * MathHelper.clamp((stow - 0.6f) / 0.4f, 0f, 1f);
+				matrices.scale(fold, fold, fold);
+			}
+			matrices.translate(half, 0f, 0f);
 			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(90f));
 			Dismember.whole(corpse.missing());
+			CorpsePose.begin(hauled, phase, byHand, stow);
 			try {
 				renderer.render(body, 0f, 1f, matrices, vertexConsumers, light);
 			} finally {
+				CorpsePose.end();
 				Dismember.done();
 			}
 		}

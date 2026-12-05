@@ -31,12 +31,17 @@ def item(name, sprite, model=True):
 
 
 for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.spare_wheel),
-                   ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant)):
+                   ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant),
+                   ("bandage", item_icons.bandage), ("tourniquet", item_icons.tourniquet)):
     item(name, make())
 # weapons are held like tools
 for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer)):
     item(name, make(), model=False)
-    write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name}})
+    # With blood on it, the same weapon under a second layer that gen_gore.py draws
+    write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name},
+                                                      "overrides": [{"predicate": {"golfgti:bloody": 1}, "model": "golfgti:item/%s_bloody" % name}]})
+    write("%s/models/item/%s_bloody.json" % (ASSETS, name), {"parent": "minecraft:item/handheld",
+                                                             "textures": {"layer0": "golfgti:item/" + name, "layer1": "golfgti:item/%s_blood" % name}})
 # icons whose models are written elsewhere (or committed by hand)
 item("fuel_canister", item_icons.fuel_canister(), model=False)
 item("owners_manual", item_icons.owners_manual(), model=False)
@@ -75,5 +80,7 @@ shaped("fuel_pump", ["IGI", "IBI", "IRI"], {"I": "minecraft:iron_ingot", "G": "m
 # Not the vanilla sword and axe: the blade is laid slantwise, the axe has a full row of iron, the hammer an iron block for a head
 shaped("machete", ["  I", " I ", "S  "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
 shaped("fire_axe", ["III", "IS ", " S "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
+shaped("bandage", ["PWP"], {"P": "minecraft:paper", "W": "#minecraft:wool"}, 2)
+shaped("tourniquet", ["S", "L", "L"], {"S": "minecraft:stick", "L": "minecraft:leather"})
 shaped("sledgehammer", [" B ", " S ", " S "], {"B": "minecraft:iron_block", "S": "minecraft:stick"})
 print("ok")

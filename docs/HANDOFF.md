@@ -756,3 +756,37 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - The jack is gone, with its recipe and its place in the mechanic's stock: wheel and tyre work asks only that the
   car stands still and empty (`BodyWork.canWorkOnWheels`).
 - Not checked in-game: only the build and the unit tests were run. `docs/melee.png` still shows the old axe.
+
+## 1.34.0: wounds that last
+
+- `combat/Trauma` holds what a living creature has lost or broken (attachments), `entity/Wounds` the bleeding;
+  `combat/DressingItem` is the bandage and the tourniquet. A blow of 4 or more from a creature opens a wound on a player.
+- `entity/Drag` ties creatures and bodies to a car (tow rope) or to a hand, and keeps the boot (`Machinery.boot`,
+  two bodies). A stain left by a faded body cannot be taken hold of.
+- `CrashDamage` severs under the wheel through `Trauma.sever`, as the axe does. Client: `PainPose`, `BloodLayer`,
+  `DragRope`.
+- Checked in-game: a limb off a living zombie, stains on player and weapon, bleeding to death, both dressings,
+  villagers fleeing, gossiping and refusing to trade, a towed zombie hauled and hurt. Not checked: dragging a body
+  and the boot, severing under the wheel, the kneeling and crawling poses, a towed creature ending as a body.
+
+## 1.35.0: pads and coolant that are needed
+
+- Both were items with nothing to do: pads took hours of braking to wear and cost at most half the braking, and the
+  engine never ran hot unless the radiator was holed. The numbers are now in `entity/Wear` (`WearTest`).
+- Pads wear six times as fast; `Wear.padBite` replaces the old `1 - 0.5 * wear`, and past `PADS_GONE` the brakes
+  grind and keep 30%. The brake lamp blinks from `PADS_LOW`.
+- Coolant is a level (`GolfEntity.COOLANT`, `coolantExact`, saved as `Coolant`; absent means full). It boils off with
+  load (`Wear.boilOff`), runs out of a holed radiator, and its lack raises the temperature the thermostat holds
+  (`Wear.shortageHeat`). The bottle and the workshop fill it.
+- Not checked in-game: only the build and the unit tests were run.
+
+## 1.36.0: bodies that are hauled
+
+- A dragged body used to keep the yaw it died with and glide. `CorpseEntity` now carries the haul state (by hand or
+  by rope, how far it has been pulled, and the vehicle it is being lifted into); `Drag` turns it towards the pull.
+- The pose is in `client/render/CorpsePose` (hand drag, rope tow, folding into the boot) and is applied by
+  `CorpseRenderer` on the creature's own model; the pool under a body fades once it is hauled off.
+- Stowing is no longer instant: a 16-tick lift during which the tailgate is open (`CabinState`), then the body is
+  stored. A lift in progress counts towards the two-body limit.
+- Checked in-game with a zombie's body: dragging by hand, towing behind the rope, lifting into the boot. Not
+  checked: taking a body out of the boot, other creatures, a player's body.
