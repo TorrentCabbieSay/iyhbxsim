@@ -46,7 +46,7 @@ public final class Drag {
 
 	/** How much rope there is between the hitch and what is tied to it, and how far a body trails behind the hand. */
 	public static final double ROPE = 3.5;
-	static final double ARM = 1.3;
+	static final double ARM = 1.5;
 	/** How many bodies go into a boot. */
 	public static final int BOOT = 2;
 	private static final String FROM = "TowFrom";
@@ -70,7 +70,7 @@ public final class Drag {
 
 	private static boolean draggable(Entity entity) {
 		if (entity instanceof CorpseEntity corpse) {
-			return corpse.piece() != CorpseEntity.STAIN;
+			return corpse.piece() != CorpseEntity.STAIN && corpse.stowing() == 0;
 		}
 		return entity instanceof LivingEntity living && !(entity instanceof PlayerEntity) && living.isAlive() && entity.getWidth() <= 3f && !entity.hasVehicle();
 	}
@@ -218,18 +218,17 @@ public final class Drag {
 		List<NbtCompound> boot = car.machinery.boot;
 		CorpseEntity held = inHand(player);
 		if (held != null) {
-			if (boot.size() >= BOOT) {
+			// Those on their way in have their place already
+			int coming = world.getEntitiesByClass(CorpseEntity.class, car.getBoundingBox().expand(6), c -> c.stowing() == car.getId()).size();
+			if (boot.size() + coming >= BOOT) {
 				player.sendMessage(Text.translatable("golfgti.msg.boot_full"), true);
 				return ActionResult.CONSUME;
 			}
-			NbtCompound saved = new NbtCompound();
-			held.writeNbt(saved);
-			saved.remove("UUID");
-			boot.add(saved);
 			release(held, null);
-			held.discard();
-			car.playSound(SoundEvents.BLOCK_CHEST_CLOSE, 0.8f, 0.7f);
-			player.sendMessage(Text.translatable("golfgti.msg.boot_loaded", boot.size(), BOOT), true);
+			held.stowInto(car);
+			player.swingHand(hand, true);
+			car.playSound(SoundEvents.BLOCK_CHEST_OPEN, 0.8f, 0.7f);
+			player.sendMessage(Text.translatable("golfgti.msg.boot_loaded", boot.size() + coming + 1, BOOT), true);
 			return ActionResult.CONSUME;
 		}
 		if (boot.isEmpty() || !player.isSneaking() || !player.getStackInHand(hand).isEmpty() || !atTail(car, player)) {
@@ -238,13 +237,35 @@ public final class Drag {
 		NbtCompound saved = boot.remove(boot.size() - 1);
 		CorpseEntity corpse = new CorpseEntity(MachineryRegistry.CORPSE, world);
 		corpse.readNbt(saved);
-		Vec3d at = car.bodyToWorld(0, 0.3, car.spec.tail + Math.signum(car.spec.tail) * 0.9);
+		// Hauled out over the sill, it drops to the ground behind the car
+		Vec3d at = car.bodyToWorld(0, 0.75, car.spec.tail + Math.signum(car.spec.tail) * 0.5);
+		Vec3d out = at.subtract(bootPoint(car)).multiply(1, 0, 1);
 		corpse.refreshPositionAndAngles(at.x, at.y, at.z, car.getYaw(), 0f);
-		corpse.setVelocity(Vec3d.ZERO);
+		corpse.setVelocity(out.lengthSquared() < 1.0e-6 ? Vec3d.ZERO : out.normalize().multiply(0.12));
 		world.spawnEntity(corpse);
+		player.swingHand(hand, true);
 		car.playSound(SoundEvents.BLOCK_CHEST_OPEN, 0.8f, 0.7f);
 		player.sendMessage(Text.translatable("golfgti.msg.boot_unloaded", boot.size(), BOOT), true);
 		return ActionResult.CONSUME;
+	}
+
+	/** Where a body lies once it is in: just inside the tail, at the height of the boot floor. */
+	static Vec3d bootPoint(GolfEntity car) {
+		return car.bodyToWorld(0, 0.7, car.spec.tail - Math.signum(car.spec.tail) * 0.45);
+	}
+
+	/** The lift is done: the body is in the boot, or, if somebody filled it meanwhile, falls back out. */
+	static void stowed(CorpseEntity corpse, GolfEntity car) {
+		List<NbtCompound> boot = car.machinery.boot;
+		if (boot.size() >= BOOT) {
+			return;
+		}
+		NbtCompound saved = new NbtCompound();
+		corpse.writeNbt(saved);
+		saved.remove("UUID");
+		boot.add(saved);
+		corpse.discard();
+		car.playSound(SoundEvents.BLOCK_CHEST_CLOSE, 0.8f, 0.7f);
 	}
 
 	public static NbtList writeBoot(List<NbtCompound> boot) {
@@ -293,11 +314,14 @@ public final class Drag {
 			if (flat <= length || flat < 1.0e-4) {
 				continue;
 			}
+			if (entity instanceof CorpseEntity corpse) {
+				corpse.turnAlong(d.x, d.z, !tie.rope);
+			}
 			// The end of the rope goes where the hitch goes: what is on it is brought up to the rope's length behind
 			double pull = Math.min(flat - length, 2.5);
 			Vec3d moving = entity.getVelocity();
 			Vec3d to = new Vec3d(d.x / flat * pull, 0, d.z / flat * pull);
-			entity.setVelocity(moving.x * 0.3 + to.x * 0.7, d.y > 1.0 ? Math.max(moving.y, 0.25) : moving.y, moving.z * 0.3 + to.z * 0.7);
+			entity.setVelocity(moving.x * 0.3 + to.x * 0.7, d.y > (entity instanceof CorpseEntity ? 0.4 : 1.0) ? Math.max(moving.y, 0.25) : moving.y, moving.z * 0.3 + to.z * 0.7);
 			entity.velocityModified = true;
 			if (entity instanceof MobEntity mob) {
 				mob.getNavigation().stop();
@@ -305,6 +329,12 @@ public final class Drag {
 			if (!tie.rope) {
 				if (holder instanceof PlayerEntity player) {
 					player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 10, 1, false, false));
+				}
+				// What still bleeds leaves its mark where it was hauled
+				tie.trail += pull;
+				if (tie.trail >= 2.0 && entity instanceof CorpseEntity corpse && corpse.wetness() > 0f) {
+					tie.trail = 0;
+					CorpseEntity.splash(world, entity.getX(), entity.getY(), entity.getZ(), 0.1f);
 				}
 				continue;
 			}

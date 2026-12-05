@@ -22,6 +22,7 @@ public abstract class LivingEntityRendererMixin {
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
 			target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"))
 	private void golfgti$sever(LivingEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+		dev.golfgti.client.render.CorpsePose.apply(((LivingEntityRenderer<?, ?>) (Object) this).getModel());
 		Dismember.apply(((LivingEntityRenderer<?, ?>) (Object) this).getModel(), dev.golfgti.combat.Trauma.lost(entity));
 	}
 

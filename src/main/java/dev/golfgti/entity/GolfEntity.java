@@ -477,6 +477,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	float lastVy;
 	/** Opening angle of the loose bonnet, left door, right door, tailgate and the two back doors, in degrees. */
 	public final float[] flap = new float[6];
+	/** Client: the age at which the tailgate was last lifted to put something in; far in the past when it never was. */
+	public int bootOpenedAt = -1000;
 	public final float[] prevFlap = new float[6];
 	final float[] flapVel = new float[6];
 	boolean wasSignalling;

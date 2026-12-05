@@ -52,6 +52,11 @@ public final class DragRope {
 			float yaw = MathHelper.lerpAngleDegrees(tickDelta, car.prevYaw, car.getYaw());
 			Vec3d from = at(car, tickDelta).add(new Vec3d(0, 0.55, car.spec.tail + Math.signum(car.spec.tail) * 0.1).rotateY((float) -Math.toRadians(yaw)));
 			Vec3d to = at(entity, tickDelta).add(0, entity instanceof CorpseEntity ? 0.15 : entity.getHeight() * 0.3, 0);
+			if (entity instanceof CorpseEntity corpse && corpse.piece() == 0) {
+				// A body is tied by the ankles, which are the end of it that leads
+				double turned = Math.toRadians(MathHelper.lerpAngleDegrees(tickDelta, corpse.prevYaw, corpse.getYaw()));
+				to = to.add(Math.cos(turned) * 0.8, 0.05, Math.sin(turned) * 0.8);
+			}
 			double sag = Math.max(0, Drag.ROPE - to.subtract(from).length()) * 0.45;
 			Vec3d across = new Vec3d(-(to.z - from.z), 0, to.x - from.x);
 			across = across.lengthSquared() < 1.0e-6 ? new Vec3d(1, 0, 0) : across.normalize().multiply(0.03);

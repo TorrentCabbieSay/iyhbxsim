@@ -779,3 +779,14 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   load (`Wear.boilOff`), runs out of a holed radiator, and its lack raises the temperature the thermostat holds
   (`Wear.shortageHeat`). The bottle and the workshop fill it.
 - Not checked in-game: only the build and the unit tests were run.
+
+## 1.36.0: bodies that are hauled
+
+- A dragged body used to keep the yaw it died with and glide. `CorpseEntity` now carries the haul state (by hand or
+  by rope, how far it has been pulled, and the vehicle it is being lifted into); `Drag` turns it towards the pull.
+- The pose is in `client/render/CorpsePose` (hand drag, rope tow, folding into the boot) and is applied by
+  `CorpseRenderer` on the creature's own model; the pool under a body fades once it is hauled off.
+- Stowing is no longer instant: a 16-tick lift during which the tailgate is open (`CabinState`), then the body is
+  stored. A lift in progress counts towards the two-body limit.
+- Checked in-game with a zombie's body: dragging by hand, towing behind the rope, lifting into the boot. Not
+  checked: taking a body out of the boot, other creatures, a player's body.

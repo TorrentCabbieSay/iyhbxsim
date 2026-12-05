@@ -56,6 +56,7 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
   - **Bleeding has to be treated.** A deep wound on a player stays open and drains until it is dressed, with a **Bandage** (paper, wool, paper in a row; makes two) or a **Tourniquet** (a stick over two leather), which stops the bleeding but leaves its wearer slow and weak for a while. A heavy blow from a creature opens such a wound too.
   - **Blood stays.** It is on the weapon and on the hands of whoever used it, and wears off with time, in rain and in water. The wounded leave a trail that can be followed.
   - **Bodies matter.** Crouch and use an empty hand on a body to drag it; use it on a car to put it in the boot (two fit), and crouch with an empty hand at the tail to take it out. Fresh bodies draw zombies and frighten villagers, who also run from a bloodied player, remember it in their prices and will not trade with one covered in blood.
+  - **Hauled, not slid** (since 1.36.0). A body dragged by hand turns towards whoever pulls it and lies on its back, one arm stretched out to the hand that holds it, the head lolling and the legs flopping behind; on a tow rope it is drawn by the ankles with both arms trailing. Putting it in the boot is a lift: the tailgate opens, the body is raised, folded and goes in, and the tailgate shuts.
   - **With the car.** Use the tow rope on the car and then on a creature to tie it on and drag it; running someone over can take a limb off, by the same rules as the axe.
 - **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0): a **Machete**, a **Fire Axe** and a **Sledgehammer**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
   - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
@@ -781,7 +782,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.35.0 && git push origin v1.35.0
+git tag v1.36.0 && git push origin v1.36.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
