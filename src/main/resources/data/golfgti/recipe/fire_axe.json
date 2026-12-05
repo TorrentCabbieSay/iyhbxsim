@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "  I",
-    " I ",
-    "S  "
+    "III",
+    "IS ",
+    " S "
   ],
   "key": {
     "I": {
@@ -15,7 +15,7 @@
     }
   },
   "result": {
-    "id": "golfgti:longsword",
+    "id": "golfgti:fire_axe",
     "count": 1
   }
 }

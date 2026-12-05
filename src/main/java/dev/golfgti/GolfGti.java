@@ -106,13 +106,12 @@ public class GolfGti implements ModInitializer {
 					.pistonBehavior(PistonBehavior.DESTROY)));
 	public static final Item FUEL_CANISTER = Registry.register(Registries.ITEM, id("fuel_canister"), new dev.golfgti.item.FuelCanisterItem(new Item.Settings().maxCount(16)));
 	/** Weapons that are swung with the view: see {@link dev.golfgti.combat.Melee}. */
-	public static final Item LONGSWORD = Registry.register(Registries.ITEM, id("longsword"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.LONGSWORD));
-	public static final Item BATTLE_AXE = Registry.register(Registries.ITEM, id("battle_axe"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.BATTLE_AXE));
-	public static final Item FLANGED_MACE = Registry.register(Registries.ITEM, id("flanged_mace"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.FLANGED_MACE));
+	public static final Item MACHETE = Registry.register(Registries.ITEM, id("machete"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.MACHETE));
+	public static final Item FIRE_AXE = Registry.register(Registries.ITEM, id("fire_axe"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.FIRE_AXE));
+	public static final Item SLEDGEHAMMER = Registry.register(Registries.ITEM, id("sledgehammer"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.SLEDGEHAMMER));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
-	public static final Item JACK = Registry.register(Registries.ITEM, id("jack"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item SPARE_WHEEL = Registry.register(Registries.ITEM, id("spare_wheel"), new Item(new Item.Settings().maxCount(4)));
 	public static final Item TYRE_SET = Registry.register(Registries.ITEM, id("tyre_set"), new Item(new Item.Settings().maxCount(4)));
 	public static final Item BRAKE_PADS = Registry.register(Registries.ITEM, id("brake_pads"), new Item(new Item.Settings().maxCount(16)));
@@ -244,16 +243,15 @@ public class GolfGti implements ModInitializer {
 				entries.add(STAGE_FINISH_ITEM);
 				entries.add(CAR_KEY);
 				entries.add(OWNERS_MANUAL);
-				entries.add(JACK);
 				entries.add(SPARE_WHEEL);
 				entries.add(TYRE_SET);
 				entries.add(BRAKE_PADS);
 				entries.add(COOLANT);
 				entries.add(MachineryRegistry.TOW_ROPE);
 				entries.add(MachineryRegistry.TRAILER_ITEM);
-				entries.add(LONGSWORD);
-				entries.add(BATTLE_AXE);
-				entries.add(FLANGED_MACE);
+				entries.add(MACHETE);
+				entries.add(FIRE_AXE);
+				entries.add(SLEDGEHAMMER);
 			})
 			.build());
 

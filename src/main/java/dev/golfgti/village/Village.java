@@ -255,7 +255,6 @@ public final class Village {
 				new Ware(6, GolfGti.BRAKE_PADS, 2, 2, 12, 5),
 				new Ware(4, GolfGti.COOLANT, 2, 2, 12, 5),
 				new Ware(14, GolfGti.TYRE_SET, 1, 3, 8, 10),
-				new Ware(10, GolfGti.JACK, 1, 3, 4, 10),
 				new Ware(12, MachineryRegistry.TOW_ROPE, 1, 0, 0, 0),
 				new Ware(2, TYRE_STACK_ITEM, 3, 0, 0, 0),
 				new Ware(2, TRAFFIC_CONE_ITEM, 4, 0, 0, 0),

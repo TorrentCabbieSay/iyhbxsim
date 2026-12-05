@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "golfgti:item/flanged_mace"
+    "layer0": "golfgti:item/machete"
   }
 }

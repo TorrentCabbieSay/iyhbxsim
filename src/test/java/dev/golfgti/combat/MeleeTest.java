@@ -32,33 +32,33 @@ class MeleeTest {
 
 	@Test
 	void theHeadTakesMostAndALimbLeast() {
-		float head = Melee.harm(Kind.LONGSWORD, false, false, 15f, false, false, Zone.HEAD, 0f);
-		float torso = Melee.harm(Kind.LONGSWORD, false, false, 15f, false, false, Zone.TORSO, 0f);
-		float arm = Melee.harm(Kind.LONGSWORD, false, false, 15f, false, false, Zone.ARM, 0f);
+		float head = Melee.harm(Kind.MACHETE, false, false, 15f, false, false, Zone.HEAD, 0f);
+		float torso = Melee.harm(Kind.MACHETE, false, false, 15f, false, false, Zone.TORSO, 0f);
+		float arm = Melee.harm(Kind.MACHETE, false, false, 15f, false, false, Zone.ARM, 0f);
 		assertTrue(head > torso && torso > arm);
-		assertEquals(Kind.LONGSWORD.cut * Melee.swing(Kind.LONGSWORD.reach, 15f), torso, 1.0e-5f);
+		assertEquals(Kind.MACHETE.cut * Melee.swing(Kind.MACHETE.reach, 15f), torso, 1.0e-5f);
 	}
 
 	@Test
-	void armourIsLittleHelpAgainstAMaceOrAHalfSwordedPoint() {
-		float bare = Melee.harm(Kind.FLANGED_MACE, false, false, 15f, false, false, Zone.TORSO, 0f);
-		float plate = Melee.harm(Kind.FLANGED_MACE, false, false, 15f, false, false, Zone.TORSO, 20f);
+	void armourIsLittleHelpAgainstASledgehammerOrAPointFromTheGuard() {
+		float bare = Melee.harm(Kind.SLEDGEHAMMER, false, false, 15f, false, false, Zone.TORSO, 0f);
+		float plate = Melee.harm(Kind.SLEDGEHAMMER, false, false, 15f, false, false, Zone.TORSO, 20f);
 		assertEquals(bare * 1.8f, plate, 1.0e-4f);
-		assertEquals(1f, Melee.pierce(Kind.LONGSWORD, false, false, 20f));
-		assertEquals(1f, Melee.pierce(Kind.LONGSWORD, true, false, 20f));
-		assertEquals(1.6f, Melee.pierce(Kind.LONGSWORD, true, true, 20f), 1.0e-6f);
-		assertTrue(Melee.harm(Kind.LONGSWORD, true, true, 0f, false, false, Zone.TORSO, 0f) > Melee.harm(Kind.LONGSWORD, true, false, 0f, false, false, Zone.TORSO, 0f));
-		// Only the sword has a point worth gripping the blade for
-		assertEquals(Kind.BATTLE_AXE.thrust, Melee.harm(Kind.BATTLE_AXE, true, true, 0f, false, false, Zone.TORSO, 0f));
+		assertEquals(1f, Melee.pierce(Kind.MACHETE, false, false, 20f));
+		assertEquals(1f, Melee.pierce(Kind.MACHETE, true, false, 20f));
+		assertEquals(1.6f, Melee.pierce(Kind.MACHETE, true, true, 20f), 1.0e-6f);
+		assertTrue(Melee.harm(Kind.MACHETE, true, true, 0f, false, false, Zone.TORSO, 0f) > Melee.harm(Kind.MACHETE, true, false, 0f, false, false, Zone.TORSO, 0f));
+		// Only the machete has a point worth stabbing with
+		assertEquals(Kind.FIRE_AXE.thrust, Melee.harm(Kind.FIRE_AXE, true, true, 0f, false, false, Zone.TORSO, 0f));
 	}
 
 	@Test
 	void onlyAHardCutWithAnEdgeTakesAnythingOff() {
-		assertTrue(Melee.severs(Kind.BATTLE_AXE, false, 12f));
-		assertFalse(Melee.severs(Kind.LONGSWORD, false, 10f));
-		assertTrue(Melee.severs(Kind.LONGSWORD, false, 14f));
-		assertFalse(Melee.severs(Kind.LONGSWORD, true, 30f));
-		assertFalse(Melee.severs(Kind.FLANGED_MACE, false, 40f));
+		assertTrue(Melee.severs(Kind.FIRE_AXE, false, 12f));
+		assertFalse(Melee.severs(Kind.MACHETE, false, 10f));
+		assertTrue(Melee.severs(Kind.MACHETE, false, 14f));
+		assertFalse(Melee.severs(Kind.MACHETE, true, 30f));
+		assertFalse(Melee.severs(Kind.SLEDGEHAMMER, false, 40f));
 	}
 
 	@Test

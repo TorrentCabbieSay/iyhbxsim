@@ -66,14 +66,10 @@ final class BodyWork {
 		car.getDataTracker().set(TEMP, Math.min(1f, car.tempExact));
 	}
 
-	/** Wheel and tyre work is done with the car standing still and a jack to hand. */
-	boolean canJackUp(PlayerEntity player) {
+	/** Wheel and tyre work is done with the car standing still and empty. */
+	boolean canWorkOnWheels(PlayerEntity player) {
 		if (Math.abs(car.speed) > 0.5f || car.hasPassengers()) {
-			player.sendMessage(Text.translatable("golfgti.msg.jack_moving"), true);
-			return false;
-		}
-		if (!player.getAbilities().creativeMode && !player.getInventory().contains(new ItemStack(GolfGti.JACK))) {
-			player.sendMessage(Text.translatable("golfgti.msg.jack_needed"), true);
+			player.sendMessage(Text.translatable("golfgti.msg.wheels_moving"), true);
 			return false;
 		}
 		return true;
@@ -93,7 +89,7 @@ final class BodyWork {
 			if (wheel < 0) {
 				return ActionResult.PASS;
 			}
-			done = car.getWorld().isClient || canJackUp(player);
+			done = car.getWorld().isClient || canWorkOnWheels(player);
 			if (done && !car.getWorld().isClient) {
 				car.getDataTracker().set(PARTS, car.getParts() & ~(P_WHEEL << wheel) & ~(P_TYRE << wheel));
 				car.playSound(SoundEvents.BLOCK_ANVIL_PLACE, 0.5f, 1.5f);
@@ -104,7 +100,7 @@ final class BodyWork {
 			if (car.getTyreWear() < 0.05f && (car.getParts() & flats) == 0) {
 				return ActionResult.PASS;
 			}
-			done = car.getWorld().isClient || canJackUp(player);
+			done = car.getWorld().isClient || canWorkOnWheels(player);
 			if (done && !car.getWorld().isClient) {
 				car.tyreWearExact = 0f;
 				car.getDataTracker().set(TYRE_WEAR, 0f);

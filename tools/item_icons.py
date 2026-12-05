@@ -67,54 +67,6 @@ def _bar(sp, p0, p1, w, rmp, caps=True):
     return m
 
 
-def jack():
-    sp = Sprite()
-    # base plate
-    base = rect_mask(S, S, (3, 26, 28, 29), 1)
-    sp.fill(base, DARKSTEEL, np.clip((29 - sp.Y) / 4.0, 0, 1) * 0.6 + 0.3 - (sp.X > 22) * 0.1)
-    sp.hline(4, 27, 26, DARKSTEEL[4])
-    for x in (6, 25):
-        sp.px(x, 28, DARKSTEEL[0])
-    # saddle on top with grooves
-    saddle = rect_mask(S, S, (9, 3, 22, 6), 1)
-    sp.fill(saddle, STEEL, np.clip((7 - sp.Y) / 4.0, 0, 1) * 0.35 + 0.55)
-    for x in range(10, 22, 2):
-        sp.px(x, 3, STEEL[1])
-    sp.hline(10, 21, 6, STEEL[1])
-    # lower and upper arm pairs (back pair darker)
-    L, R, T, B = (5, 16), (26, 16), (15, 7), (15, 25)
-    for (a, b) in ((T, L), (T, R)):
-        pass
-    pivot_t, pivot_b = (15, 7), (15, 25)
-    back = RED
-    for p0, p1 in ((pivot_t, (26, 16)), (pivot_b, (5, 16))):
-        m = line_mask(S, S, [p0, p1], 4)
-        sp.fill(m, [tone((150, 28, 30), f) for f in (-0.8, -0.4, 0, 0.3, 0.6)], cyl(sp, p0, p1, 4))
-    for p0, p1 in ((pivot_t, (5, 16)), (pivot_b, (26, 16))):
-        m = line_mask(S, S, [p0, p1], 4)
-        sp.fill(m, RED, cyl(sp, p0, p1, 4))
-        edge = m & ~line_mask(S, S, [(p0[0] + 1, p0[1]), (p1[0] + 1, p1[1])], 4)
-    # lattice holes in arms
-    for (x, y) in ((10, 11), (20, 21), (10, 21), (20, 11)):
-        pass
-    # screw through the hinge points, with a crank handle on the right
-    for x in range(6, 27):
-        c = STEEL[3] if x % 2 == 0 else STEEL[1]
-        sp.px(x, 16, c)
-        sp.px(x, 17, STEEL[0] if x % 2 == 0 else STEEL[2])
-    sp.rect(26, 15, 29, 18, STEEL[2])
-    sp.hline(26, 29, 15, STEEL[4])
-    # crank: handle bar down the right side, with a rubber grip
-    sp.vline(29, 18, 23, STEEL[3]); sp.vline(30, 18, 23, STEEL[1])
-    sp.rect(28, 22, 31, 25, BLACKP[2]); sp.rect(28, 22, 29, 25, BLACKP[3])
-    # pivot bolts
-    for (x, y) in (pivot_t, pivot_b, (5, 16), (26, 16)):
-        m = ellipse_mask(S, S, (x - 1, y - 1, x + 1, y + 1))
-        sp.fill(m, STEEL, sphere(sp, x, y, 2.0) * 0.9 + 0.1)
-    sp.outline()
-    return sp
-
-
 def wheel_face(sp, cx, cy, R, tyre_rmp=None):
     """A front view of an alloy wheel with its tyre, drawn into sp."""
     tyre_rmp = tyre_rmp or RUBBER
@@ -452,48 +404,44 @@ def dealership_sign_icon():
 
 
 WOOD = ramp((122, 84, 48), 5)
-LEATHER = ramp((92, 56, 36), 5)
 
 
-def longsword():
-    """Point up and to the right, as a held item is drawn: a long blade with a fuller, a cross and a wheel pommel."""
+def machete():
+    """Point up and to the right, as a held item is drawn: a broad blade that widens to a clipped point, on a riveted black grip."""
     sp = Sprite()
-    _bar(sp, (10, 21), (28, 3), 3, STEEL)
-    for k in range(0, 15):
-        sp.px(12 + k, 19 - k, STEEL[1])
-    sp.px(28, 3, STEEL[4]); sp.px(29, 2, STEEL[4])
-    _bar(sp, (6, 17), (14, 25), 2, BRASS)
-    _bar(sp, (4, 27), (9, 22), 3, LEATHER)
-    sp.fill(ellipse_mask(S, S, (1, 26, 6, 31)), BRASS, sphere(sp, 3.5, 28.5, 3))
+    blade = poly_mask(S, S, [(8, 21), (25, 4), (29, 3), (30, 7), (27, 11), (12, 24)])
+    u = (sp.X + sp.Y - 29) / 9.0
+    sp.fill(blade, STEEL, np.clip(0.3 + u * 0.6, 0, 1))
+    for k in range(0, 14):
+        sp.px(13 + k, 23 - k, STEEL[4])
+    sp.px(28, 10, STEEL[4]); sp.px(29, 8, STEEL[4]); sp.px(30, 6, STEEL[4])
+    _bar(sp, (3, 29), (9, 23), 3, BLACKP)
+    sp.px(5, 27, BRASS[3]); sp.px(8, 24, BRASS[3])
     sp.outline()
     return sp
 
 
-def battle_axe():
-    """A bearded blade on a long haft, with a spike behind it."""
+def fire_axe():
+    """A red head on a long haft with a rubber grip: a ground edge to one side, a pick to the other."""
     sp = Sprite()
-    _bar(sp, (3, 29), (24, 8), 2, WOOD)
-    blade = poly_mask(S, S, [(19, 12), (15, 5), (19, 1), (27, 2), (31, 7), (30, 15), (25, 13), (22, 9)])
-    u = (sp.X - sp.Y + 12) / 26.0
-    sp.fill(blade, STEEL, np.clip(0.25 + u * 0.7, 0, 1))
-    for x, y in ((16, 5), (18, 3), (20, 2), (23, 2), (26, 3), (28, 5), (30, 8), (30, 11), (29, 14)):
-        sp.px(x, y, STEEL[4])
-    _bar(sp, (20, 12), (16, 16), 2, DARKSTEEL)
-    _bar(sp, (4, 28), (8, 24), 3, LEATHER)
+    _bar(sp, (3, 29), (25, 7), 2, WOOD)
+    head = poly_mask(S, S, [(21, 11), (13, 9), (11, 6), (17, 0), (20, 2), (26, 6)]) | poly_mask(S, S, [(22, 10), (26, 6), (31, 13)])
+    u = (sp.X - sp.Y + 4) / 22.0
+    sp.fill(head, RED, np.clip(0.3 + u * 0.6, 0, 1))
+    sp.fill(poly_mask(S, S, [(13, 9), (11, 6), (17, 0), (20, 2), (18, 3), (14, 7)]), STEEL, np.clip(0.4 + u, 0, 1))
+    sp.px(30, 12, STEEL[4]); sp.px(31, 13, STEEL[4])
+    _bar(sp, (4, 28), (8, 24), 3, RUBBER)
     sp.outline()
     return sp
 
 
-def flanged_mace():
-    """A steel haft and a head of flanges round a core."""
+def sledgehammer():
+    """A long wooden haft through a square steel head, struck bright on both faces."""
     sp = Sprite()
-    _bar(sp, (4, 28), (20, 12), 2, DARKSTEEL)
-    _bar(sp, (4, 28), (9, 23), 3, LEATHER)
-    sp.fill(ellipse_mask(S, S, (1, 27, 5, 31)), DARKSTEEL, sphere(sp, 3, 29, 2))
-    head = ellipse_mask(S, S, (17, 4, 28, 15))
-    sp.fill(head, STEEL, sphere(sp, 22.5, 9.5, 6))
-    for (x0, y0), (x1, y1) in (((22, 9), (16, 3)), ((23, 9), (29, 3)), ((23, 10), (29, 16)), ((22, 10), (17, 15)), ((22, 9), (22, 2)), ((23, 9), (30, 9))):
+    _bar(sp, (3, 29), (23, 9), 2, WOOD)
+    _bar(sp, (18, 4), (28, 14), 7, DARKSTEEL)
+    for (x0, y0), (x1, y1) in (((15, 6), (20, 1)), ((26, 17), (31, 12))):
         _bar(sp, (x0, y0), (x1, y1), 2, STEEL)
-    sp.fill(ellipse_mask(S, S, (21, 8, 24, 11)), DARKSTEEL, sphere(sp, 22.5, 9.5, 2))
+    _bar(sp, (22, 8), (24, 10), 3, STEEL)
     sp.outline()
     return sp

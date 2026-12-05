@@ -33,7 +33,7 @@ import net.minecraft.world.Difficulty;
  *
  * <p>The head takes the most harm and a blow there dazes; an arm struck is weakened and lets go of what it held;
  * a leg struck is lamed. Edges make wounds that go on bleeding, and a hard enough cut that kills takes off the
- * part it landed on. The mace does none of that, but armour hardly helps against it.
+ * part it landed on. The sledgehammer does none of that, but armour hardly helps against it.
  */
 public final class Melee {
 	public enum Zone {
@@ -82,35 +82,35 @@ public final class Melee {
 	}
 
 	/**
-	 * What makes up for armour, as a factor on the harm before the armour takes its share: a mace crushes what is
-	 * under the plate, a sword gripped by the blade is put into the gaps, an axe bites through some of it.
+	 * What makes up for armour, as a factor on the harm before the armour takes its share: a sledgehammer crushes what is
+	 * under the plate, a machete stabbed from the guard is put into the gaps, an axe bites through some of it.
 	 */
-	public static float pierce(WeaponItem.Kind kind, boolean thrust, boolean halfSword, float armor) {
+	public static float pierce(WeaponItem.Kind kind, boolean thrust, boolean fromGuard, float armor) {
 		if (kind.blunt) {
 			return 1f + 0.04f * armor;
 		}
-		if (thrust && halfSword && kind == WeaponItem.Kind.LONGSWORD) {
+		if (thrust && fromGuard && kind == WeaponItem.Kind.MACHETE) {
 			return 1f + 0.03f * armor;
 		}
-		return !thrust && kind == WeaponItem.Kind.BATTLE_AXE ? 1f + 0.015f * armor : 1f;
+		return !thrust && kind == WeaponItem.Kind.FIRE_AXE ? 1f + 0.015f * armor : 1f;
 	}
 
 	/** The harm of one blow, before the armour of whoever takes it. */
-	public static float harm(WeaponItem.Kind kind, boolean thrust, boolean halfSword, float speed, boolean chop, boolean charging, Zone zone, float armor) {
-		float base = thrust ? kind.thrust * (halfSword && kind == WeaponItem.Kind.LONGSWORD ? 1.35f : 1f) : kind.cut * swing(kind.reach, speed);
-		if (chop && !thrust && kind != WeaponItem.Kind.LONGSWORD) {
+	public static float harm(WeaponItem.Kind kind, boolean thrust, boolean fromGuard, float speed, boolean chop, boolean charging, Zone zone, float armor) {
+		float base = thrust ? kind.thrust * (fromGuard && kind == WeaponItem.Kind.MACHETE ? 1.35f : 1f) : kind.cut * swing(kind.reach, speed);
+		if (chop && !thrust && kind != WeaponItem.Kind.MACHETE) {
 			// Brought down from overhead, a heavy head has its own weight behind it
 			base *= 1.15f;
 		}
 		if (charging) {
 			base *= thrust ? 1.3f : 1.1f;
 		}
-		return base * zone.harm * pierce(kind, thrust, halfSword, armor);
+		return base * zone.harm * pierce(kind, thrust, fromGuard, armor);
 	}
 
 	/** Whether a cut this hard takes off what it lands on, if it kills. */
 	public static boolean severs(WeaponItem.Kind kind, boolean thrust, float speed) {
-		return !thrust && !kind.blunt && swing(kind.reach, speed) >= (kind == WeaponItem.Kind.BATTLE_AXE ? 0.7f : 0.95f);
+		return !thrust && !kind.blunt && swing(kind.reach, speed) >= (kind == WeaponItem.Kind.FIRE_AXE ? 0.7f : 0.95f);
 	}
 
 	/** What a blow was before the difficulty of the world was reckoned into it, as it is for a player who is hurt. */
@@ -152,7 +152,7 @@ public final class Melee {
 		STRUCK.put(player, now);
 		player.swingHand(Hand.MAIN_HAND, true);
 		boolean thrust = strike.thrust();
-		boolean halfSword = player.isUsingItem() && player.getActiveItem() == stack;
+		boolean fromGuard = player.isUsingItem() && player.getActiveItem() == stack;
 		float speed = MathHelper.clamp(strike.speed(), 0f, 60f);
 		if (!thrust && speed < MIN_CUT) {
 			return;
@@ -162,7 +162,7 @@ public final class Melee {
 		Zone zone = zone(height, side, body.getHeight() > body.getWidth() * 1.3f);
 		boolean chop = strike.drop() > Math.abs(strike.turn()) && strike.drop() > MIN_CUT;
 		boolean charging = player.isSprinting() || !player.isOnGround() && player.fallDistance > 0.3f;
-		float harm = harm(kind, thrust, halfSword, speed, chop, charging, zone, body.getArmor()) * (0.2f + 0.8f * ready * ready);
+		float harm = harm(kind, thrust, fromGuard, speed, chop, charging, zone, body.getArmor()) * (0.2f + 0.8f * ready * ready);
 		Vec3d at = new Vec3d(body.getX(), body.getY() + body.getHeight() * height, body.getZ());
 		DamageSource source = player.getDamageSources().playerAttack(player);
 		if (!body.damage(source, harm)) {
@@ -180,7 +180,7 @@ public final class Melee {
 		double rz = -Math.sin(yaw);
 		float swing = thrust ? 1f : swing(kind.reach, speed);
 		double turn = thrust || Math.abs(strike.turn()) < 1f ? 0 : Math.signum(strike.turn());
-		double push = (kind.blunt ? 0.55 : kind == WeaponItem.Kind.BATTLE_AXE ? 0.4 : 0.25) * swing;
+		double push = (kind.blunt ? 0.55 : kind == WeaponItem.Kind.FIRE_AXE ? 0.4 : 0.25) * swing;
 		body.takeKnockback(push, -(fx * (1 - Math.abs(turn) * 0.6) + rx * turn), -(fz * (1 - Math.abs(turn) * 0.6) + rz * turn));
 		body.velocityModified = true;
 
@@ -211,7 +211,7 @@ public final class Melee {
 					default -> 0;
 				};
 			} else if (kind.blunt && zone == Zone.HEAD && swing >= 1f) {
-				// A skull does not stand up to a mace
+				// A skull does not stand up to a sledgehammer
 				off = CorpseEntity.HEAD;
 				violence = 19.5f;
 			}

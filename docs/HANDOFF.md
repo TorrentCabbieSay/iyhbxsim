@@ -746,3 +746,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   beside it; against a husk in iron a sword cut did 3.4 and a mace blow 5.6; guarding against a husk for five
   seconds left 13.7 health where not guarding left 8. Not checked: the stun, the disarming, the half-sword
   thrust, players fighting each other, a second client. Guarding has no pose of its own in first person.
+
+## 1.33.0: the weapons of today, and no jack
+
+- The three `WeaponItem.Kind`s are renamed and redrawn, ids included: `longsword` is `machete`, `battle_axe` is
+  `fire_axe`, `flanged_mace` is `sledgehammer`. The numbers and the fighting are as they were; the thrust from the
+  guard (`fromGuard`, once `halfSword`) is the machete's. Worlds saved with the old ids lose those items.
+- The sledgehammer is an iron block on two sticks. Icons are drawn in `tools/item_icons.py`, as before.
+- The jack is gone, with its recipe and its place in the mechanic's stock: wheel and tyre work asks only that the
+  car stands still and empty (`BodyWork.canWorkOnWheels`).
+- Not checked in-game: only the build and the unit tests were run. `docs/melee.png` still shows the old axe.
