@@ -226,7 +226,7 @@ the garage, once per village, in the village's own materials.
 - The **Bartender** sells drinks for emeralds and does not run out: a honey bottle (1), a bucket of milk (2),
   potions of swiftness (3), healing (4) and strength (6), and besides them three dance poles (4) and the club's
   sign (12).
-- Two **Dancers** turn about the poles on the stage. Hand one an emerald for a tip. Since 1.43.0 their figure is fuller.
+- Two **Dancers** turn about the poles on the stage. Hand one an emerald for a tip. Since 1.44.0 there are four of them to meet: a blonde with long hair, a brunette with a ponytail, a black bob and a redhead with two tails, each in her own colours; the two of one club always differ.
 
 Neither can be hurt, and each has a spawn egg in creative mode. The **Unicorn Sign** and the **Dance Pole** are
 craftable blocks.
@@ -818,7 +818,7 @@ page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.43.0 && git push origin v1.43.0
+git tag v1.44.0 && git push origin v1.44.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

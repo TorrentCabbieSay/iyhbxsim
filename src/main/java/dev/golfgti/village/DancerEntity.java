@@ -21,10 +21,20 @@ import net.minecraft.world.World;
 public class DancerEntity extends PathAwareEntity {
 	/** How far in front of her the pole stands, in blocks: the template puts her so, and the renderer turns her about it. */
 	public static final float POLE = 0.6f;
+	/** How many looks there are: hair, its style, eyes and the colour of the costume. */
+	public static final int LOOKS = 4;
 
 	public DancerEntity(EntityType<? extends DancerEntity> type, World world) {
 		super(type, world);
 		setPersistent();
+	}
+
+	/**
+	 * Which of the looks is hers. It follows from where she stands, so both sides agree on it with nothing sent,
+	 * and the two dancers of a club, four blocks apart, never share one.
+	 */
+	public int look() {
+		return Math.floorMod(Math.floorDiv(getBlockX() + getBlockZ(), 2), LOOKS);
 	}
 
 	@Override

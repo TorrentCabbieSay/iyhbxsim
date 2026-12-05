@@ -886,3 +886,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - `DancerModel.data()` adds two tilted 4x4x3 boxes, `bust_right` and `bust_left`, to the body; `skin_chars.dancer()`
   paints them at (0,32) and (16,32) of the skin. Checked in-game from all sides as she turns
   (`docs/village_dancer.png`).
+
+## 1.44.0: four dancers
+
+- `DancerEntity.look()` (0..3) follows from the block she stands on, so nothing is stored or sent; the two of a club
+  stand four blocks apart and so differ. `skin_chars.DANCERS` lists the looks in the same order as
+  `DancerRenderer.TEXTURES` and `DancerModel.hair`: keep the three in step.
+- `DancerModel` has slim (3-wide) arms and hair boxes for every look on the head (`hair_fall` and locks, `ponytail`
+  and `knot`, `bob`, `tail_right`/`tail_left`), shown by look. Hanging ones undo the head tilt, or they would go
+  into her back. The skin's rows 40-63 are hair strands for those boxes; the fringe is on the hat layer.
+- Checked in-game: the four side by side, from front, side and back as they turn (the picture above, retaken).

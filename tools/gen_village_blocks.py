@@ -333,7 +333,8 @@ def bartender():
 
 
 def dancer():
-    save(skin_chars.dancer(), "entity", "npc", "dancer.png")
+    for look, (name, *_) in enumerate(skin_chars.DANCERS):
+        save(skin_chars.dancer(look), "entity", "npc", "dancer_" + name + ".png")
 
 
 # ---------------------------------------------------------------- names

@@ -11,7 +11,8 @@ import net.minecraft.util.math.RotationAxis;
 
 /** Draws a dancer going round her pole. She herself stays where she is: only the figure turns. */
 public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel> {
-	private static final Identifier TEXTURE = GolfGti.id("textures/entity/npc/dancer.png");
+	/** One skin a look, in the order of {@link DancerEntity#look()}: tools/skin_chars.py DANCERS. */
+	private static final Identifier[] TEXTURES = {skin("blonde"), skin("brunette"), skin("raven"), skin("red")};
 	/** Degrees a tick: once round in eight seconds. */
 	private static final float TURN = 2.25f;
 
@@ -33,6 +34,10 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 
 	@Override
 	public Identifier getTexture(DancerEntity dancer) {
-		return TEXTURE;
+		return TEXTURES[dancer.look()];
+	}
+
+	private static Identifier skin(String name) {
+		return GolfGti.id("textures/entity/npc/dancer_" + name + ".png");
 	}
 }
