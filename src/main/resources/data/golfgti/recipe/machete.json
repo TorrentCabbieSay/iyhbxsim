@@ -2,20 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
+    "  I",
     " I ",
-    "IRI",
-    "III"
+    "S  "
   ],
   "key": {
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "minecraft:stick"
     }
   },
   "result": {
-    "id": "golfgti:jack",
+    "id": "golfgti:machete",
     "count": 1
   }
 }

@@ -51,14 +51,14 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 
 ![Ruts in sand and mud](docs/ruts.png)
 
-- **Weapons swung by hand** (since 1.32.0): a **Longsword**, a **Battle Axe** and a **Flanged Mace**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
+- **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0): a **Machete**, a **Fire Axe** and a **Sledgehammer**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
   - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
-  - **Three weapons, three uses.** The sword cuts (7) and thrusts (6). The axe cuts hardest (10) and bites through some armour. The mace (8) draws little blood and severs nothing, but each point of armour adds to its blow instead of taking from it, and a full swing to the head stuns.
-  - **Half-swording.** Hold the use button to guard: a blow from in front, struck by hand, does a third of its harm, and one shot from a bow three quarters; the guard is knocked down by each blow and has to be raised again. With the longsword held so, the attack button thrusts at once, a third harder and into the gaps of armour.
-  - **What is left.** Edges open wounds that go on bleeding, and blood is thrown where the blade went. A cut that kills takes off what it landed on, head, arm or leg, if it was hard enough: any full swing of the axe, only the hardest of the sword. Sprinting or dropping onto someone adds to a blow.
-  - Crafted from iron and a stick: the sword with the blade laid slantwise, the axe with a full row of iron, the mace with an iron block on top. In survival they wear out like tools.
+  - **Three weapons, three uses.** The machete cuts (7) and stabs (6). The fire axe cuts hardest (10) and bites through some armour. The sledgehammer (8) draws little blood and severs nothing, but each point of armour adds to its blow instead of taking from it, and a full swing to the head stuns.
+  - **Guarding.** Hold the use button to guard: a blow from in front, struck by hand, does a third of its harm, and one shot from a bow three quarters; the guard is knocked down by each blow and has to be raised again. With the machete held so, the attack button stabs at once, a third harder and into the gaps of armour.
+  - **What is left.** Edges open wounds that go on bleeding, and blood is thrown where the blade went. A cut that kills takes off what it landed on, head, arm or leg, if it was hard enough: any full swing of the axe, only the hardest of the machete. Sprinting or dropping onto someone adds to a blow.
+  - Crafted from iron and a stick: the machete with the blade laid slantwise, the axe with a full row of iron, the sledgehammer with an iron block on two sticks. In survival they wear out like tools.
 
-![A zombie beheaded with the battle axe](docs/melee.png)
+![A zombie beheaded with the axe](docs/melee.png)
 
 - **Struck vehicles and wreckage** (since 1.20.9): a vehicle that is run into is dented where it is hit, however heavy it is as a whole: the side of a bus struck by a car at 110 km/h is stove in as the car's own nose would be at 50, while the bus is shifted by under 3 m/s. Wreckage is stopped by the whole outline of a vehicle, not only by the square round its cabin, and what breaks off against something heavier falls back from it instead of flying on through.
 
@@ -613,8 +613,8 @@ To set off: get in, press **I**, release the handbrake with **Jump**, put the le
 - **Fuel Canister** — use on the car for 10 l, or on the ground to pour it out in a line of five blocks that fire runs along (1.31.0). Crafted from an iron nugget, coal or charcoal and blaze powder (makes two).
 - **Fuel Pump** (block) — park beside it with the engine off and use the pump: 5 l per use into the nearest car within reach of the hose. Crafted from iron ingots, glass, a bucket and a redstone block.
 - **Car Key** — use a blank key on a car to claim it and have the key cut; from then on that key locks and unlocks it. A locked car cannot be entered and its boot stays shut. Only the owner can have further keys cut. Crafted from an iron nugget and an iron ingot.
-- **Jack** and **Spare Wheel** — with a jack in your inventory, use a spare wheel on a standing, empty car to replace a lost wheel or a flat tyre. Jack: iron ingots and redstone; wheel: leather round an iron ingot.
-- **Set of Tyres** — with a jack: new tyres all round, which clears the wear and any flats. Four leather.
+- **Spare Wheel** — use it on a standing, empty car to replace a lost wheel or a flat tyre. Leather round an iron ingot.
+- **Set of Tyres** — on a standing, empty car: new tyres all round, which clears the wear and any flats. Four leather.
 - **Brake Pads** — pads now wear with braking and worn ones lengthen the stopping distance (up to half the braking is lost); a new set restores it. Coal and iron nuggets (makes two).
 - **Coolant** — seals a burst radiator and brings the temperature down. Lapis lazuli and a water bucket.
 - **Dyes** — use on the car to respray it.
@@ -775,7 +775,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.32.0 && git push origin v1.32.0
+git tag v1.33.0 && git push origin v1.33.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

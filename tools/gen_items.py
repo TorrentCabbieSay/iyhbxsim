@@ -30,11 +30,11 @@ def item(name, sprite, model=True):
         write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}})
 
 
-for name, make in (("car_key", item_icons.car_key), ("jack", item_icons.jack), ("spare_wheel", item_icons.spare_wheel),
+for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.spare_wheel),
                    ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant)):
     item(name, make())
 # weapons are held like tools
-for name, make in (("longsword", item_icons.longsword), ("battle_axe", item_icons.battle_axe), ("flanged_mace", item_icons.flanged_mace)):
+for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer)):
     item(name, make(), model=False)
     write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name}})
 # icons whose models are written elsewhere (or committed by hand)
@@ -67,14 +67,13 @@ def shaped(name, pattern, keys, count=1):
 
 
 shaped("car_key", ["N ", " I"], {"N": "minecraft:iron_nugget", "I": "minecraft:iron_ingot"})
-shaped("jack", [" I ", "IRI", "III"], {"I": "minecraft:iron_ingot", "R": "minecraft:redstone"})
 shaped("spare_wheel", ["LLL", "LIL", "LLL"], {"L": "minecraft:leather", "I": "minecraft:iron_ingot"})
 shaped("tyre_set", ["LL", "LL"], {"L": "minecraft:leather"})
 shaped("brake_pads", ["CC", "II"], {"C": "#minecraft:coals", "I": "minecraft:iron_nugget"}, 2)
 shaped("coolant", ["L", "B"], {"L": "minecraft:lapis_lazuli", "B": "minecraft:water_bucket"})
 shaped("fuel_pump", ["IGI", "IBI", "IRI"], {"I": "minecraft:iron_ingot", "G": "minecraft:glass", "B": "minecraft:bucket", "R": "minecraft:redstone_block"})
-# Not the vanilla sword and axe: the blade is laid slantwise, the axe has a full row of iron
-shaped("longsword", ["  I", " I ", "S  "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
-shaped("battle_axe", ["III", "IS ", " S "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
-shaped("flanged_mace", [" B ", " I ", " S "], {"B": "minecraft:iron_block", "I": "minecraft:iron_ingot", "S": "minecraft:stick"})
+# Not the vanilla sword and axe: the blade is laid slantwise, the axe has a full row of iron, the hammer an iron block for a head
+shaped("machete", ["  I", " I ", "S  "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
+shaped("fire_axe", ["III", "IS ", " S "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
+shaped("sledgehammer", [" B ", " S ", " S "], {"B": "minecraft:iron_block", "S": "minecraft:stick"})
 print("ok")

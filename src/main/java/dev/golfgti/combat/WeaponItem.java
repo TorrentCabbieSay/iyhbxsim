@@ -19,16 +19,16 @@ import net.minecraft.world.World;
 
 /**
  * A weapon that is swung with the view, not clicked: see {@link Melee}. Held up with the use button it guards
- * against what comes from in front, and a longsword is then gripped by the blade for a short, hard thrust.
+ * against what comes from in front, and a machete is then driven in point first, short and hard.
  */
 public class WeaponItem extends Item {
 	public enum Kind {
-		/** Cuts and thrusts; taken by the blade, its point finds the gaps in armour. */
-		LONGSWORD(3.3, 7f, 6f, false, 2, -2.6f, 420),
+		/** Cuts and stabs; driven in from the guard, its point finds the gaps in armour. */
+		MACHETE(3.3, 7f, 6f, false, 2, -2.6f, 420),
 		/** The heaviest cut, and the one that takes limbs off most readily; no point to speak of. */
-		BATTLE_AXE(3.0, 10f, 2.5f, false, 4, -3.0f, 380),
+		FIRE_AXE(3.0, 10f, 2.5f, false, 4, -3.0f, 380),
 		/** Blunt: it draws little blood and severs nothing, but armour is no help against it and a blow to the head stuns. */
-		FLANGED_MACE(2.8, 8f, 3f, true, 3, -3.0f, 520);
+		SLEDGEHAMMER(2.8, 8f, 3f, true, 3, -3.0f, 520);
 
 		/** How far from the eye the weapon reaches, in blocks. */
 		public final double reach;
