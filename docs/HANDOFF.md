@@ -1024,3 +1024,12 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   before, and `Interlude` draws hearts rising over the dark, swelling on a heartbeat.
 - The acts are still not modelled or animated, on purpose: what is animated is what leads in and what follows.
 
+## 1.53.0: touching the VIP dancer's breast
+
+- `DancerChoiceScreen` has a button (adult rule only) sending `TouchDancerPayload`; `DancerEntity.touch` checks
+  the room, reach and `Tipping.TOUCH` (45) emeralds in the inventory, takes them and sets her `COMING` with
+  `touchPaid`. On arrival `come()` swings the guest's hand and sends status `TOUCH` (82); `leave()` refunds if
+  she never arrived. The emeralds do not count as tips.
+- Client: `react` holds her hands behind her head for `TOUCH_TICKS`; `bounce` gives the left `Bounce` four
+  `push`es, ten ticks apart, in the chest's own frame.
+

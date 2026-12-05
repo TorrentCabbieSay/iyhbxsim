@@ -558,6 +558,8 @@ NAMES = {
     "message.golfgti.dancer_top": ("%s takes her bra off", "%s снимает лифчик"),
     "message.golfgti.dancer_strips": ("%s takes everything off", "%s раздевается догола"),
     "golfgti.dancer.choose": ("Ask for %s", "Позвать: %s"),
+    "golfgti.dancer.touch": ("Touch her breast: %s emeralds", "Потрогать её грудь: %s изумрудов"),
+    "message.golfgti.dancer_touch": ("%s lets you touch her breast", "%s даёт вам потрогать свою грудь"),
     "subtitles.golfgti.club_music": ("Club music plays", "Играет клубная музыка"),
     "subtitles.golfgti.club_tip": ("Tip taken", "Чаевые приняты"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),

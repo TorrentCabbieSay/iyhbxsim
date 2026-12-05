@@ -82,6 +82,8 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private static final float SWING_DOWN = 0.16f, SWING_BACK = 0.1f, SWING_ASIDE = 0.1f;
 	/** How much of that is a shift of the whole and not a swing, and the most of either. */
 	private static final float SHIFT = 0.3f, MOST_SHIFT = 0.7f, MOST_SWING = 0.5f;
+	private static final int TOUCH_PUSHES = 4;
+	private static final float TOUCH_EVERY = 10f;
 	private final ModelPart bustRight;
 	private final ModelPart bustLeft;
 	private final Map<DancerEntity, Bust> busts = new WeakHashMap<>();
@@ -96,6 +98,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		final Bounce left = new Bounce(0.19f, 0.19f, 1.2f, 2.6f);
 		Vec3d origin;
 		float age = Float.NaN;
+		// The touch whose pushes are being given, and how many of them have been
+		int touch = -1;
+		int pushes;
 	}
 
 	public DancerModel(ModelPart root) {
@@ -259,6 +264,19 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		m.get3x3(this.turned).transpose();
 		float ticks = Float.isNaN(bust.age) ? Float.MAX_VALUE : age - bust.age;
 		bust.age = age;
+		float touched = age - dancer.reactionAge;
+		if (dancer.reaction == DancerEntity.TOUCH && touched >= 0f && touched < DancerEntity.TOUCH_TICKS) {
+			if (bust.touch != dancer.reactionAge) {
+				bust.touch = dancer.reactionAge;
+				bust.pushes = 0;
+			}
+			// A hand on the one side: pressed in and lifted, a few times over
+			while (bust.pushes < TOUCH_PUSHES && bust.pushes * TOUCH_EVERY <= touched) {
+				m.transformDirection(this.point.set(0.15f, bust.pushes % 2 == 0 ? -0.5f : 0.35f, 0.8f));
+				bust.left.push(this.point.x, this.point.y, this.point.z);
+				bust.pushes++;
+			}
+		}
 		for (int side = -1; side <= 1; side += 2) {
 			Bounce weight = side < 0 ? bust.right : bust.left;
 			ModelPart part = side < 0 ? this.bustRight : this.bustLeft;
@@ -557,12 +575,27 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 
 	/** A blown kiss or a wave over whatever else she is doing, with the hand that is not on the pole. */
 	private static void react(DancerEntity dancer, float age, float[] p) {
-		float t = (age - dancer.reactionAge) / DancerEntity.REACTION_TICKS;
+		boolean touch = dancer.reaction == DancerEntity.TOUCH;
+		float t = (age - dancer.reactionAge) / (touch ? DancerEntity.TOUCH_TICKS : DancerEntity.REACTION_TICKS);
 		if (dancer.reaction == 0 || t < 0f || t >= 1f) {
 			return;
 		}
 		float w = MathHelper.sin(t * MathHelper.PI);
 		w = Math.min(1f, w * 2.5f);
+		if (touch) {
+			// She holds still for him, her hands up behind her head
+			p[R_ARM_P] = MathHelper.lerp(w, p[R_ARM_P], -2.55f);
+			p[R_ARM_Y] = MathHelper.lerp(w, p[R_ARM_Y], 0f);
+			p[R_ARM_R] = MathHelper.lerp(w, p[R_ARM_R], 0.35f);
+			p[R_ELBOW] = MathHelper.lerp(w, p[R_ELBOW], -1.9f);
+			p[L_ARM_P] = MathHelper.lerp(w, p[L_ARM_P], -2.55f);
+			p[L_ARM_Y] = MathHelper.lerp(w, p[L_ARM_Y], 0f);
+			p[L_ARM_R] = MathHelper.lerp(w, p[L_ARM_R], -0.35f);
+			p[L_ELBOW] = MathHelper.lerp(w, p[L_ELBOW], -1.9f);
+			p[HEAD_P] = MathHelper.lerp(w, p[HEAD_P], -0.12f);
+			p[HEAD_Y] = MathHelper.lerp(w, p[HEAD_Y], 0f);
+			return;
+		}
 		float pitch;
 		float roll;
 		float elbow;

@@ -84,6 +84,13 @@ public final class Bounce {
 		}
 	}
 
+	/** Something has struck the weight: so much is added to its speed, in sixteenths a tick. */
+	public void push(float px, float py, float pz) {
+		this.vx += px;
+		this.vy += py;
+		this.vz += pz;
+	}
+
 	private void rest(float px, float py, float pz) {
 		this.ax = this.x = px;
 		this.ay = py;

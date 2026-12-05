@@ -6,6 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class BounceTest {
+	@Test
+	void aPushedWeightSwingsOutAndSettlesBack() {
+		Bounce weight = new Bounce(0.2f, 0.2f, 1.2f, 2.6f);
+		weight.follow(0f, 0f, 0f, 1f);
+		weight.push(0f, 0f, 0.8f);
+		float most = 0f;
+		for (int i = 0; i < 400; i++) {
+			weight.follow(0f, 0f, 0f, 0.5f);
+			most = Math.max(most, Math.abs(weight.dz()));
+		}
+		assertTrue(most > 0.8f && most <= 2.6f, "swung " + most);
+		assertEquals(0f, weight.dz(), 0.01f);
+	}
+
 	private static Bounce weight() {
 		return new Bounce(0.2f, 0.2f, 1.2f, 2.6f);
 	}

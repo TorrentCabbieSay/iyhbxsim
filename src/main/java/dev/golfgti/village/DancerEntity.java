@@ -69,7 +69,10 @@ public class DancerEntity extends PathAwareEntity {
 	/** How she answers a tip: sent to the clients as an entity status. */
 	public static final byte KISS = 80;
 	public static final byte WAVE = 81;
+	/** A guest who paid for it has his hand on her breast. */
+	public static final byte TOUCH = 82;
 	public static final float REACTION_TICKS = 36f;
+	public static final float TOUCH_TICKS = 50f;
 
 	private static final TrackedData<Integer> APPEARANCE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -104,6 +107,8 @@ public class DancerEntity extends PathAwareEntity {
 	/** In the VIP room: the emeralds she has been tipped since she last dressed, and how long ago the last was. */
 	private int tips;
 	private int sinceTip;
+	/** The guest she is walking over to has paid to touch her. */
+	private boolean touchPaid;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -259,6 +264,30 @@ public class DancerEntity extends PathAwareEntity {
 		}
 	}
 
+	/** A guest of the VIP room pays to touch her breast: she takes the emeralds, comes over and lets him. */
+	public void touch(ServerPlayerEntity player) {
+		if (!this.vip || !this.settled || !adult() || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
+			return;
+		}
+		if (mode() != ON_POLE) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			return;
+		}
+		if (!player.getAbilities().creativeMode) {
+			if (player.getInventory().count(Items.EMERALD) < Tipping.TOUCH) {
+				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), Tipping.TOUCH), true);
+				return;
+			}
+			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), Tipping.TOUCH, player.playerScreenHandler.getCraftingInput());
+		}
+		this.touchPaid = true;
+		this.guest = player;
+		this.timer = WALK_TICKS;
+		setMode(COMING);
+		playSound(Club.TIP, 0.7f, 1.0f);
+		player.sendMessage(Text.translatable("message.golfgti.streetwalker_coming", getDisplayName()), true);
+	}
+
 	/** A guest of the VIP room has said who is to dance and in what: she is on the podium at once. */
 	public void choose(ServerPlayerEntity player, int look, int costume) {
 		if (!this.vip || !this.settled || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH
@@ -307,6 +336,16 @@ public class DancerEntity extends PathAwareEntity {
 			this.timer = DANCE_TICKS;
 			setMode(PRIVATE);
 			treat(this.guest);
+			if (this.touchPaid) {
+				this.touchPaid = false;
+				face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
+				this.guest.swingHand(Hand.MAIN_HAND, true);
+				this.guest.sendMessage(Text.translatable("message.golfgti.dancer_touch", getDisplayName()), false);
+				if (getWorld() instanceof ServerWorld world) {
+					world.sendEntityStatus(this, TOUCH);
+					world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.4, getZ(), 8, 0.3, 0.3, 0.3, 0.0);
+				}
+			}
 			return;
 		}
 		if (this.timer <= 0) {
@@ -357,6 +396,14 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void leave() {
+		if (this.touchPaid) {
+			// She never got to him: he has his emeralds back
+			this.touchPaid = false;
+			if (this.guest != null && !this.guest.getAbilities().creativeMode) {
+				this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Tipping.TOUCH));
+				this.guest.sendMessage(Text.translatable("message.golfgti.streetwalker_refund", getDisplayName()), true);
+			}
+		}
 		this.guest = null;
 		this.timer = WALK_TICKS;
 		setMode(RETURNING);
@@ -397,6 +444,10 @@ public class DancerEntity extends PathAwareEntity {
 			}
 			return ActionResult.success(getWorld().isClient);
 		}
+		if (hand == Hand.OFF_HAND && this.vip && !player.getMainHandStack().isOf(Items.EMERALD)) {
+			// The other hand has asked who dances: what this one holds is not a tip
+			return ActionResult.PASS;
+		}
 		if (getWorld() instanceof ServerWorld world) {
 			// Sneaking, he hands over all she still wants for taking everything off
 			int given = this.vip && adult() && player.isSneaking() && this.tips < Tipping.ALL ? Math.min(held.getCount(), Tipping.ALL - this.tips) : 1;
@@ -429,7 +480,7 @@ public class DancerEntity extends PathAwareEntity {
 
 	@Override
 	public void handleStatus(byte status) {
-		if (status == KISS || status == WAVE) {
+		if (status == KISS || status == WAVE || status == TOUCH) {
 			this.reaction = status;
 			this.reactionAge = this.age;
 		} else {

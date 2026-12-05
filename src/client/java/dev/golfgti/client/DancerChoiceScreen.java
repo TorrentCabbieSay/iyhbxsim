@@ -2,7 +2,9 @@ package dev.golfgti.client;
 
 import dev.golfgti.net.ChooseDancerPayload;
 import dev.golfgti.net.OpenDancerChoicePayload;
+import dev.golfgti.net.TouchDancerPayload;
 import dev.golfgti.village.DancerEntity;
+import dev.golfgti.village.Tipping;
 import dev.golfgti.village.Village;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
@@ -21,6 +23,7 @@ public class DancerChoiceScreen extends Screen {
 	private static final int CARD_W = 68;
 	private static final int CARD_H = 116;
 	private static final int GAP = 6;
+	private static final int ASK_W = 104;
 	private static final int WIDTH = DancerEntity.LOOKS * CARD_W + (DancerEntity.LOOKS - 1) * GAP;
 
 	private final OpenDancerChoicePayload offer;
@@ -62,10 +65,18 @@ public class DancerChoiceScreen extends Screen {
 			button.active = i != this.costume;
 			addDrawableChild(button);
 		}
+		boolean touch = this.offer.adult();
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.dancer.choose", name(this.look)), pressed -> {
 			ClientPlayNetworking.send(new ChooseDancerPayload(this.offer.dancer(), this.look, this.costume));
 			close();
-		}, this.width / 2 - 80, y + 26, 160, 20));
+		}, touch ? this.left : this.width / 2 - 80, y + 26, touch ? ASK_W : 160, 20));
+		if (touch) {
+			// Of her who is on the podium now, whichever card is picked
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.touch", Tipping.TOUCH), pressed -> {
+				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer()));
+				close();
+			}, this.left + ASK_W + 4, y + 26, WIDTH - ASK_W - 4, 20));
+		}
 	}
 
 	private String name(int look) {

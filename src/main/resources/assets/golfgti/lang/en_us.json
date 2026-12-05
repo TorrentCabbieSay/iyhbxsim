@@ -1010,5 +1010,7 @@
   "message.golfgti.streetwalker_short": "%s wants %s emeralds for that",
   "message.golfgti.streetwalker_coming": "%s takes your emeralds and comes over",
   "message.golfgti.streetwalker_refund": "%s gives your emeralds back",
-  "message.golfgti.streetwalker_done": "%s leaves you feeling wonderful"
+  "message.golfgti.streetwalker_done": "%s leaves you feeling wonderful",
+  "golfgti.dancer.touch": "Touch her breast: %s emeralds",
+  "message.golfgti.dancer_touch": "%s lets you touch her breast"
 }

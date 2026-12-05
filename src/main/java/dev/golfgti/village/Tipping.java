@@ -4,6 +4,8 @@ package dev.golfgti.village;
 public final class Tipping {
 	public static final int TOP = 15;
 	public static final int ALL = 30;
+	/** What she asks for letting a guest touch her breast. */
+	public static final int TOUCH = 45;
 
 	private Tipping() {
 	}

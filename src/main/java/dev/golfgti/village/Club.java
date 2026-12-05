@@ -8,6 +8,7 @@ import dev.golfgti.block.StageLightBlockEntity;
 import dev.golfgti.block.VillageDecorBlock;
 import dev.golfgti.net.ChooseDancerPayload;
 import dev.golfgti.net.OpenDancerChoicePayload;
+import dev.golfgti.net.TouchDancerPayload;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.AbstractBlock;
@@ -66,6 +67,12 @@ public final class Club {
 		ServerPlayNetworking.registerGlobalReceiver(ChooseDancerPayload.ID, (payload, context) -> {
 			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
 				dancer.choose(context.player(), payload.look(), payload.costume());
+			}
+		});
+		PayloadTypeRegistry.playC2S().register(TouchDancerPayload.ID, TouchDancerPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(TouchDancerPayload.ID, (payload, context) -> {
+			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
+				dancer.touch(context.player());
 			}
 		});
 	}
