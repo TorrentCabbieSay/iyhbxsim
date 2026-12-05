@@ -271,7 +271,7 @@ def machete_blade(face, a, b):
         c = add(c, (noise(ia, ib // 5, 21) - 0.5) * 12)
         return add(c, side)
     f = (t - BEVEL) / max(0.1, SPINE - xe - BEVEL)
-    base = mix((112, 120, 134), (80, 86, 98), f ** 1.4)
+    base = mix((176, 184, 198), (132, 140, 156), f ** 1.4)
     base = add(base, 22 * max(0.0, 1 - abs(f - 0.3) * 6))  # the band of light down the flat
     if abs(f - 0.62) < 0.045:
         base = add(base, -22)  # the fuller
@@ -288,7 +288,7 @@ def machete_spine(face, a, b):
     ia, ib = tex(a), tex(b)
     if face in ("up", "down"):
         return (96, 100, 110)
-    base = (84, 88, 98) if face != "east" else (66, 70, 80)
+    base = (124, 130, 144) if face != "east" else (98, 104, 118)
     return add(base, (noise(ia, ib // 4, 41) - 0.5) * 12 + (10 if face == "south" and a < 9.5 else 0))
 
 
@@ -673,11 +673,11 @@ def display(grip_y, third, first, gui, ground, fixed, head):
 
 
 DISPLAYS = {
-    "machete": display(1.0, 1.0, 1.0, ([15, -30, -45], [-0.86, -0.57, 0], 0.789), ([90, 0, 0], [0, 0, 0], 0.6),
+    "machete": display(1.0, 0.82, 0.8, ([15, -30, -45], [-0.86, -0.57, 0], 0.789), ([90, 0, 0], [0, 0, 0], 0.6),
                        ([0, 180, -45], [0, 0, 0], 0.72), ([0, 180, -45], [0, 13, 7], 0.75)),
-    "fire_axe": display(1.0, 0.95, 0.95, ([15, -30, -45], [-0.45, -1.37, 0], 0.72), ([90, 0, 0], [0, 0, 0], 0.55),
+    "fire_axe": display(1.0, 0.88, 0.72, ([15, -30, -45], [-0.45, -1.37, 0], 0.72), ([90, 0, 0], [0, 0, 0], 0.55),
                         ([0, 180, -45], [0, 0, 0], 0.68), ([0, 180, -45], [0, 13, 7], 0.75)),
-    "sledgehammer": display(1.0, 0.9, 0.9, ([15, -30, -45], [-1.22, -1.32, 0], 0.656), ([90, 0, 0], [0, 0, 0], 0.55),
+    "sledgehammer": display(1.0, 0.88, 0.7, ([15, -30, -45], [-1.22, -1.32, 0], 0.656), ([90, 0, 0], [0, 0, 0], 0.55),
                             ([0, 180, -45], [0, 0, 0], 0.6), ([0, 180, -45], [0, 13, 7], 0.62)),
     # Not held but worn: in a hand the game draws the hand itself with them on it (client/render/KnucklesModel)
     "brass_knuckles": {"gui": {"rotation": [30, -30, 0], "translation": [0, -0.2, 0], "scale": [1.3, 1.3, 1.3]},
