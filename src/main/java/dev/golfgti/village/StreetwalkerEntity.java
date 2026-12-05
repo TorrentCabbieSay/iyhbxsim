@@ -37,6 +37,8 @@ public class StreetwalkerEntity extends DancerEntity {
 	private static final int REST_TICKS = 200;
 	/** Ticks she is seen in his arms before the screen goes dark. */
 	private static final int LEAD_TICKS = 40;
+	/** Ticks she takes putting herself to rights after. */
+	private static final int AFTER_TICKS = 70;
 
 	private boolean ready;
 	/** She came with the night and goes with it; one put there by hand stays. */
@@ -78,6 +80,7 @@ public class StreetwalkerEntity extends DancerEntity {
 		switch (mode()) {
 			case COMING -> come();
 			case EMBRACE -> serve();
+			case AFTER -> after();
 			default -> waitAbout();
 		}
 	}
@@ -128,7 +131,8 @@ public class StreetwalkerEntity extends DancerEntity {
 			return;
 		}
 		faceTo(this.client);
-		if (this.timer == Services.ticks(this.service) && this.client instanceof ServerPlayerEntity player) {
+		// A kiss and a cuddle is all there to be seen; for more than that the screen goes dark
+		if (this.service != Services.COMPANY && this.timer == Services.ticks(this.service) && this.client instanceof ServerPlayerEntity player) {
 			ServerPlayNetworking.send(player, new InterludePayload(this.timer));
 		}
 		if (this.timer % 20 == 0 && getWorld() instanceof ServerWorld world) {
@@ -136,6 +140,17 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		if (--this.timer <= 0) {
 			treat(this.client, this.service);
+			this.timer = AFTER_TICKS;
+			setMode(AFTER);
+		}
+	}
+
+	/** The light is back: a step away from him, her hair and skirt put straight, a kiss blown, and to her corner. */
+	private void after() {
+		if (hasClient(8.0)) {
+			faceTo(this.client);
+		}
+		if (--this.timer <= 0) {
 			if (getWorld() instanceof ServerWorld world) {
 				world.sendEntityStatus(this, KISS);
 			}

@@ -64,6 +64,8 @@ public class DancerEntity extends PathAwareEntity {
 	/** Those of {@link StreetwalkerEntity}: waiting on her corner, and in a client's arms. */
 	public static final int STREET = 5;
 	public static final int EMBRACE = 6;
+	/** After it: she puts her hair and her skirt to rights. */
+	public static final int AFTER = 7;
 	/** How she answers a tip: sent to the clients as an entity status. */
 	public static final byte KISS = 80;
 	public static final byte WAVE = 81;

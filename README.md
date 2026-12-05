@@ -291,6 +291,11 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.52.0 there is more to see of it. In her arms she sways with you and leans in to kiss you, a heel
+  kicked up behind her. A kiss and a cuddle is just that and is shown through; for the other two the kiss
+  leads into the dark, hearts drift up over it in time with a heartbeat, and as the light comes back she is
+  putting her hair and her skirt straight before she blows you a kiss and goes back to her corner. The act
+  itself is still not shown.
 - The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
   bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
 - The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.

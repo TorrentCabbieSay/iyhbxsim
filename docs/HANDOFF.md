@@ -1015,3 +1015,12 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game under Xvfb: the list opened, 30 of 64 emeralds taken for the whole night, the embrace, the
   dark screen, the effects after; a bell set down at night brought out two, and the rule turned off removed them.
 
+## 1.52.0: what is seen of a streetwalker's services
+
+- `DancerModel.embrace` now sways and has a kiss every few seconds (lean, head over, heel up). A new mode
+  `AFTER` (7) with the pose `tidy` follows `EMBRACE` for `AFTER_TICKS` (70): a hand at her hair, one smoothing
+  her skirt; it ends with the blown kiss and `STREET`. The effects are given as `AFTER` begins.
+- `Services.COMPANY` sends no `InterludePayload`: the whole of it is the embrace, seen. The other two fade as
+  before, and `Interlude` draws hearts rising over the dark, swelling on a heartbeat.
+- The acts are still not modelled or animated, on purpose: what is animated is what leads in and what follows.
+
