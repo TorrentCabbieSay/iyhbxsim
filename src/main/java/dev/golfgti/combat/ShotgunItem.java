@@ -61,8 +61,8 @@ public class ShotgunItem extends Item {
 	private static final String SPENT = "GunSpent";
 	private static final String COCKED = "GunCocked";
 	private static final String RACK = "GunRack";
-	private static final String FIRED = "GunFired";
-	private static final String LOAD = "GunLoad";
+	static final String FIRED = "GunFired";
+	static final String LOAD = "GunLoad";
 	/** Flight is followed in pieces this long, the fall of the shot being put in between them. */
 	private static final double PIECE = 8.0;
 
@@ -72,7 +72,7 @@ public class ShotgunItem extends Item {
 
 	// ------------------------------------------------------------------ what is in it
 
-	private static NbtCompound data(ItemStack stack) {
+	static NbtCompound data(ItemStack stack) {
 		return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
 	}
 
@@ -94,7 +94,7 @@ public class ShotgunItem extends Item {
 		stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
 	}
 
-	private static long since(NbtCompound data, String key, long now) {
+	static long since(NbtCompound data, String key, long now) {
 		if (!data.contains(key)) {
 			return Long.MAX_VALUE;
 		}
@@ -103,7 +103,7 @@ public class ShotgunItem extends Item {
 		return gone < 0 ? Long.MAX_VALUE : gone;
 	}
 
-	private static long stamp(ItemStack stack, String key) {
+	static long stamp(ItemStack stack, String key) {
 		NbtComponent held = stack.get(DataComponentTypes.CUSTOM_DATA);
 		return held == null || !held.contains(key) ? -1L : held.copyNbt().getLong(key);
 	}
@@ -183,6 +183,24 @@ public class ShotgunItem extends Item {
 
 	// ------------------------------------------------------------------ the action
 
+	/** What the hands of whoever plays have done with the gun they hold, as {@link dev.golfgti.net.GunPayload} names it. */
+	public static void act(ServerPlayerEntity player, int action) {
+		if (player.getMainHandStack().getItem() instanceof RevolverItem) {
+			switch (action) {
+				case dev.golfgti.net.GunPayload.TRIGGER -> RevolverItem.trigger(player);
+				case dev.golfgti.net.GunPayload.LOAD -> RevolverItem.load(player);
+				case dev.golfgti.net.GunPayload.COCK -> RevolverItem.cock(player);
+				case dev.golfgti.net.GunPayload.CLOSE -> RevolverItem.close(player);
+				default -> {
+				}
+			}
+		} else if (action == dev.golfgti.net.GunPayload.TRIGGER) {
+			trigger(player);
+		} else if (action == dev.golfgti.net.GunPayload.LOAD) {
+			load(player);
+		}
+	}
+
 	/** The attack button: fire, snap on an empty chamber, or work the slide, as the gun stands. */
 	public static void trigger(ServerPlayerEntity player) {
 		if (!holds(player) || !(player.getWorld() instanceof ServerWorld world)) {
@@ -202,7 +220,7 @@ public class ShotgunItem extends Item {
 				data.putLong(FIRED, now);
 				store(stack, data, state.fired());
 				if (shell != null) {
-					fire(world, player, shell);
+					fire(world, player, shell, 0.25f, 1.3f, GolfGti.SHOTGUN_FIRE, 1.25);
 				}
 				stack.damage(1, player, EquipmentSlot.MAINHAND);
 			}
@@ -299,7 +317,11 @@ public class ShotgunItem extends Item {
 	private record Mark(Vec3d at, BlockState on) {
 	}
 
-	private static void fire(ServerWorld world, ServerPlayerEntity player, Shotgun.Shell shell) {
+	/**
+	 * Lets a round off from where the player looks. The gun wanders by so many degrees when it is up to the eye and
+	 * so many when it is not; the report is this sound, and the muzzle is this far out in front.
+	 */
+	static void fire(ServerWorld world, ServerPlayerEntity player, Shotgun.Shell shell, float steady, float loose, net.minecraft.sound.SoundEvent report, double length) {
 		Random random = world.random;
 		Vec3d eye = player.getEyePos();
 		Vec3d look = player.getRotationVec(1f);
@@ -309,7 +331,7 @@ public class ShotgunItem extends Item {
 
 		// The gun is not a line drawn from the eye: where it points wanders with the one who holds it
 		boolean aimed = player.isUsingItem() && player.getActiveItem() == player.getMainHandStack();
-		float wander = aimed ? 0.25f : 1.3f;
+		float wander = aimed ? steady : loose;
 		if (player.isSprinting()) {
 			wander += 2.2f;
 		}
@@ -327,11 +349,10 @@ public class ShotgunItem extends Item {
 			fly(world, player, shell, eye, turned(bore, right, up, random.nextGaussian() * shell.spread, random.nextGaussian() * shell.spread), struck, marks);
 		}
 
-		Vec3d muzzle = eye.add(look.multiply(1.25)).add(right.multiply(aimed ? 0.0 : 0.22)).add(0, aimed ? -0.08 : -0.2, 0);
+		Vec3d muzzle = eye.add(look.multiply(length)).add(right.multiply(aimed ? 0.0 : 0.22)).add(0, aimed ? -0.08 : -0.2, 0);
 		// Heard a long way off; the loudness is only how far it carries
-		world.playSound(null, muzzle.x, muzzle.y, muzzle.z, GolfGti.SHOTGUN_FIRE, SoundCategory.PLAYERS, 10f, 0.96f + random.nextFloat() * 0.08f);
-		// Sparks of powder for an instant, and the smoke that hangs where the muzzle was
-		world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x + look.x * 0.2, muzzle.y + look.y * 0.2, muzzle.z + look.z * 0.2, 5, 0.03, 0.03, 0.03, 0.6);
+		world.playSound(null, muzzle.x, muzzle.y, muzzle.z, report, SoundCategory.PLAYERS, 10f, 0.96f + random.nextFloat() * 0.08f);
+		// The smoke that hangs where the muzzle was
 		world.spawnParticles(ParticleTypes.WHITE_SMOKE, muzzle.x + look.x * 0.9, muzzle.y + look.y * 0.9, muzzle.z + look.z * 0.9, 5, 0.1, 0.08, 0.1, 0.012);
 		world.emitGameEvent(player, GameEvent.EXPLODE, muzzle);
 
@@ -472,6 +493,10 @@ public class ShotgunItem extends Item {
 		int broken = 0;
 		for (int i = 0; i < parts.length; i++) {
 			Shotgun.Limb fate = Shotgun.limb(taken[i]);
+			if (!shell.severs && fate.ordinal() > Shotgun.Limb.BROKEN.ordinal()) {
+				// A bullet makes a hole and breaks what is in the way of it; it does not take the limb with it
+				fate = Shotgun.Limb.BROKEN;
+			}
 			if (fate == Shotgun.Limb.WHOLE) {
 				continue;
 			}
@@ -491,7 +516,7 @@ public class ShotgunItem extends Item {
 			}
 		}
 		boolean dead = body.isDead();
-		if (dead && Shotgun.bursts(hits.head) && !body.isBaby()) {
+		if (dead && shell.severs && Shotgun.bursts(hits.head) && !body.isBaby()) {
 			off |= CorpseEntity.HEAD;
 			shattered |= CorpseEntity.HEAD;
 		}

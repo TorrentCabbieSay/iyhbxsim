@@ -484,6 +484,78 @@ def shot_impact():
     return env_fade(slap + thud + grit, 0.0003, 0.06)
 
 
+def revolver_fire():
+    """A .357 out of a four-inch barrel: all crack and very little boom, and over sooner than a shotgun's."""
+    own = np.random.default_rng(1987_21)
+    t = tt(1.4)
+    n = len(t)
+    crack = fnoise(n, 500, 16000, 0.05, own) * np.exp(-t * 75) * np.clip(t / 0.0003, 0, 1)
+    blast = bandpass(fnoise(n, 150, 5000, 0.7, own), 180, 4200) * np.exp(-t * 26) * 1.1
+    thump = np.sin(TAU * (230 * np.exp(-t * 40) + 70) * t) * np.exp(-t * 20) * 0.9
+    tail = lowpass(fnoise(n, 90, 3200, 1.0, own), 2000) * np.exp(-t * 4.6) * np.clip(t / 0.025, 0, 1) * 0.4
+    y = crack * 1.9 + blast + thump + tail
+    for delay, gain, dull in ((0.09, 0.26, 2400), (0.17, 0.17, 1700), (0.3, 0.1, 1100)):
+        echo = np.zeros(n)
+        place(echo, lowpass(blast + 0.8 * crack, dull)[:n - int(delay * SR)], delay)
+        y += gain * echo
+    return env_fade(np.tanh(3.4 * y / np.abs(y).max()), 0.0002, 0.3)
+
+
+def revolver_cock():
+    """The hammer thumbed back: the cylinder stop letting go, the hand turning the cylinder, the sear catching."""
+    own = np.random.default_rng(1987_22)
+    buf = np.zeros(int(0.26 * SR))
+    place(buf, _clack(own, 0.06, ((3100, 120, 0.5), (4700, 150, 0.3)), 420, 0.4) * 0.6, 0.0)
+    place(buf, _clack(own, 0.07, ((2500, 100, 0.5), (3900, 130, 0.35)), 380, 0.5) * 0.75, 0.07)
+    place(buf, _clack(own, 0.1, ((1900, 70, 0.7), (3300, 95, 0.45), (5200, 120, 0.25)), 300, 0.7), 0.13)
+    return env_fade(buf, 0.0003, 0.04)
+
+
+def revolver_open():
+    """The latch pushed and the cylinder swung out on its crane."""
+    own = np.random.default_rng(1987_23)
+    buf = np.zeros(int(0.3 * SR))
+    place(buf, _clack(own, 0.08, ((2800, 110, 0.5), (4300, 140, 0.3)), 400, 0.5) * 0.7, 0.0)
+    place(buf, _clack(own, 0.14, ((1300, 50, 0.7), (2300, 70, 0.4), (640, 40, 0.5)), 170, 0.6), 0.1)
+    return env_fade(buf, 0.0003, 0.05)
+
+
+def revolver_eject():
+    """The same, and the ejector rod struck: six cases rattling out on to the ground."""
+    own = np.random.default_rng(1987_24)
+    buf = np.zeros(int(0.95 * SR))
+    place(buf, revolver_open(), 0.0)
+    place(buf, _clack(own, 0.1, ((1700, 70, 0.6), (2900, 95, 0.4)), 260, 0.8), 0.3)
+    for i in range(6):
+        t = tt(0.1)
+        pitch = 0.85 + 0.35 * own.random()
+        case = np.sin(TAU * 5600 * pitch * t) * np.exp(-t * 34) * 0.5 + np.sin(TAU * 3700 * pitch * t + 1.0) * np.exp(-t * 42) * 0.4
+        tick = bandpass(fnoise(len(t), 2500, 11000, 0.1, own), 3000, 10000) * np.exp(-t * 160) * 0.4
+        at = 0.44 + 0.07 * i + 0.03 * own.random()
+        place(buf, (case + tick) * (0.5 + 0.5 * own.random()) * np.clip(t / 0.0003, 0, 1), at)
+        place(buf, (case + tick) * 0.3 * np.clip(t / 0.0003, 0, 1), at + 0.09 + 0.03 * own.random())
+    return env_fade(buf, 0.0003, 0.06)
+
+
+def revolver_load():
+    """A round dropped into its chamber: brass sliding down steel, and the rim seating."""
+    own = np.random.default_rng(1987_25)
+    buf = np.zeros(int(0.2 * SR))
+    slide = bandpass(fnoise(int(0.06 * SR), 2500, 9000, 0.2, own), 3000, 8000)
+    place(buf, env_fade(slide, 0.01, 0.02) * 0.2, 0.0)
+    place(buf, _clack(own, 0.09, ((3600, 95, 0.5), (5400, 120, 0.35), (1500, 80, 0.3)), 480, 0.4), 0.06)
+    return env_fade(buf, 0.0003, 0.04)
+
+
+def revolver_close():
+    """The cylinder pushed home until the latch snaps over."""
+    own = np.random.default_rng(1987_26)
+    buf = np.zeros(int(0.24 * SR))
+    place(buf, _clack(own, 0.16, ((1100, 45, 0.8), (2000, 60, 0.5), (3400, 85, 0.35), (560, 34, 0.6)), 150, 1.0), 0.02)
+    place(buf, _clack(own, 0.06, ((3000, 120, 0.4), (4600, 150, 0.25)), 420, 0.4) * 0.6, 0.07)
+    return env_fade(np.tanh(1.5 * buf / np.abs(buf).max()), 0.0003, 0.05)
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -508,6 +580,9 @@ def main(only=()):
         "shotgun_fire": (shotgun_fire, -0.5, 0), "shotgun_rack": (shotgun_rack, -6, 0),
         "shotgun_load": (shotgun_load, -10, 0), "shotgun_dry": (shotgun_dry, -12, 0),
         "shell_drop": (shell_drop, -14, 0), "shot_impact": (shot_impact, -6, 0),
+        "revolver_fire": (revolver_fire, -1, 0), "revolver_cock": (revolver_cock, -12, 0),
+        "revolver_open": (revolver_open, -10, 0), "revolver_eject": (revolver_eject, -9, 0),
+        "revolver_load": (revolver_load, -13, 0), "revolver_close": (revolver_close, -9, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:
