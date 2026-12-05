@@ -10,7 +10,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import dev.golfgti.GolfGti;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Formatting;
@@ -83,8 +83,8 @@ public class DressingItem extends Item {
 			on.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, NUMB_TICKS, 0, false, false));
 			on.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, NUMB_TICKS, 0, false, false));
 		}
-		world.playSound(null, on.getX(), on.getY() + on.getHeight() * 0.5, on.getZ(), this.tourniquet ? SoundEvents.ENTITY_LEASH_KNOT_PLACE : SoundEvents.ITEM_ARMOR_EQUIP_LEATHER.value(),
-				SoundCategory.PLAYERS, 0.9f, this.tourniquet ? 1.4f : 1.1f);
+		world.playSound(null, on.getX(), on.getY() + on.getHeight() * 0.5, on.getZ(), this.tourniquet ? GolfGti.TOURNIQUET_TIGHTEN : GolfGti.BANDAGE_WRAP,
+				SoundCategory.PLAYERS, 0.9f, 0.95f + world.random.nextFloat() * 0.1f);
 		int left = Wounds.bleeding(on);
 		by.sendMessage(Text.translatable(left == 0 ? "golfgti.msg.wound_closed" : "golfgti.msg.wound_eased"), true);
 		if (!by.getAbilities().creativeMode) {

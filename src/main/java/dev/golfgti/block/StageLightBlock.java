@@ -14,7 +14,7 @@ import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import dev.golfgti.GolfGti;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.DirectionProperty;
 import net.minecraft.state.property.IntProperty;
@@ -72,7 +72,7 @@ public class StageLightBlock extends BlockWithEntity {
 	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
 		if (!world.isClient) {
 			world.setBlockState(pos, state.cycle(COLOUR), Block.NOTIFY_ALL);
-			world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.4f, 1.4f);
+			world.playSound(null, pos, GolfGti.STAGE_SWITCH, SoundCategory.BLOCKS, 0.6f, 1f);
 		}
 		return ActionResult.success(world.isClient);
 	}

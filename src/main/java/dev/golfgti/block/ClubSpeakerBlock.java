@@ -10,7 +10,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemPlacementContext;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import dev.golfgti.GolfGti;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.DirectionProperty;
@@ -57,7 +57,7 @@ public class ClubSpeakerBlock extends BlockWithEntity {
 	protected ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, BlockHitResult hit) {
 		if (!world.isClient) {
 			world.setBlockState(pos, state.cycle(ON), Block.NOTIFY_ALL);
-			world.playSound(null, pos, SoundEvents.BLOCK_LEVER_CLICK, SoundCategory.BLOCKS, 0.4f, state.get(ON) ? 0.8f : 1.1f);
+			world.playSound(null, pos, state.get(ON) ? GolfGti.SPEAKER_OFF : GolfGti.SPEAKER_ON, SoundCategory.BLOCKS, 0.6f, 1f);
 		}
 		return ActionResult.success(world.isClient);
 	}

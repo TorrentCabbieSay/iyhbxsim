@@ -19,7 +19,7 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -58,6 +58,12 @@ public final class Melee {
 	private static final Map<PlayerEntity, Long> STRUCK = new WeakHashMap<>();
 
 	private Melee() {
+	}
+
+	/** The air a weapon moves: a heavy sough from the axe and the hammer, a thin hiss from the blade and the fist. */
+	private static SoundEvent swingSound(WeaponItem.Kind kind) {
+		boolean heavy = kind == WeaponItem.Kind.FIRE_AXE || kind == WeaponItem.Kind.SLEDGEHAMMER;
+		return heavy ? GolfGti.MELEE_SWING_HEAVY : GolfGti.MELEE_SWING_LIGHT;
 	}
 
 	/** How much of its rated harm a cut does when the view turns this fast (degrees a tick): from a third to half as much again. */
@@ -196,7 +202,7 @@ public final class Melee {
 		Vec3d at = new Vec3d(body.getX(), body.getY() + body.getHeight() * height, body.getZ());
 		DamageSource source = player.getDamageSources().playerAttack(player);
 		if (!body.damage(source, harm)) {
-			world.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_ATTACK_NODAMAGE, SoundCategory.PLAYERS, 0.8f, 1f);
+			world.playSound(null, at.x, at.y, at.z, swingSound(kind), SoundCategory.PLAYERS, 0.8f, 0.95f + world.random.nextFloat() * 0.1f);
 			return;
 		}
 		stack.damage(1, player, EquipmentSlot.MAINHAND);
@@ -215,10 +221,10 @@ public final class Melee {
 		body.velocityModified = true;
 
 		boolean armoured = body.getArmor() >= 8;
-		world.playSound(null, at.x, at.y, at.z, thrust ? SoundEvents.ENTITY_PLAYER_ATTACK_STRONG : SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 0.8f, kind.blunt ? 0.7f : 1.1f);
-		world.playSound(null, at.x, at.y, at.z, GolfGti.BODY_HIT, SoundCategory.PLAYERS, Math.min(1f, 0.3f + harm / 12f), kind.blunt ? 0.75f : 1.05f);
+		world.playSound(null, at.x, at.y, at.z, thrust ? GolfGti.MELEE_STAB : kind.blunt ? GolfGti.MELEE_BLUNT : GolfGti.MELEE_CUT, SoundCategory.PLAYERS, 0.9f, 0.94f + world.random.nextFloat() * 0.12f);
+		world.playSound(null, at.x, at.y, at.z, GolfGti.BODY_HIT, SoundCategory.PLAYERS, Math.min(0.6f, 0.15f + harm / 24f), kind.blunt ? 0.75f : 1.05f);
 		if (armoured) {
-			world.playSound(null, at.x, at.y, at.z, SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.25f, kind.blunt ? 1.3f : 1.8f);
+			world.playSound(null, at.x, at.y, at.z, kind.blunt ? GolfGti.MELEE_ARMOR_THUD : GolfGti.MELEE_CLANG, SoundCategory.PLAYERS, 0.5f, 0.92f + world.random.nextFloat() * 0.16f);
 		}
 		if (!kind.blunt || harm >= 6f) {
 			CorpseEntity.bleed(world, at, harm * (kind.blunt ? 0.4 : 0.9));
@@ -313,7 +319,7 @@ public final class Melee {
 		}
 		boolean byHand = source.getSource() != null && source.getSource() == source.getAttacker();
 		float before = source.isScaledWithDifficulty() ? unscaled(amount, player.getWorld().getDifficulty()) : amount;
-		player.getWorld().playSound(null, player.getX(), player.getEyeY(), player.getZ(), SoundEvents.ITEM_SHIELD_BLOCK, SoundCategory.PLAYERS, 0.8f, 1.3f);
+		player.getWorld().playSound(null, player.getX(), player.getEyeY(), player.getZ(), GolfGti.MELEE_PARRY, SoundCategory.PLAYERS, 0.9f, 0.95f + player.getRandom().nextFloat() * 0.1f);
 		player.getActiveItem().damage(1, player, LivingEntity.getSlotForHand(player.getActiveHand()));
 		// The blow knocks the guard down for a moment. A weapon is no shield: held up like one, the game would
 		// otherwise have it stop the whole of what is left

@@ -11,7 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
@@ -32,7 +31,7 @@ public class DynamiteItem extends Item {
 	@Override
 	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
 		user.setCurrentHand(hand);
-		world.playSound(null, user.getX(), user.getEyeY(), user.getZ(), SoundEvents.ITEM_FLINTANDSTEEL_USE, SoundCategory.PLAYERS, 0.8f, 1.2f);
+		world.playSound(null, user.getX(), user.getEyeY(), user.getZ(), GolfGti.MATCH_STRIKE, SoundCategory.PLAYERS, 0.8f, 0.95f + world.random.nextFloat() * 0.1f);
 		return TypedActionResult.consume(user.getStackInHand(hand));
 	}
 
@@ -86,7 +85,7 @@ public class DynamiteItem extends Item {
 		// Thrown a little above where the eye looks, as anything thrown is
 		Vec3d thrown = look.add(0, 0.12, 0).normalize().multiply(Dynamite.throwSpeed(burning)).add(user.getVelocity().multiply(1, 0, 1));
 		release(server, user, stack, thrown, Math.max(1, Dynamite.FUSE_TICKS - burning));
-		world.playSound(null, user.getX(), user.getEyeY(), user.getZ(), SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 0.6f, 0.6f);
+		world.playSound(null, user.getX(), user.getEyeY(), user.getZ(), GolfGti.DYNAMITE_THROW, SoundCategory.PLAYERS, 0.8f, 0.95f + world.random.nextFloat() * 0.1f);
 		if (user instanceof PlayerEntity player) {
 			player.getItemCooldownManager().set(this, 8);
 		}

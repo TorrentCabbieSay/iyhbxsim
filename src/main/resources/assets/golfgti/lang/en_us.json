@@ -1012,5 +1012,22 @@
   "message.golfgti.streetwalker_refund": "%s gives your emeralds back",
   "message.golfgti.streetwalker_done": "%s leaves you feeling wonderful",
   "golfgti.dancer.touch": "Touch her breast: %s emeralds",
-  "message.golfgti.dancer_touch": "%s lets you touch her breast"
+  "message.golfgti.dancer_touch": "%s lets you touch her breast",
+  "subtitles.golfgti.melee_swing_light": "Weapon swings",
+  "subtitles.golfgti.melee_swing_heavy": "Heavy weapon swings",
+  "subtitles.golfgti.melee_cut": "Blade cuts flesh",
+  "subtitles.golfgti.melee_stab": "Blade stabs flesh",
+  "subtitles.golfgti.melee_blunt": "Heavy blow lands",
+  "subtitles.golfgti.melee_clang": "Steel rings",
+  "subtitles.golfgti.melee_armor_thud": "Armour dents",
+  "subtitles.golfgti.melee_parry": "Blow parried",
+  "subtitles.golfgti.bone_snap": "Bone snaps",
+  "subtitles.golfgti.bandage_wrap": "Bandage wraps",
+  "subtitles.golfgti.tourniquet_tighten": "Tourniquet tightens",
+  "subtitles.golfgti.match_strike": "Fuse lit",
+  "subtitles.golfgti.dynamite_throw": "Dynamite thrown",
+  "subtitles.golfgti.champagne_pop": "Cork pops",
+  "subtitles.golfgti.stage_switch": "Stage switch clunks",
+  "subtitles.golfgti.speaker_on": "Speaker powers up",
+  "subtitles.golfgti.speaker_off": "Speaker powers down"
 }

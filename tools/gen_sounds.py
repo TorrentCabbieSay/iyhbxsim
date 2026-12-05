@@ -519,6 +519,253 @@ def shot_impact():
     return env_fade(slap + thud + grit, 0.0003, 0.06)
 
 
+# ---------------------------------------------------------------- hand weapons, dressings, the club's switches
+
+def _whoosh(seed, dur, centre, width, peak_at, pitch_drop):
+    """Air torn by a moving weapon: band noise whose centre falls as the blade passes and the Doppler drops away."""
+    own = np.random.default_rng(seed)
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    raw = own.standard_normal(n)
+    lo, hi = centre * (1 - width), centre * (1 + width)
+    near = bandpass(raw, lo, hi)
+    far = bandpass(raw, lo * pitch_drop, hi * pitch_drop)
+    k = np.clip((t - peak_at) / (dur - peak_at), 0, 1)
+    sig = near * (1 - k) + far * k
+    env = np.sin(np.pi * np.clip(t / (peak_at * 2), 0, 1)) ** 2
+    env = np.where(t < peak_at, env, np.exp(-(t - peak_at) * (6.0 / dur)))
+    return sig / (np.abs(sig).max() + 1e-12) * env
+
+
+def _swing_light(i):
+    centre, drop = ((3600, 0.55), (3000, 0.5), (4200, 0.6))[i]
+    y = _whoosh(1987_30 + i, 0.3, centre, 0.6, 0.09 + 0.01 * i, drop)
+    return env_fade(y, 0.01, 0.06)
+
+
+def _swing_heavy(i):
+    centre, drop = ((900, 0.5), (1150, 0.45))[i]
+    y = _whoosh(1987_40 + i, 0.46, centre, 0.8, 0.17, drop)
+    t = tt(0.46)
+    y = y + 0.35 * np.sin(TAU * (70 - 25 * t) * t) * np.sin(np.pi * np.clip(t / 0.34, 0, 1)) ** 2
+    return env_fade(y / np.abs(y).max(), 0.02, 0.1)
+
+
+def _flesh_layer(own, t, n, wet_gain):
+    """The slap and wet give of a body, shared by cuts and stabs."""
+    slap = bandpass(fnoise(n, 200, 3000, 0.7, own), 250, 2600) * np.exp(-t * 55) * np.clip(t / 0.0006, 0, 1)
+    wet = bandpass(fnoise(n, 700, 5500, 0.3, own), 800, 5000) * np.exp(-t * 20) * wet_gain
+    wet *= 0.6 + 0.4 * np.sin(TAU * 31 * t + own.uniform(0, TAU))
+    return slap, wet
+
+
+def _melee_cut(i):
+    """A blade through meat: the edge's hiss ahead of a wet slap, a little tick as it clears the bone."""
+    own = np.random.default_rng(1987_50 + i)
+    t = tt(0.32)
+    n = len(t)
+    slap, wet = _flesh_layer(own, t, n, 0.5)
+    edge = bandpass(fnoise(n, 2500, 9000, 0.0, own), 3000, 8500) * np.exp(-t * 28) * 0.55 * np.clip(t / 0.003, 0, 1)
+    thump = np.sin(TAU * (90 + 15 * i) * t) * np.exp(-t * 28) * 0.7
+    tick = ring(t, [1900 + 250 * i, 3100], [150, 190], [0.2, 0.12]) * np.exp(-t * 20)
+    y = 1.0 * slap + wet + edge + thump + tick
+    return env_fade(np.tanh(1.5 * y / np.abs(y).max()), 0.0004, 0.08)
+
+
+def _melee_stab(i):
+    """A point driven in: a short squelching push and a dull body thump with no edge in it."""
+    own = np.random.default_rng(1987_55 + i)
+    t = tt(0.3)
+    n = len(t)
+    slap, wet = _flesh_layer(own, t, n, 0.8)
+    push = bandpass(fnoise(n, 150, 900, 0.8, own), 160, 800) * np.exp(-t * 14) * (1 - np.exp(-t * 90)) * 0.9
+    thump = np.sin(TAU * (70 - 10 * i) * t * (1 - 0.4 * t)) * np.exp(-t * 20) * 1.1
+    y = 0.8 * slap + wet + push + thump
+    return env_fade(np.tanh(1.5 * y / np.abs(y).max()), 0.0006, 0.08)
+
+
+def _melee_blunt(i):
+    """Iron against a body: a heavy thud, the crack of something giving, and the weight settling."""
+    own = np.random.default_rng(1987_60 + i)
+    t = tt(0.5)
+    n = len(t)
+    thud = np.sin(TAU * (52 + 6 * i) * t * (1 - 0.45 * t)) * np.exp(-t * 11) * 1.5
+    slap = bandpass(fnoise(n, 120, 2400, 0.8, own), 140, 2000) * np.exp(-t * 38) * np.clip(t / 0.0007, 0, 1) * 1.2
+    crack = bandpass(fnoise(n, 1500, 6500, 0.2, own), 1700, 6000) * np.exp(-t * 120) * 0.9
+    crack += ring(t, [2300 + 300 * i, 3700], [90, 140], [0.3, 0.2])
+    rattle = bandpass(fnoise(n, 400, 1800, 0.4, own), 450, 1600) * np.exp(-t * 20) * 0.25
+    y = thud + slap + crack * np.clip(t / 0.0004, 0, 1) + rattle
+    return env_fade(np.tanh(1.7 * y / np.abs(y).max()), 0.0004, 0.1)
+
+
+def melee_clang():
+    """A blade ringing off steel or armour: a bright strike, inharmonic partials that sing on."""
+    own = np.random.default_rng(1987_65)
+    t = tt(0.7)
+    n = len(t)
+    tone = ring(t, [1210, 2290, 3480, 5130, 7300], [7, 10, 15, 24, 40], [1.0, 0.8, 0.55, 0.35, 0.2])
+    hit = bandpass(fnoise(n, 1500, 10000, 0.2, own), 2000, 9500) * np.exp(-t * 110) * 0.9
+    body = np.sin(TAU * 240 * t) * np.exp(-t * 40) * 0.5
+    return env_fade((tone + hit + body) * np.clip(t / 0.0003, 0, 1), 0.0003, 0.2)
+
+
+def melee_armor_thud():
+    """A hammer on a plate or helmet: a dull gong rather than a ring, with the thud of the blow under it."""
+    own = np.random.default_rng(1987_66)
+    t = tt(0.6)
+    n = len(t)
+    gong = ring(t, [310, 560, 870, 1420], [12, 16, 22, 35], [1.0, 0.7, 0.45, 0.25])
+    hit = bandpass(fnoise(n, 400, 5000, 0.4, own), 500, 4500) * np.exp(-t * 70) * 0.9
+    thud = np.sin(TAU * 70 * t) * np.exp(-t * 25) * 0.9
+    return env_fade((gong + hit + thud) * np.clip(t / 0.0004, 0, 1), 0.0003, 0.15)
+
+
+def melee_parry():
+    """A weapon held up against a blow: a sharp clang, a scrape along the edge, and the hands taking the shock."""
+    own = np.random.default_rng(1987_67)
+    t = tt(0.55)
+    n = len(t)
+    tone = ring(t, [880, 1650, 2540, 3900, 5900], [14, 20, 28, 45, 70], [1.0, 0.75, 0.5, 0.3, 0.2])
+    hit = bandpass(fnoise(n, 1200, 9000, 0.1, own), 1500, 8500) * np.exp(-t * 95) * 0.9
+    thump = np.sin(TAU * 130 * t) * np.exp(-t * 45) * 0.8
+    scr = bandpass(fnoise(n, 2500, 7500, 0.0, own), 2800, 7000)
+    scr = scr * np.clip((t - 0.02) / 0.01, 0, 1) * np.exp(-(t - 0.02).clip(0) * 18) * 0.28
+    return env_fade((tone + hit + thump) * np.clip(t / 0.0003, 0, 1) + scr, 0.0003, 0.15)
+
+
+def bone_snap():
+    """A bone going: a dry sharp crack, a second smaller one as the splinters shift, and the soft thump of the limb."""
+    own = np.random.default_rng(1987_68)
+    buf = np.zeros(int(0.5 * SR))
+    for at, g, f in ((0.0, 1.0, 1.0), (0.055, 0.5, 1.25), (0.1, 0.22, 1.5)):
+        t = tt(0.18)
+        n = len(t)
+        crack = bandpass(fnoise(n, 1200, 9000, 0.0, own), 1400, 8500) * np.exp(-t * 110 * f) * 1.0
+        wood = ring(t, [780 * f, 1340 * f, 2100 * f], [90, 120, 160], [0.5, 0.4, 0.3])
+        place(buf, (crack + wood) * g * np.clip(t / 0.0002, 0, 1), at)
+    t = tt(0.5)
+    place(buf, np.sin(TAU * 75 * t * (1 - 0.4 * t)) * np.exp(-t * 18) * 0.6 * np.clip(t / 0.001, 0, 1), 0.0)
+    place(buf, bandpass(fnoise(len(t), 150, 1500, 0.7, own), 160, 1400) * np.exp(-t * 14) * 0.18, 0.03)
+    return env_fade(np.tanh(1.4 * buf / np.abs(buf).max()), 0.0002, 0.1)
+
+
+def bandage_wrap():
+    """Gauze unrolled and wound round a limb: papery rustle in three passes and the pat of the end tucked in."""
+    own = np.random.default_rng(1987_70)
+    buf = np.zeros(int(0.95 * SR))
+    for at, dur, g in ((0.0, 0.26, 0.8), (0.3, 0.22, 1.0), (0.55, 0.18, 0.7)):
+        n = int(dur * SR)
+        t = np.arange(n) / SR
+        r = bandpass(fnoise(n, 1500, 9000, 0.1, own), 1800, 8500)
+        grain = np.abs(lowpass(own.standard_normal(n), 60))
+        grain = grain / grain.max()
+        sweep = np.sin(np.pi * t / dur) ** 1.5
+        place(buf, r * (0.35 + 0.65 * grain) * sweep * g, at)
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    pat = bandpass(fnoise(n, 200, 2000, 0.5, own), 250, 1800) * np.exp(-t * 45) * np.clip(t / 0.001, 0, 1) * 1.1
+    place(buf, pat + np.sin(TAU * 95 * t) * np.exp(-t * 40) * 0.5, 0.78)
+    return env_fade(buf / np.abs(buf).max(), 0.01, 0.1)
+
+
+def tourniquet_tighten():
+    """A strap hauled tight: the pull across a buckle, three ratchet clicks climbing, and a slap of the strap on the arm."""
+    own = np.random.default_rng(1987_71)
+    buf = np.zeros(int(0.8 * SR))
+    n = int(0.28 * SR)
+    t = np.arange(n) / SR
+    grain = np.clip(np.abs(lowpass(own.standard_normal(n), 120)) / 0.3, 0.3, 1.2)
+    pull = bandpass(fnoise(n, 600, 5000, 0.4, own), 700, 4500) * grain
+    place(buf, pull * np.sin(np.pi * t / 0.28) * 0.35, 0.0)
+    for i, at in enumerate((0.16, 0.29, 0.4)):
+        place(buf, _clack(own, 0.08, ((2400 + 380 * i, 120, 0.6), (4100 + 500 * i, 160, 0.4), (900, 90, 0.5)), 260, 0.8), at)
+    ts = tt(0.18)
+    slap = bandpass(fnoise(len(ts), 300, 3500, 0.5, own), 350, 3000) * np.exp(-ts * 40)
+    place(buf, (slap + np.sin(TAU * 110 * ts) * np.exp(-ts * 30) * 0.6) * np.clip(ts / 0.0008, 0, 1), 0.52)
+    return env_fade(buf / np.abs(buf).max(), 0.005, 0.08)
+
+
+def match_strike():
+    """A match struck: the rasp across the box, the head catching with a pop, and the flare of the flame."""
+    own = np.random.default_rng(1987_72)
+    buf = np.zeros(int(0.7 * SR))
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    rasp = bandpass(fnoise(n, 1800, 10000, 0.0, own), 2000, 9500) * (0.5 + 0.5 * (own.random(n) > 0.45)) \
+        * np.clip(t / 0.01, 0, 1) * (0.6 + 0.8 * t / 0.16)
+    place(buf, rasp * 0.55, 0.0)
+    n = int(0.5 * SR)
+    t = np.arange(n) / SR
+    pop = bandpass(fnoise(n, 800, 7000, 0.2, own), 900, 6500) * np.exp(-t * 90) * 0.9
+    flare = bandpass(fnoise(n, 300, 5000, 0.5, own), 350, 4500) * (1 - np.exp(-t * 40)) * np.exp(-t * 6) * 0.45
+    crackle = bandpass(fnoise(n, 3000, 12000, 0.0, own), 3500, 11000) * np.exp(-t * 12) * 0.2 * (own.random(n) > 0.7)
+    place(buf, pop + flare + crackle, 0.16)
+    return env_fade(buf / np.abs(buf).max(), 0.005, 0.12)
+
+
+def dynamite_throw():
+    """A stick of dynamite lobbed: a soft low whoosh, the sleeve of the arm and the fuse sputtering as it flies."""
+    own = np.random.default_rng(1987_73)
+    y = _whoosh(1987_74, 0.42, 700, 0.9, 0.12, 0.55)
+    t = tt(0.42)
+    n = len(t)
+    spit = bandpass(fnoise(n, 3000, 11000, 0.0, own), 3500, 10000) * (own.random(n) > 0.82) * np.exp(-t * 7) * 0.35
+    cloth = bandpass(fnoise(n, 300, 1800, 0.5, own), 350, 1600) * np.exp(-((t - 0.03) / 0.03) ** 2) * 0.6
+    return env_fade(y + spit + cloth, 0.01, 0.12)
+
+
+def champagne_pop():
+    """A cork leaving a bottle: the sharp pop of released pressure, the airy ring of the neck, then a fizz that fades."""
+    own = np.random.default_rng(1987_75)
+    t = tt(1.1)
+    n = len(t)
+    pop = bandpass(fnoise(n, 150, 5000, 0.2, own), 180, 4500) * np.exp(-t * 55) * np.clip(t / 0.0004, 0, 1) * 1.1
+    bottle = ring(t, [620, 1240, 1860], [28, 40, 60], [1.0, 0.35, 0.15]) * np.clip(t / 0.0006, 0, 1)
+    thump = np.sin(TAU * 120 * t * (1 - 0.5 * t)) * np.exp(-t * 35) * 0.6
+    fizz = bandpass(fnoise(n, 3500, 14000, 0.0, own), 4000, 13000)
+    fizz *= (0.4 + 0.6 * (own.random(n) > 0.5)) * np.exp(-np.maximum(t - 0.02, 0) * 3.2) * (1 - np.exp(-t * 60)) * 0.28
+    return env_fade(np.tanh(1.3 * (pop + bottle + thump)) + fizz, 0.0003, 0.2)
+
+
+def stage_switch():
+    """A heavy stage-rated breaker thrown: the lever's clunk, the contacts closing and a short mains buzz."""
+    own = np.random.default_rng(1987_76)
+    buf = np.zeros(int(0.4 * SR))
+    place(buf, _clack(own, 0.14, ((520, 55, 0.9), (1180, 70, 0.6), (2300, 100, 0.35), (170, 40, 0.7)), 90, 0.5) * 1.1, 0.0)
+    place(buf, _clack(own, 0.1, ((3100, 130, 0.5), (5200, 170, 0.3), (1400, 90, 0.4)), 400, 0.9) * 0.6, 0.045)
+    t = tt(0.2)
+    place(buf, np.sin(TAU * 100 * t) * np.exp(-t * 22) * np.sin(np.pi * np.clip(t / 0.2, 0, 1)) * 0.2, 0.05)
+    return env_fade(np.tanh(1.5 * buf / np.abs(buf).max()), 0.0003, 0.06)
+
+
+def _speaker(on):
+    """A cabinet switched: a relay click, then a woofer thump and mains hum that settle (powering down is the reverse)."""
+    own = np.random.default_rng(1987_77 + on)
+    t = tt(0.7 if on else 0.55)
+    n = len(t)
+    click = _clack(own, 0.06, ((1900, 140, 0.6), (3400, 180, 0.4), (700, 100, 0.5)), 300, 0.6)
+    hum = np.sin(TAU * 50 * t) + 0.5 * np.sin(TAU * 100 * t) + 0.2 * np.sin(TAU * 150 * t)
+    if on:
+        thump = np.sin(TAU * 48 * t * (1 + 0.5 * np.exp(-t * 18))) * np.exp(-t * 11) * 1.2
+        hiss = bandpass(fnoise(n, 3000, 12000, 0.0, own), 3500, 11000) * np.exp(-t * 7) * 0.05
+        hum = hum * np.exp(-np.maximum(t - 0.05, 0) * 5) * (1 - np.exp(-t * 80)) * 0.3
+        y = thump + hum + hiss
+        place(y, click * 0.8, 0.0)
+        return env_fade(np.tanh(1.3 * y), 0.0003, 0.15)
+    thump = np.sin(TAU * 55 * t * (1 - 0.6 * t)) * np.exp(-t * 16) * 0.9
+    y = thump + hum * np.exp(-t * 14) * 0.4
+    place(y, click * 0.7, 0.0)
+    return env_fade(np.tanh(1.2 * y), 0.0003, 0.1)
+
+
+def speaker_on():
+    return _speaker(1)
+
+
+def speaker_off():
+    return _speaker(0)
+
+
 # ---------------------------------------------------------------- the Vanilla Unicorn
 
 CLUB_BPM = 96          # Club.BEAT: 12.5 ticks to the beat
@@ -708,6 +955,18 @@ def main(only=()):
         "revolver_fire": (revolver_fire, -0.5, 0), "dynamite_fuse": (dynamite_fuse, -12, 0),
         "club_music": (club_music, -2, 1), "club_music_muffled": (club_music_muffled, -5, 1),
         "club_crowd": (club_crowd, -9, 1), "club_tip": (club_tip, -8, 0),
+        "melee_swing_light_1": (lambda: _swing_light(0), -9, 0), "melee_swing_light_2": (lambda: _swing_light(1), -9, 0),
+        "melee_swing_light_3": (lambda: _swing_light(2), -9, 0),
+        "melee_swing_heavy_1": (lambda: _swing_heavy(0), -7, 0), "melee_swing_heavy_2": (lambda: _swing_heavy(1), -7, 0),
+        "melee_cut_1": (lambda: _melee_cut(0), -5, 0), "melee_cut_2": (lambda: _melee_cut(1), -5, 0),
+        "melee_cut_3": (lambda: _melee_cut(2), -5, 0),
+        "melee_stab_1": (lambda: _melee_stab(0), -5, 0), "melee_stab_2": (lambda: _melee_stab(1), -5, 0),
+        "melee_blunt_1": (lambda: _melee_blunt(0), -3, 0), "melee_blunt_2": (lambda: _melee_blunt(1), -3, 0),
+        "melee_blunt_3": (lambda: _melee_blunt(2), -3, 0),
+        "melee_clang": (melee_clang, -6, 0), "melee_armor_thud": (melee_armor_thud, -6, 0), "melee_parry": (melee_parry, -4, 0),
+        "bone_snap": (bone_snap, -3, 0), "bandage_wrap": (bandage_wrap, -10, 0), "tourniquet_tighten": (tourniquet_tighten, -8, 0),
+        "match_strike": (match_strike, -10, 0), "dynamite_throw": (dynamite_throw, -9, 0), "champagne_pop": (champagne_pop, -5, 0),
+        "stage_switch": (stage_switch, -8, 0), "speaker_on": (speaker_on, -7, 0), "speaker_off": (speaker_off, -9, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:

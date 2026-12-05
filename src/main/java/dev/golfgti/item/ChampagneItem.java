@@ -1,5 +1,6 @@
 package dev.golfgti.item;
 
+import dev.golfgti.GolfGti;
 import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -11,6 +12,7 @@ import net.minecraft.item.ItemUsage;
 import net.minecraft.item.Items;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.stat.Stats;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
@@ -59,6 +61,9 @@ public class ChampagneItem extends Item {
 
 	@Override
 	public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
+		if (!world.isClient) {
+			world.playSound(null, user.getX(), user.getEyeY(), user.getZ(), GolfGti.CHAMPAGNE_POP, SoundCategory.PLAYERS, 0.7f, 0.97f + world.random.nextFloat() * 0.06f);
+		}
 		return ItemUsage.consumeHeldItem(world, user, hand);
 	}
 }
