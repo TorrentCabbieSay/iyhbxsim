@@ -190,35 +190,139 @@ def gen_fire():
 
 # ---------------------------------------------------------------- droplets, mud, shards
 
+def dome(n, stamps):
+    """A height field of overlapping domes; each stamp is (cx, cy, rx, ry) on the -1..1 grid."""
+    x, y = grid(n)
+    h = np.zeros((n, n), np.float32)
+    for cx, cy, rx, ry in stamps:
+        d2 = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+        h = np.maximum(h, np.sqrt(np.clip(1.0 - d2, 0, 1)) * min(rx, ry))
+    return h
+
+
+def normals(h, k):
+    gy, gx = np.gradient(h)
+    nx, ny, nz = -gx * k, -gy * k, np.ones_like(h)
+    ln = np.sqrt(nx * nx + ny * ny + nz * nz)
+    return nx / ln, ny / ln, nz / ln
+
+
+def spec_of(n3, power):
+    half = LIGHT + np.array([0.0, 0.0, 1.0])
+    half = half / np.linalg.norm(half)
+    return np.clip(n3[0] * half[0] + n3[1] * half[1] + n3[2] * half[2], 0, 1) ** power
+
+
+def chain(points, r0, r1, rise=0.0):
+    """Stamps along a path: from a thin end (r0) to a full one (r1), a little taller than wide."""
+    stamps = []
+    last = len(points) - 1
+    for i, (px, py) in enumerate(points):
+        t = i / max(last, 1)
+        r = r0 + (r1 - r0) * smooth(0.0, 1.0, t ** 0.8)
+        stamps.append((px, py, r, r * (1.0 + rise)))
+    return stamps
+
+
+def drop_sprite(h, k=9.0):
+    """A drop of blood from its height field: a dark edge, saturated red body, a hard wet highlight."""
+    h = blur(h, 1)
+    cover = smooth(0.0, 0.07, h)
+    n3 = normals(h, k)
+    diff = np.clip(n3[0] * LIGHT[0] + n3[1] * LIGHT[1] + n3[2] * LIGHT[2], 0, 1)
+    depth = np.clip(h / max(float(h.max()), 1e-3), 0, 1)
+    t = np.clip(0.18 + 0.5 * diff + 0.45 * np.sqrt(depth) - 0.35, 0, 1) / 0.75
+    rgb = ramp(np.clip(t, 0, 1), [(0.0, (62, 0, 4)), (0.35, (122, 3, 9)), (0.7, (182, 12, 18)), (1.0, (226, 38, 36))])
+    spec = spec_of(n3, 26.0) * smooth(0.12, 0.4, depth)
+    rgb = rgb + (np.array([1.0, 0.9, 0.88]) - rgb) * spec[..., None] * 0.95
+    return rgba(np.clip(rgb, 0, 1), cover * (0.9 + 0.1 * depth))
+
+
+def gen_blood_drops():
+    """Six frames for the blood: a bead, a drop, a streak while it is fast, a string that breaks up, and a mist."""
+    n = 32
+    ys = np.linspace(-0.9, 0.8, 8)
+    frames = [
+        dome(n, [(0.0, 0.02, 0.5, 0.5)]),
+        dome(n, chain([(0.0, y) for y in np.linspace(-0.88, 0.45, 8)], 0.06, 0.4, 0.05)),
+    ]
+    # the streak: a full head, a long thin tail
+    pts = [(0.05 * math.sin(t * 3), -0.95 + 1.8 * t) for t in np.linspace(0, 1, 16)]
+    frames.append(dome(n, [(px, py, 0.04 + 0.19 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1.0 - 0.45 * t), 0.06 + 0.19 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1.0 - 0.45 * t))
+                           for (px, py), t in zip(pts, np.linspace(0, 1, 16))]))
+    # a string with beads on it
+    string = []
+    for t in np.linspace(0, 1, 28):
+        r = 0.075 + 0.15 * math.exp(-((t - 0.2) / 0.07) ** 2) + 0.13 * math.exp(-((t - 0.55) / 0.06) ** 2) + 0.1 * math.exp(-((t - 0.85) / 0.05) ** 2)
+        string.append((0.18 * math.sin(t * 4.2) - 0.05, -0.92 + 1.84 * t, r, r * 1.1))
+    frames.append(dome(n, string))
+    # the string has come apart into beads of its own
+    beads = [(-0.1, -0.8, 0.15), (0.12, -0.45, 0.2), (-0.05, -0.05, 0.16), (0.1, 0.3, 0.12), (-0.12, 0.62, 0.09), (0.22, -0.2, 0.05), (-0.22, 0.15, 0.05), (0.02, 0.88, 0.05)]
+    frames.append(dome(n, [(bx, by, r, r * 1.2) for bx, by, r in beads]))
+    for k, h in enumerate(frames):
+        save(drop_sprite(h), os.path.join(PART, "blood_%d.png" % k))
+    # a fine mist: a soft, uneven cloud of red
+    x, y = grid(n)
+    r = np.sqrt(x * x + y * y)
+    cloud = (1.0 - smooth(0.25, 0.95, r)) * (0.35 + 0.65 * fbm(n, 611, 4, 3))
+    shade = lit(blur(cloud, 1), 6.0)
+    rgb = ramp(shade, [(0.0, (110, 0, 8)), (0.6, (168, 6, 14)), (1.0, (214, 26, 26))])
+    save(rgba(rgb, np.clip(cloud * 1.3, 0, 1) * 0.7), os.path.join(PART, "blood_5.png"))
+
+
+def bead_sprite(h, k=7.0):
+    """A bead of clear water from its height field: faint in the middle, brighter at the rim, a hard highlight and
+    a caustic on the side away from the light."""
+    h = blur(h, 1)
+    cover = smooth(0.0, 0.1, h)
+    n3 = normals(h, k)
+    edge = 1.0 - n3[2]
+    away = np.clip(-(n3[0] * LIGHT[0] + n3[1] * LIGHT[1]) * 1.6, 0, 1) * smooth(0.02, 0.2, edge)
+    glint = spec_of(n3, 30.0)
+    v = np.clip(0.7 + 0.25 * edge + 0.3 * away, 0, 1)
+    rgb = np.dstack([v * 0.86, v * 0.95, v])
+    a = np.clip(0.2 + 0.55 * np.clip(edge * 1.8, 0, 1) + 0.4 * away + glint * 0.9, 0, 1) * cover
+    rgb = rgb + (1.0 - rgb) * glint[..., None]
+    return rgba(np.clip(rgb, 0, 1), a)
+
+
 def gen_small():
-    # droplets: a bead of water with a glint at the upper left and a bright rim at the lower right
-    for k in range(2):
-        n = 8
-        x, y = grid(n)
-        sq = 1.0 + 0.25 * k
-        r = np.sqrt(x * x + (y / sq) ** 2)
-        a = 1.0 - smooth(0.7, 1.0, r)
-        glint = np.exp(-(((x + 0.35) ** 2 + (y + 0.4) ** 2) * 14))
-        rim = smooth(0.4, 0.85, r) * np.clip(x * 0.6 + y * 0.6 + 0.4, 0, 1)
-        v = np.clip(0.62 + glint * 0.5 + rim * 0.3, 0, 1)
-        rgb = np.dstack([v * 0.9, v * 0.96, v])
-        save(rgba(rgb, a * (0.55 + 0.45 * np.clip(glint + rim, 0, 1))), os.path.join(PART, "droplet_%d.png" % k))
-    # clods: lumpy chunks of earth, lit from the upper left, grey so that the ground colour tints them
+    # water: two beads, a drop that is being pulled out and a streak
+    n = 16
+    frames = [
+        dome(n, [(0.0, 0.0, 0.66, 0.66)]),
+        dome(n, [(0.02, 0.05, 0.5, 0.52)]),
+        dome(n, chain([(0.0, y) for y in np.linspace(-0.85, 0.4, 7)], 0.07, 0.44, 0.05)),
+        dome(n, chain([(0.0, y) for y in np.linspace(-0.92, 0.55, 9)], 0.05, 0.3, 0.1)),
+    ]
+    for k, h in enumerate(frames):
+        save(bead_sprite(h), os.path.join(PART, "droplet_%d.png" % k))
+    # clods: chunky lumps of earth with flat facets, lit from above and the left, grey so that the ground colour tints them
+    n = 24
+    x, y = grid(n)
     for k in range(4):
-        n = 16
-        x, y = grid(n)
-        ang = np.arctan2(y, x)
         rs = np.random.RandomState(70 + k)
-        wob = sum(rs.rand() * 0.18 * np.cos(ang * f + rs.rand() * 6.28) for f in (2, 3, 5))
-        rad = 0.62 + wob
-        r = np.sqrt(x * x + y * y)
-        inside = (r < rad).astype(np.float32)
-        height = np.clip(1.0 - r / rad, 0, 1) ** 0.6 + (noise(n, 4, 80 + k) - 0.5) * 0.4
-        l = lit(blur(height, 1), 5.0)
-        grain = (noise(n, 8, 90 + k) - 0.5) * 0.22
-        v = np.clip(0.55 + l * 0.5 + grain, 0, 1) * (1.0 - 0.25 * smooth(0.5, 1.0, r / rad))
-        rgb = np.dstack([v * 0.95, v, v * 1.04])
-        save(rgba(rgb, inside), os.path.join(PART, "clod_%d.png" % k))
+        sides = 6 + k % 3
+        squash = (1.0, 0.8, 1.0, 0.7)[k]
+        pts = []
+        for c in range(sides):
+            a = 6.28318 * (c + (rs.rand() - 0.5) * 0.5) / sides
+            rad = (0.62 + 0.26 * rs.rand()) * n / 2
+            pts.append((n / 2 + math.cos(a) * rad, n / 2 + math.sin(a) * rad * squash))
+        m = poly_mask(n, pts, 6)
+        depth = np.sqrt(np.clip(blur(blur(blur(m, 1), 1), 1) * 1.6 - 0.2, 0, 1))
+        # a flat slope for each wedge of the lump: the facets of a broken clod
+        ang = np.arctan2(y, x) + 3.1416
+        wedge = (ang / 6.28318 * (4 + k % 2)).astype(int)
+        slope = rs.rand(8, 2) * 2 - 1
+        facets = slope[wedge, 0] * x + slope[wedge, 1] * y
+        height = depth * 0.8 + facets * 0.14 + (fbm(n, 80 + k, 5, 3) - 0.5) * 0.3
+        l = lit(blur(height, 1), 7.0)
+        v = 0.3 + 0.55 * l + 0.2 * np.clip(-y, 0, 1) + (fbm(n, 90 + k, 6, 2) - 0.5) * 0.18
+        v = v * (0.7 + 0.3 * smooth(0.0, 0.45, depth))
+        pits = (fbm(n, 100 + k, 8, 2) > 0.66).astype(np.float32)
+        v = np.clip(v * (1.0 - 0.35 * blur(pits, 1)), 0, 1)
+        save(rgba(np.dstack([v, v, v]), (m > 0.35).astype(np.float32)), os.path.join(PART, "clod_%d.png" % k))
 
 
 def poly_mask(n, pts, ss=4):
@@ -249,18 +353,97 @@ def gen_shards():
         edge = np.clip(m - np.minimum.reduce([np.roll(m, 1, 0), np.roll(m, 1, 1)]), 0, 1)
         v = np.clip(v + edge * 0.18, 0, 1)
         save(rgba(np.dstack([v, v, v * 1.03]), (m > 0.4).astype(np.float32)), os.path.join(PART, "shard_%d.png" % k))
-    # glass: thin translucent slivers with bright edges and a glint
-    for k in range(4):
-        pts = [(2 + rs.rand() * 2, 3 + rs.rand() * 3), (13 - rs.rand() * 3, 7 + rs.rand() * 3), (4 + rs.rand() * 5, 13 - rs.rand() * 2)]
-        if k % 2:
-            pts.append((8 + rs.rand() * 3, 1 + rs.rand() * 2))
-        m = poly_mask(n, pts)
-        inner = blur(blur(m, 1), 1)
-        rim = np.clip(m - inner * 1.15, 0, 1) * 3.0
-        glint = np.exp(-(((xx - 5.5 - k) ** 2) + ((yy - 6.0) ** 2)) / 3.0)
-        a = np.clip(m * 0.5 + rim * 0.6 + glint * 0.5, 0, 1) * (m > 0.2)
-        v = np.clip(0.78 + rim * 0.25 + glint * 0.3, 0, 1)
-        save(rgba(np.dstack([v * 0.92, v * 0.98, v]), a), os.path.join(PART, "glass_%d.png" % k))
+
+
+def gen_glass():
+    """Glass: sharp, mostly clear shards with a bright edge on the sides that face the light, a fracture line and a glint."""
+    n = 24
+    yy, xx = np.mgrid[0:n, 0:n]
+    shapes = [
+        [(2.5, 21.5), (21.5, 2.0), (8.5, 22.0)],
+        [(12.0, 1.0), (17.5, 12.0), (12.5, 23.0), (7.5, 11.0)],
+        [(2.0, 16.0), (10.0, 3.0), (22.0, 10.0), (15.0, 21.0)],
+        [(5.0, 6.0), (18.0, 8.0), (13.0, 14.5), (9.0, 19.0)],
+    ]
+    for k, pts in enumerate(shapes):
+        rs = np.random.RandomState(4100 + k)
+        m = poly_mask(n, pts, 6)
+        smooth_m = blur(blur(m, 1), 1)
+        gy, gx = np.gradient(smooth_m)
+        mag = np.sqrt(gx * gx + gy * gy) + 1e-6
+        outward = (-gx / mag) * LIGHT[0] + (-gy / mag) * LIGHT[1]
+        lit_side = np.clip(0.5 + 0.5 * outward / math.hypot(LIGHT[0], LIGHT[1]), 0, 1)
+        eroded = np.minimum.reduce([m, np.roll(m, 1, 0), np.roll(m, -1, 0), np.roll(m, 1, 1), np.roll(m, -1, 1)])
+        edge = np.clip(m - eroded, 0, 1)
+        cx = sum(p[0] for p in pts) / len(pts)
+        cy = sum(p[1] for p in pts) / len(pts)
+        # a crack across it: one side a little brighter than the other
+        ca = rs.rand() * 3.1416
+        side = (xx + 0.5 - cx) * math.cos(ca) + (yy + 0.5 - cy) * math.sin(ca)
+        crack = np.exp(-(side ** 2) / 0.5) * (m > 0.5)
+        facet = smooth(-0.6, 0.6, side)
+        tip = max(pts, key=lambda p: -(p[0] * LIGHT[0] + p[1] * LIGHT[1]))
+        glint = np.exp(-(((xx + 0.5 - (tip[0] * 0.6 + cx * 0.4)) ** 2) + ((yy + 0.5 - (tip[1] * 0.6 + cy * 0.4)) ** 2)) / 1.6)
+        a = np.clip(m * (0.2 + 0.14 * facet) + edge * (0.35 + 0.65 * lit_side) + crack * 0.3 + glint * 0.85, 0, 1) * (m > 0.15)
+        v = np.clip(0.82 + 0.16 * facet + 0.18 * edge * lit_side + glint * 0.3 + crack * 0.12, 0, 1)
+        save(rgba(np.dstack([v * 0.9, v * 0.97, v]), a), os.path.join(PART, "glass_%d.png" % k))
+
+
+def gen_wisps():
+    """Thin curling ribbons of smoke that spread and thin out: the smoke that leaves a gun's muzzle after a shot."""
+    n = 64
+    x, y = grid(n)
+    for i in range(6):
+        t = i / 5.0
+        rs = np.random.RandomState(8800)
+        ph = rs.rand() * 6.28
+        warp = (fbm(n, 8801, 3, 3) - 0.5) * (0.3 + 0.55 * t)
+        cx = 0.3 * np.sin(y * 2.6 + ph) * (0.6 + 0.8 * t) + warp
+        w = 0.07 + 0.2 * t
+        core = np.exp(-((x - cx) / w) ** 2)
+        ends = smooth(-1.0, -0.55, y) * (1.0 - smooth(0.5, 1.0, y))
+        wob = 0.6 + 0.4 * fbm(n, 8805, 6, 2)
+        a = core * ends * wob * (1.0 - 0.5 * t)
+        shade = lit(blur(core * wob * 0.6, 1), 7.0)
+        rgb = ramp(shade, [(0.0, (142, 150, 172)), (0.45, (210, 214, 224)), (1.0, (255, 250, 238))])
+        save(rgba(rgb, np.clip(a * 1.15, 0, 1) * 0.9), os.path.join(PART, "wisp_%d.png" % i))
+
+
+def gen_fizz():
+    """Bubbles of fizz: a clear ring with a glint, three sizes of ring and fill. Tinted gold by the particle."""
+    n = 16
+    for k, rad in enumerate((0.42, 0.55, 0.7)):
+        h = dome(n, [(0.0, 0.0, rad, rad)])
+        n3 = normals(blur(h, 1), 9.0)
+        edge = 1.0 - n3[2]
+        glint = spec_of(n3, 36.0)
+        cover = smooth(0.0, 0.08, h)
+        a = np.clip(0.1 + 0.8 * np.clip(edge * 1.6, 0, 1) + glint, 0, 1) * cover
+        v = np.clip(0.88 + 0.12 * edge, 0, 1)
+        save(rgba(np.dstack([v, v, v]), a), os.path.join(PART, "fizz_%d.png" % k))
+
+
+def gen_fibres():
+    """Loose threads of cloth, curled, with a pale lit side."""
+    n = 16
+    x, y = grid(n)
+    for k in range(3):
+        rs = np.random.RandomState(9100 + k)
+        s = np.linspace(0, 1, 60)
+        amp = 0.25 + 0.2 * rs.rand()
+        ph = rs.rand() * 6.28
+        freq = 1.5 + k * 0.6
+        tilt = (rs.rand() - 0.5) * 0.8
+        px = -0.85 + 1.7 * s
+        py = amp * np.sin(s * freq * 3.1416 + ph)
+        qx = px * math.cos(tilt) - py * math.sin(tilt)
+        qy = px * math.sin(tilt) + py * math.cos(tilt)
+        d = np.full((n, n), 9.0, np.float32)
+        for ux, uy in zip(qx, qy):
+            d = np.minimum(d, np.sqrt((x - ux) ** 2 + (y - uy) ** 2))
+        cover = 1.0 - smooth(0.07, 0.17, d)
+        shade = np.clip(0.8 + 0.2 * (-y * 0.7 - x * 0.5), 0, 1)
+        save(rgba(np.dstack([shade, shade * 0.97, shade * 0.9]), cover * 0.95), os.path.join(PART, "fibre_%d.png" % k))
 
 
 # ---------------------------------------------------------------- lamp glow, light pool, skid decal
@@ -325,16 +508,6 @@ def blot(n, seed, rad=0.6, wobble=0.16, ragged=0.22):
 
 
 def gen_blood():
-    # drops in flight: a dark bead, a little longer than wide, with a wet glint
-    for k in range(4):
-        n = 8
-        x, y = grid(n)
-        r = np.sqrt((x * (1.0 + 0.2 * (k % 2))) ** 2 + (y / (1.0 + 0.15 * k)) ** 2)
-        a = 1.0 - smooth(0.6, 0.95, r)
-        glint = np.exp(-(((x + 0.3) ** 2 + (y + 0.35) ** 2) * 16))
-        v = 0.42 + 0.1 * (1.0 - r) + glint * 0.35
-        save(rgba(np.dstack([v, v * 0.05 + glint * 0.12, v * 0.04 + glint * 0.1]), a), os.path.join(PART, "blood_%d.png" % k))
-
     # where a drop lands: four spots on one sheet, each a small stain with a few specks thrown out round it
     cell = 32
     sheet = np.zeros((cell * 2, cell * 2, 4), np.float32)
@@ -393,14 +566,17 @@ def gen_spill():
 def gen_json():
     os.makedirs(PJSON, exist_ok=True)
     sets = {
-        "blood": ["blood_%d" % i for i in range(4)],
+        "blood": ["blood_%d" % i for i in range(6)],
         "exhaust": ["smoke_%d" % i for i in range(8)],
         "tire_smoke": ["smoke_%d" % i for i in range(8)],
         "smoke_dark": ["smoke_%d" % i for i in range(8)],
         "steam": ["smoke_%d" % i for i in range(8)],
         "dust": ["dust_%d" % i for i in range(6)],
         "mist": ["mist_%d" % i for i in range(4)],
-        "droplet": ["droplet_%d" % i for i in range(2)],
+        "droplet": ["droplet_%d" % i for i in range(4)],
+        "wisp": ["wisp_%d" % i for i in range(6)],
+        "fizz": ["fizz_%d" % i for i in range(3)],
+        "fibre": ["fibre_%d" % i for i in range(3)],
         "mud": ["clod_%d" % i for i in range(4)],
         "flame": ["flame_%d" % i for i in range(8)],
         "backfire": ["jet_%d" % i for i in range(4)],
@@ -421,8 +597,13 @@ def main():
     gen_fire()
     gen_small()
     gen_shards()
+    gen_glass()
+    gen_wisps()
+    gen_fizz()
+    gen_fibres()
     gen_effects()
     gen_blood()
+    gen_blood_drops()
     gen_spill()
     gen_json()
     print("wrote particle and effect textures")

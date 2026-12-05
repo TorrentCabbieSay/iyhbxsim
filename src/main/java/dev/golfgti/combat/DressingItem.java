@@ -1,5 +1,6 @@
 package dev.golfgti.combat;
 
+import dev.golfgti.GolfGti;
 import dev.golfgti.entity.Wounds;
 import java.util.List;
 import net.minecraft.entity.LivingEntity;
@@ -17,6 +18,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /**
@@ -51,6 +53,15 @@ public class DressingItem extends Item {
 		}
 		user.setCurrentHand(hand);
 		return TypedActionResult.consume(stack);
+	}
+
+	@Override
+	public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+		if (world.isClient && !this.tourniquet && remainingUseTicks % 3 == 0) {
+			// Loose threads of the cloth as it is wound
+			Vec3d at = user.getEyePos().add(user.getRotationVec(1f).multiply(0.45)).add(0, -0.55, 0);
+			world.addParticle(GolfGti.FIBRE, at.x + user.getRandom().nextGaussian() * 0.12, at.y, at.z + user.getRandom().nextGaussian() * 0.12, 0, 0.01, 0);
+		}
 	}
 
 	@Override
@@ -94,7 +105,7 @@ public class DressingItem extends Item {
 
 	@Override
 	public UseAction getUseAction(ItemStack stack) {
-		return this.tourniquet ? UseAction.NONE : UseAction.BRUSH;
+		return UseAction.NONE;
 	}
 
 	@Override

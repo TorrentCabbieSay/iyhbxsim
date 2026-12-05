@@ -2,6 +2,10 @@ package dev.golfgti.village;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -22,10 +26,24 @@ import net.minecraft.world.World;
 public class MechanicEntity extends MerchantEntity {
 	/** He is not a villager with a day's stock: what he sells does not run out. */
 	static final int STOCK = 100000;
+	/** How long it takes him to turn to a customer and back, in ticks. */
+	public static final int ATTEND = 12;
+	private static final TrackedData<Integer> ATTENTION = DataTracker.registerData(MechanicEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
 	public MechanicEntity(EntityType<? extends MechanicEntity> type, World world) {
 		super(type, world);
 		setPersistent();
+	}
+
+	@Override
+	protected void initDataTracker(DataTracker.Builder builder) {
+		super.initDataTracker(builder);
+		builder.add(ATTENTION, 0);
+	}
+
+	/** 0 to {@link #ATTEND}: how far he has turned to a customer, for the client to pose him by. */
+	public int attention() {
+		return this.dataTracker.get(ATTENTION);
 	}
 
 	@Override
@@ -71,6 +89,11 @@ public class MechanicEntity extends MerchantEntity {
 	protected void mobTick() {
 		super.mobTick();
 		ShopNpc.keepHome(this);
+		int now = attention();
+		int next = MathHelper.clamp(now + (hasCustomer() ? 1 : -1), 0, ATTEND);
+		if (next != now) {
+			this.dataTracker.set(ATTENTION, next);
+		}
 	}
 
 	@Override

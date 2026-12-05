@@ -31,5 +31,8 @@ public final class FxParticles {
 		registry.register(GolfGti.BACKFIRE, sprites -> new FlameParticle.Factory(sprites, FlameParticle.BACKFIRE));
 		registry.register(GolfGti.FIREBALL, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FIREBALL));
 		registry.register(GolfGti.FLASH, sprites -> new FlameParticle.Factory(sprites, FlameParticle.FLASH));
+		registry.register(GolfGti.WISP, sprites -> new SmokeParticle.Factory(sprites, SmokeParticle.WISP));
+		registry.register(GolfGti.FIZZ, sprites -> new FlutterParticle.Factory(sprites, FlutterParticle.FIZZ));
+		registry.register(GolfGti.FIBRE, sprites -> new FlutterParticle.Factory(sprites, FlutterParticle.FIBRE));
 	}
 }

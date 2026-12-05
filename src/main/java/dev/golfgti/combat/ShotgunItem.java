@@ -351,7 +351,10 @@ public class ShotgunItem extends Item {
 		world.playSound(null, muzzle.x, muzzle.y, muzzle.z, report, SoundCategory.PLAYERS, 10f, 0.96f + random.nextFloat() * 0.08f);
 		// Sparks of powder for an instant, and the smoke that hangs where the muzzle was
 		world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x + look.x * 0.2, muzzle.y + look.y * 0.2, muzzle.z + look.z * 0.2, 5, 0.03, 0.03, 0.03, 0.6);
-		world.spawnParticles(ParticleTypes.WHITE_SMOKE, muzzle.x + look.x * 0.9, muzzle.y + look.y * 0.9, muzzle.z + look.z * 0.9, 5, 0.1, 0.08, 0.1, 0.012);
+		world.spawnParticles(ParticleTypes.WHITE_SMOKE, muzzle.x + look.x * 0.9, muzzle.y + look.y * 0.9, muzzle.z + look.z * 0.9, 3, 0.1, 0.08, 0.1, 0.012);
+		// Thin wisps that curl away from the muzzle and hang a while
+		world.spawnParticles(GolfGti.WISP, muzzle.x + look.x * 0.4, muzzle.y + look.y * 0.4, muzzle.z + look.z * 0.4, 2, 0.04, 0.04, 0.04, 0.012);
+		world.spawnParticles(GolfGti.WISP, muzzle.x + look.x * 1.1, muzzle.y + look.y * 1.1, muzzle.z + look.z * 1.1, 2, 0.12, 0.1, 0.12, 0.008);
 		world.emitGameEvent(player, GameEvent.EXPLODE, muzzle);
 
 		int shown = 0;

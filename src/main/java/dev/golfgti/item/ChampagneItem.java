@@ -1,5 +1,6 @@
 package dev.golfgti.item;
 
+import dev.golfgti.GolfGti;
 import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -14,6 +15,7 @@ import net.minecraft.stat.Stats;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 /** A bottle of champagne from the VIP room: luck for a while and a little health, and the head swims. */
@@ -45,6 +47,27 @@ public class ChampagneItem extends Item {
 			player.getInventory().offerOrDrop(bottle);
 		}
 		return stack;
+	}
+
+	@Override
+	public void usageTick(World world, LivingEntity user, ItemStack stack, int remainingUseTicks) {
+		if (!world.isClient) {
+			return;
+		}
+		int used = getMaxUseTime(stack, user) - remainingUseTicks;
+		Vec3d look = user.getRotationVec(1f);
+		if (used == 3) {
+			// The cork goes and the bottle foams over: a spray out of the neck
+			Vec3d neck = user.getEyePos().add(look.multiply(0.5)).add(0, -0.3, 0);
+			for (int i = 0; i < 14; i++) {
+				world.addParticle(GolfGti.FIZZ, neck.x, neck.y, neck.z, look.x * 0.12 + user.getRandom().nextGaussian() * 0.04,
+						look.y * 0.12 + 0.03 + user.getRandom().nextGaussian() * 0.04, look.z * 0.12 + user.getRandom().nextGaussian() * 0.04);
+			}
+		} else if (used > 8 && used % 2 == 0) {
+			// Bubbles rising off the wine as it is tipped
+			Vec3d lips = user.getEyePos().add(look.multiply(0.35)).add(0, -0.25, 0);
+			world.addParticle(GolfGti.FIZZ, lips.x + user.getRandom().nextGaussian() * 0.04, lips.y, lips.z + user.getRandom().nextGaussian() * 0.04, 0, 0.02, 0);
+		}
 	}
 
 	@Override

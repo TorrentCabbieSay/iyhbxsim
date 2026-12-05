@@ -243,6 +243,9 @@ public class GolfGti implements ModInitializer {
 	public static final SimpleParticleType BACKFIRE = particle("backfire");
 	public static final SimpleParticleType FIREBALL = particle("fireball");
 	public static final SimpleParticleType FLASH = particle("flash");
+	public static final SimpleParticleType WISP = particle("wisp");
+	public static final SimpleParticleType FIZZ = particle("fizz");
+	public static final SimpleParticleType FIBRE = particle("fibre");
 
 	private static SimpleParticleType particle(String name) {
 		return Registry.register(Registries.PARTICLE_TYPE, id(name), FabricParticleTypes.simple());
