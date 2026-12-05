@@ -68,6 +68,32 @@ public final class Village {
 	public static final int WEIGHT = 4;
 	/** The pool elements of the buildings, by identity, with the building each one is. Replaced whole at server start. */
 	private static volatile Map<StructurePoolElement, String> buildingElements = Map.of();
+	/** The pool elements that have a cellar, and its template: village/&lt;type&gt;/vanilla_unicorn_vip, of the club. */
+	private static volatile Map<StructurePoolElement, Identifier> cellars = Map.of();
+	/** How far below a building's template its cellar's begins. */
+	public static final int CELLAR_DEPTH = 4;
+
+	/** The template of the room under a building, or null: only the club has one. */
+	public static Identifier cellarOf(String building, String type) {
+		return building.equals("vanilla_unicorn") ? GolfGti.id("village/" + type + "/vanilla_unicorn_vip") : null;
+	}
+
+	/**
+	 * Puts the cellar under a village piece as that piece is built, chunk by chunk as the piece itself is: it
+	 * has the building's footprint and corner, so the building's own position and turn serve it.
+	 */
+	public static void digCellar(net.minecraft.world.StructureWorldAccess world, StructurePoolElement element, net.minecraft.util.math.BlockPos pos,
+			net.minecraft.util.BlockRotation rotation, net.minecraft.util.math.BlockBox box, net.minecraft.util.math.random.Random random) {
+		Identifier cellar = cellars.get(element);
+		if (cellar == null) {
+			return;
+		}
+		net.minecraft.util.math.BlockPos origin = pos.down(CELLAR_DEPTH);
+		net.minecraft.structure.StructurePlacementData data = new net.minecraft.structure.StructurePlacementData()
+				.setRotation(rotation).setBoundingBox(box).setIgnoreEntities(false).setInitializeMobs(true);
+		world.toServerWorld().getStructureTemplateManager().getTemplate(cellar)
+				.ifPresent(template -> template.place(world, origin, origin, data, random, 18));
+	}
 
 	public static final Block DEALER_DESK = Registry.register(Registries.BLOCK, GolfGti.id("dealer_desk"),
 			new DealerDeskBlock(AbstractBlock.Settings.create().strength(2.5f).nonOpaque().sounds(BlockSoundGroup.WOOD)));
@@ -110,6 +136,13 @@ public final class Village {
 	public static final Block DANCE_POLE = Registry.register(Registries.BLOCK, GolfGti.id("dance_pole"),
 			new VillageDecorBlock(metal(), false, new double[][] {{7, 0, 7, 9, 16, 9}}));
 	public static final Item DANCE_POLE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("dance_pole"), new BlockItem(DANCE_POLE, new Item.Settings()));
+	// Its VIP room: the rope before it, the pass that lets a player through, and what is poured there
+	public static final Block VELVET_ROPE = Registry.register(Registries.BLOCK, GolfGti.id("velvet_rope"),
+			new dev.golfgti.block.VelvetRopeBlock(AbstractBlock.Settings.create().strength(1.0f).nonOpaque().sounds(BlockSoundGroup.WOOL)));
+	public static final Item VELVET_ROPE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("velvet_rope"), new BlockItem(VELVET_ROPE, new Item.Settings()));
+	public static final Item VIP_PASS = Registry.register(Registries.ITEM, GolfGti.id("vip_pass"), new Item(new Item.Settings().maxCount(1)));
+	public static final Item CHAMPAGNE = Registry.register(Registries.ITEM, GolfGti.id("champagne"),
+			new dev.golfgti.item.ChampagneItem(new Item.Settings().maxCount(16)));
 
 	// The shopkeepers the buildings come with
 	public static final EntityType<CarDealerEntity> CAR_DEALER = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("car_dealer"),
@@ -133,6 +166,7 @@ public final class Village {
 	/** Everything of the village work that goes into the creative tab, in the order shown. */
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
 			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
+			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE,
 			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {
@@ -188,6 +222,7 @@ public final class Village {
 	private static void injectIntoPools(MinecraftServer server) {
 		Registry<StructurePool> pools = server.getRegistryManager().get(RegistryKeys.TEMPLATE_POOL);
 		Map<StructurePoolElement, String> elements = new IdentityHashMap<>();
+		Map<StructurePoolElement, Identifier> below = new IdentityHashMap<>();
 		for (String type : TYPES) {
 			StructurePool pool = pools.get(Identifier.ofVanilla("village/" + type + "/houses"));
 			if (pool == null) {
@@ -213,7 +248,12 @@ public final class Village {
 			access.golfgti$setElementCounts(counts);
 			LOGGER.info("Added the dealership, the Golf Customs workshop and the Vanilla Unicorn to village/{}/houses (weight {} each)", type, WEIGHT);
 		}
+		for (String type : TYPES) {
+			String club = GolfGti.id("village/" + type + "/vanilla_unicorn").toString();
+			elements.keySet().stream().filter(e -> e.toString().contains(club)).forEach(e -> below.put(e, cellarOf("vanilla_unicorn", type)));
+		}
 		buildingElements = elements;
+		cellars = below;
 	}
 
 	/**
@@ -302,6 +342,24 @@ public final class Village {
 				new Drink(4, PotionContentsComponent.createStack(Items.POTION, Potions.HEALING)),
 				new Drink(6, PotionContentsComponent.createStack(Items.POTION, Potions.STRENGTH)),
 				new Drink(4, new ItemStack(DANCE_POLE_ITEM, 3)),
-				new Drink(12, new ItemStack(UNICORN_SIGN_ITEM)));
+				new Drink(12, new ItemStack(UNICORN_SIGN_ITEM)),
+				new Drink(16, new ItemStack(VIP_PASS)));
+	}
+
+	/** What the host of the VIP room pours: nothing of it is sold upstairs. */
+	static List<Drink> vipStock() {
+		return List.of(
+				new Drink(5, new ItemStack(CHAMPAGNE)),
+				new Drink(3, new ItemStack(Items.GOLDEN_CARROT, 4)),
+				new Drink(8, new ItemStack(Items.GOLDEN_APPLE)),
+				new Drink(8, PotionContentsComponent.createStack(Items.POTION, Potions.STRONG_REGENERATION)),
+				new Drink(12, new ItemStack(Items.MUSIC_DISC_PIGSTEP)),
+				new Drink(6, new ItemStack(VELVET_ROPE_ITEM, 2)),
+				new Drink(48, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE)));
+	}
+
+	/** Whether the velvet rope lets this player by: he carries a VIP pass, or builds in creative mode. */
+	public static boolean isVip(net.minecraft.entity.player.PlayerEntity player) {
+		return player.isCreative() || player.getInventory().containsAny(Set.of(VIP_PASS));
 	}
 }

@@ -971,5 +971,12 @@
   "entity.golfgti.bartender": "Бармен",
   "entity.golfgti.dancer": "Танцовщица",
   "item.golfgti.bartender_spawn_egg": "Яйцо призыва бармена",
-  "item.golfgti.dancer_spawn_egg": "Яйцо призыва танцовщицы"
+  "item.golfgti.dancer_spawn_egg": "Яйцо призыва танцовщицы",
+  "block.golfgti.velvet_rope": "Бархатный канат",
+  "item.golfgti.vip_pass": "VIP-пропуск «Vanilla Unicorn»",
+  "item.golfgti.champagne": "Шампанское",
+  "entity.golfgti.vip_host": "Хозяин VIP-зала",
+  "message.golfgti.vip_only": "Только для VIP: пропуск продаёт бармен",
+  "message.golfgti.vip_welcome": "Добро пожаловать в VIP-зал",
+  "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно"
 }

@@ -328,6 +328,81 @@ def dance_pole():
     recipe("dance_pole", ["G", "G", "G"], {"G": "gold_ingot"}, 3)
 
 
+def velvet_rope():
+    """A red rope between two brass posts, across the way to the VIP room."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(2):
+            img.putpixel((x, y), shade((255, 232, 150) if x == 0 else (214, 168, 70), 18 if y < 2 else (-14 if y == 15 else 0)))
+    for x in range(2, 14):
+        for y in range(3):
+            img.putpixel((x, y), shade((176, 26, 44), (10, 0, -22)[y] + (8 if x % 3 == 0 else 0)))
+    for x in range(2, 16):
+        for y in range(3, 16):
+            img.putpixel((x, y), shade((190, 146, 58), ((x * 7 + y * 3) % 5) * 4 - 8))
+    save(img, "block", "velvet_rope.png")
+    brass = {s: ("all", [0, 0, 2, 14]) for s in SIDES} | {"up": ("all", [0, 0, 2, 2]), "down": ("all", [0, 14, 2, 16])}
+    cloth = {s: ("all", [2, 0, 14, 3]) for s in SIDES} | {"up": ("all", [2, 0, 14, 1]), "down": ("all", [2, 2, 14, 3])}
+    model("velvet_rope", {"all": "velvet_rope"}, [
+        element((0, 0, 7, 2, 14, 9), brass), element((14, 0, 7, 16, 14, 9), brass), element((2, 9, 7.5, 14, 12, 8.5), cloth)])
+    facing_state("velvet_rope")
+    block_item("velvet_rope")
+    loot("velvet_rope")
+    recipe("velvet_rope", ["GWG", "G G"], {"G": "gold_nugget", "W": "red_wool"}, 2)
+
+
+def flat_item(name, rows, colours):
+    """An item drawn from rows of letters, each a colour; a dot is clear."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                img.putpixel((x, y), tuple(colours[c]) + (255,))
+    save(img, "item", name + ".png")
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}}, ASSETS, "models", "item", name + ".json")
+
+
+def vip_room():
+    """What the VIP room adds for the hand: the pass that opens the rope, and the champagne poured there."""
+    flat_item("vip_pass", [
+        "................",
+        "................",
+        ".dddddddddddddd.",
+        ".dGGGGGGGGGGGGd.",
+        ".dGggggggggggGd.",
+        ".dGkgkgkkkgkkGd.",
+        ".dGkgkgkgkgkgGd.",
+        ".dGkgkgkgkgkkGd.",
+        ".dGkkkgkgkgkgGd.",
+        ".dGgkggkkkgkgGd.",
+        ".dGggggggggggGd.",
+        ".dGpppppppppgGd.",
+        ".dGGGGGGGGGGGGd.",
+        ".dddddddddddddd.",
+        "................",
+        "................",
+    ], {"d": (96, 66, 20), "G": (255, 226, 120), "g": (228, 180, 62), "k": (40, 24, 46), "p": (232, 76, 154)})
+    flat_item("champagne", [
+        "................",
+        ".......yy.......",
+        "......yYYy......",
+        "......yYYy......",
+        "......yyyy......",
+        "......dGGd......",
+        "......dGgd......",
+        ".....dGGggd.....",
+        "....dGLGgggd....",
+        "....dGLGgggd....",
+        "....dwwwwwwd....",
+        "....dwppppwd....",
+        "....dwwwwwwd....",
+        "....dGLGgggd....",
+        "....dGGggggd....",
+        ".....dddddd.....",
+    ], {"y": (214, 168, 70), "Y": (255, 232, 150), "d": (14, 44, 26), "G": (36, 110, 62), "g": (24, 78, 46), "L": (96, 176, 110),
+        "w": (236, 226, 190), "p": (232, 76, 154)})
+
+
 def bartender():
     save(skin_chars.bartender(), "entity", "npc", "bartender.png")
 
@@ -359,6 +434,13 @@ NAMES = {
     "entity.golfgti.dancer": ("Dancer", "Танцовщица"),
     "item.golfgti.bartender_spawn_egg": ("Bartender Spawn Egg", "Яйцо призыва бармена"),
     "item.golfgti.dancer_spawn_egg": ("Dancer Spawn Egg", "Яйцо призыва танцовщицы"),
+    "block.golfgti.velvet_rope": ("Velvet Rope", "Бархатный канат"),
+    "item.golfgti.vip_pass": ("Vanilla Unicorn VIP Pass", "VIP-пропуск «Vanilla Unicorn»"),
+    "item.golfgti.champagne": ("Champagne", "Шампанское"),
+    "entity.golfgti.vip_host": ("VIP Host", "Хозяин VIP-зала"),
+    "message.golfgti.vip_only": ("VIP only: the bartender sells passes", "Только для VIP: пропуск продаёт бармен"),
+    "message.golfgti.vip_welcome": ("Welcome to the VIP room", "Добро пожаловать в VIP-зал"),
+    "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),
     "entity.golfgti.car_trailer": ("Car Trailer", "Автомобильный прицеп"),
 }
@@ -378,7 +460,7 @@ def names():
 
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
-                  unicorn_sign, dance_pole, car_dealer, garage_mechanic, bartender, dancer):
+                  unicorn_sign, dance_pole, velvet_rope, vip_room, car_dealer, garage_mechanic, bartender, dancer):
         build()
     for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")

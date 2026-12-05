@@ -896,3 +896,23 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   and `knot`, `bob`, `tail_right`/`tail_left`), shown by look. Hanging ones undo the head tilt, or they would go
   into her back. The skin's rows 40-63 are hair strands for those boxes; the fringe is on the hat layer.
 - Checked in-game: the four side by side, from front, side and back as they turn (the picture above, retaken).
+
+## 1.45.0: the club's VIP room
+
+- The room is a second template, `village/<type>/vanilla_unicorn_vip` (17x4x13), placed `Village.CELLAR_DEPTH` (4)
+  below the club's by `PoolStructurePieceMixin` -> `Village.digCellar` as the club's piece is built, and by
+  `/golfgti village vanilla_unicorn <type>`. It must not be part of the club's own template: with the box four
+  blocks deeper the club was given no plot in 7 plains villages out of 7, against 2 of 5 at the same places
+  with the old box (why the jigsaw generator refuses it was not found). With the split it is 2 of 5 again, host
+  and third dancer four blocks under the bar.
+- `gen_village.py`: a `Plan` may have a `below` plan; whatever is put under y = 0 goes there, so `vip_room()` is
+  written in the club's own coordinates.
+- `VelvetRopeBlock`: its collision shape is empty for a player for whom `Village.isVip` holds (a `vip_pass` in the
+  inventory, or creative mode); the client decides the same from its own inventory, so there is no rubber-banding.
+- `BartenderEntity` and `DancerEntity` read a `Vip` flag from NBT (set by the template): the host sells
+  `Village.vipStock()`, the dancer answers a tip with effects. `ChampagneItem` is a drink.
+- Checked in-game: placed by command (plains, desert, the latter turned), rope shut without a pass and open with
+  one, the stair walked down, champagne drunk (effects, empty bottle), a private dance (effects, emerald taken),
+  the host's list; natural plains villages as above.
+- Known: on a superflat world the cellar would go below the world, so the command leaves the room floorless
+  there; test on a raised platform.

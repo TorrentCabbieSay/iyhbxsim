@@ -2,14 +2,18 @@ package dev.golfgti.village;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.PathAwareEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
@@ -23,6 +27,9 @@ public class DancerEntity extends PathAwareEntity {
 	public static final float POLE = 0.6f;
 	/** How many looks there are: hair, its style, eyes and the colour of the costume. */
 	public static final int LOOKS = 4;
+	private static final String VIP = "Vip";
+	/** She dances in the VIP room: a tip buys a private dance, which does the player good. */
+	private boolean vip;
 
 	public DancerEntity(EntityType<? extends DancerEntity> type, World world) {
 		super(type, world);
@@ -47,8 +54,26 @@ public class DancerEntity extends PathAwareEntity {
 			held.decrementUnlessCreative(1, player);
 			world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.6, getZ(), 5, 0.4, 0.3, 0.4, 0.0);
 			playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
+			if (this.vip) {
+				player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));
+				player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 2400, 0));
+				world.spawnParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.8, player.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
+				player.sendMessage(Text.translatable("message.golfgti.private_dance"), true);
+			}
 		}
 		return ActionResult.success(getWorld().isClient);
+	}
+
+	@Override
+	public void writeCustomDataToNbt(NbtCompound nbt) {
+		super.writeCustomDataToNbt(nbt);
+		nbt.putBoolean(VIP, this.vip);
+	}
+
+	@Override
+	public void readCustomDataFromNbt(NbtCompound nbt) {
+		super.readCustomDataFromNbt(nbt);
+		this.vip = nbt.getBoolean(VIP);
 	}
 
 	@Override

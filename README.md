@@ -231,6 +231,26 @@ the garage, once per village, in the village's own materials.
 Neither can be hurt, and each has a spawn egg in creative mode. The **Unicorn Sign** and the **Dance Pole** are
 craftable blocks.
 
+#### The VIP room (since 1.45.0)
+
+Under the club there is a **VIP room**. The stair down is in the corner by the door, behind a **Velvet Rope**:
+the rope stops everyone but a player carrying a **VIP Pass**, which the bartender sells for 16 emeralds and which
+is not used up. Using the rope without a pass says where to get one.
+
+- The **VIP Host** behind the bar downstairs sells what the bar upstairs does not: **Champagne** (5), golden
+  carrots (4 for 3), a golden apple (8), a strong potion of regeneration (8), a music disc (12), velvet ropes
+  (2 for 6) and an enchanted golden apple (48).
+- **Champagne** is drunk from the bottle: three minutes of luck, a minute of absorption, and a few seconds of a
+  swimming head. The empty bottle is left.
+- A dancer has the room's podium to herself. An emerald handed to her buys a **private dance**: regeneration for
+  twenty seconds and speed for two minutes.
+- Sofas, a low table and a red carpet. The Velvet Rope can also be crafted (gold nuggets and red wool) and works
+  the same wherever it is put.
+
+![The VIP room](docs/village_vip_room.png)
+
+On a superflat world there is no depth for the room: the building's test command leaves it without a floor there.
+
 The club needs a plot 17 blocks deep and 13 wide, as the other two buildings do. Plains, savanna and taiga
 villages have such plots often; in the desert and snowy villages tried, none of the three buildings found one.
 
@@ -818,7 +838,7 @@ page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.44.0 && git push origin v1.44.0
+git tag v1.45.0 && git push origin v1.45.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
