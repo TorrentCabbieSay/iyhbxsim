@@ -63,6 +63,15 @@ public final class Trauma {
 	public static final AttachmentType<Integer> BLOODY = AttachmentRegistry.<Integer>builder().persistent(Codec.INT)
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("bloody"));
 
+	/**
+	 * Where a creature has been shot: the parts of {@link CorpseEntity} and {@link #TORSO} for wounds that show, and
+	 * the same six bits again above them for those that have laid it open. Kept with the creature and shown to everyone.
+	 */
+	public static final AttachmentType<Integer> TORN = AttachmentRegistry.<Integer>builder().persistent(Codec.INT)
+			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("torn"));
+	public static final int TORSO = 32;
+	public static final int TORN_BITS = 6;
+
 	public static final int KNEEL = 1;
 	public static final int BROKEN_ARM = 2;
 	public static final int BROKEN_LEG = 4;
@@ -117,14 +126,40 @@ public final class Trauma {
 				&& body.getWidth() <= 4f && !(body instanceof CarDealerEntity) && !(body instanceof MerchantEntity merchant && merchant.isInvulnerable());
 	}
 
+	public static int torn(Entity entity) {
+		return entity.getAttachedOrElse(TORN, 0);
+	}
+
+	/** Marks a creature as shot in these parts, and laid open in those. A player's wounds are their own affair. */
+	public static void tear(LivingEntity body, int shot, int open) {
+		int all = (1 << TORN_BITS) - 1;
+		int now = torn(body) | (shot | open) & all | (open & all) << TORN_BITS;
+		if (!(body instanceof PlayerEntity) && now != torn(body)) {
+			body.setAttached(TORN, now);
+		}
+	}
+
 	/** Takes a limb off a living creature. It flies off the way the blow went. */
 	public static boolean sever(LivingEntity body, int part, Vec3d velocity) {
+		return take(body, part, velocity, true);
+	}
+
+	/** Blows a limb off a living creature: it is gone, and only scraps of it are thrown the way the blow went. */
+	public static boolean shatter(LivingEntity body, int part, Vec3d velocity) {
+		return take(body, part, velocity, false);
+	}
+
+	private static boolean take(LivingEntity body, int part, Vec3d velocity, boolean whole) {
 		if (!(body.getWorld() instanceof ServerWorld world) || !canLose(body, part)) {
 			return false;
 		}
 		body.setAttached(LOST, lost(body) | part);
 		MAIMED.put(body, Boolean.TRUE);
-		CorpseEntity.shedFrom(body, part, velocity);
+		if (whole) {
+			CorpseEntity.shedFrom(body, part, velocity);
+		} else {
+			CorpseEntity.shredFrom(body, part, velocity);
+		}
 		Vec3d at = body.getPos().add(0, body.getHeight() * ((part & LEGS) != 0 ? 0.3 : 0.65), 0);
 		CorpseEntity.bleed(world, at, 12);
 		CorpseEntity.splash(world, body.getX(), body.getY(), body.getZ(), 0.35f);

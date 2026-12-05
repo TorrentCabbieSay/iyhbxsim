@@ -76,6 +76,30 @@ class ShotgunTest {
 	}
 
 	@Test
+	void aLimbIsNotMuchToPutInTheWayOfALoadOfShot() {
+		Shotgun.Shell buck = Shotgun.Shell.BUCKSHOT;
+		float arm = 0.7f;
+		assertSame(Shotgun.Limb.WHOLE, Shotgun.limb(0f));
+		// One ball goes in and leaves the limb where it is, at any distance
+		assertSame(Shotgun.Limb.HIT, Shotgun.limb(buck.harmAt(1) * arm));
+		// Two at arm's length take it off, three leave nothing of it
+		assertSame(Shotgun.Limb.OFF, Shotgun.limb(2 * buck.harmAt(1) * arm));
+		assertSame(Shotgun.Limb.SHATTERED, Shotgun.limb(3 * buck.harmAt(2) * arm));
+		// The same two from across a field only break it
+		assertSame(Shotgun.Limb.BROKEN, Shotgun.limb(2 * buck.harmAt(22) * arm));
+		// A slug does not leave a limb to pick up, even far out
+		assertSame(Shotgun.Limb.SHATTERED, Shotgun.limb(Shotgun.Shell.SLUG.harmAt(60) * arm));
+	}
+
+	@Test
+	void aHeadDoesNotSurviveTheShotThatKillsAtCloseQuarters() {
+		Shotgun.Shell buck = Shotgun.Shell.BUCKSHOT;
+		assertTrue(Shotgun.bursts(2 * buck.harmAt(3) * 1.6f));
+		assertFalse(Shotgun.bursts(buck.harmAt(3) * 1.6f));
+		assertFalse(Shotgun.bursts(2 * buck.harmAt(40) * 1.6f));
+	}
+
+	@Test
 	void theSlideGoesBackAndComesForwardAgain() {
 		assertEquals(0f, Shotgun.slide(0f), 1e-6);
 		assertEquals(1f, Shotgun.slide(0.5f), 1e-6);

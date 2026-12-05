@@ -66,6 +66,10 @@ public class CorpseEntity extends Entity {
 	public static final int LEG_L = 16;
 	/** No part in particular: a piece of flesh. */
 	public static final int CHUNK = 32;
+	/** Under this the body carries where it was shot while it lived, as {@code Trauma.TORN} has it. */
+	public static final String TORN = "GolfTorn";
+	/** The scraps a limb that is blown apart leaves, in place of the limb. */
+	private static final int SHREDS = 3;
 	/** What is left on the road when the body is gone. */
 	public static final int STAIN = 64;
 
@@ -128,6 +132,11 @@ public class CorpseEntity extends Entity {
 				"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "fabric:attachments"}) {
 			saved.remove(key);
 		}
+		// Where it was shot goes with it, to be shown on what is left
+		int torn = dev.golfgti.combat.Trauma.torn(body);
+		if (torn != 0) {
+			saved.putInt(TORN, torn);
+		}
 		saved.putShort("DeathTime", (short) 0);
 		saved.putShort("HurtTime", (short) 0);
 		saved.putFloat("Health", 0f);
@@ -136,6 +145,15 @@ public class CorpseEntity extends Entity {
 
 	/** A limb cut off someone who goes on living: it lies where it falls like any other piece. */
 	public static void shedFrom(LivingEntity alive, int part, Vec3d velocity) {
+		shedFrom(alive, part, velocity, true);
+	}
+
+	/** The same, of a limb that did not come off in one piece: what is left of it is thrown about. */
+	public static void shredFrom(LivingEntity alive, int part, Vec3d velocity) {
+		shedFrom(alive, part, velocity, false);
+	}
+
+	private static void shedFrom(LivingEntity alive, int part, Vec3d velocity, boolean whole) {
 		if (!(alive.getWorld() instanceof ServerWorld world)) {
 			return;
 		}
@@ -151,11 +169,23 @@ public class CorpseEntity extends Entity {
 			owner.dataTracker.set(BODY, saved);
 		}
 		// Never spawned itself: it only lends the piece what it is a piece of
-		owner.shed(world, alive.getPos().add(0, alive.getHeight() * ((part & (LEG_R | LEG_L)) != 0 ? 0.25 : 0.6), 0), part, velocity, 0.35);
+		Vec3d from = alive.getPos().add(0, alive.getHeight() * ((part & (LEG_R | LEG_L)) != 0 ? 0.25 : 0.6), 0);
+		if (whole) {
+			owner.shed(world, from, part, velocity, 0.35);
+			return;
+		}
+		for (int i = 0; i < SHREDS; i++) {
+			owner.shed(world, from, CHUNK, velocity, 0.7);
+		}
 	}
 
 	/** The same, of someone a weapon has killed: {@code cut} is what the blow itself took off. */
 	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
+		return leave(dead, velocity, blood, violence, cut, 0);
+	}
+
+	/** The same; of what the blow took off, the parts in {@code shattered} are in pieces and not to be found whole. */
+	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut, int shattered) {
 		if (!(dead.getWorld() instanceof ServerWorld world) || dead.getWidth() > 4f) {
 			return null;
 		}
@@ -198,8 +228,16 @@ public class CorpseEntity extends Entity {
 		world.spawnEntity(corpse);
 		Vec3d from = dead.getPos().add(0, dead.getHeight() * 0.5, 0);
 		for (int part = HEAD; part <= LEG_L; part <<= 1) {
-			if ((torn & part) != 0) {
-				corpse.shed(world, part == HEAD ? from.add(0, dead.getHeight() * 0.35, 0) : from, part, velocity, 0.5);
+			if ((torn & part) == 0) {
+				continue;
+			}
+			Vec3d where = part == HEAD ? from.add(0, dead.getHeight() * 0.35, 0) : from;
+			if ((shattered & part) == 0) {
+				corpse.shed(world, where, part, velocity, 0.5);
+				continue;
+			}
+			for (int i = 0; i < SHREDS; i++) {
+				corpse.shed(world, where, CHUNK, velocity, 0.7);
 			}
 		}
 		for (int i = 0; i < chunks; i++) {

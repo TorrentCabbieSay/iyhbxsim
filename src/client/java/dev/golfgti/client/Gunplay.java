@@ -194,7 +194,7 @@ public final class Gunplay {
 		float push = MathHelper.sin(MathHelper.PI * MathHelper.clamp(since(ShotgunItem.loadAt(stack), now) / 7f, 0f, 1f));
 
 		// Up to the eye: the bead comes onto the middle of the view
-		matrices.translate(-0.466f * up, 0.185f * up, -0.1f * up);
+		matrices.translate(-0.466f * up, 0.185f * up, -0.42f * up);
 		// The kick comes straight back and lifts the muzzle
 		matrices.translate(0f, 0.03f * kick, 0.24f * kick * (1f - 0.35f * up));
 		matrices.translate(HAND_X, HAND_Y, HAND_Z);

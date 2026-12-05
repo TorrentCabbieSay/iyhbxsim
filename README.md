@@ -63,6 +63,7 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
   - **Aiming.** Hold the use button to bring it up to the eye and put the bead on the mark; from the hip, running or in the air it points less surely. Each shot throws the view up and it comes most of the way back.
   - **Two shells.** **Buckshot** (iron nugget, gunpowder, paper; makes four) throws nine balls at 400 m/s that spread about 3 cm for every metre: the whole load at a few paces kills nearly anything unarmoured, and past forty metres each ball has about half its force left. A **Slug** (iron ingot instead of the nugget) is one 28 g ball at 480 m/s that goes where the bead is and still kills at fifty metres. Every ball is followed on its own: it slows, falls, breaks glass and goes on through it, stops in water, and wounds where it lands, by the same rules as the hand weapons: the head takes most, a limb that takes enough of one shot comes off, and what a slug does not take off it breaks.
   - **It is loud.** The shot is heard 160 blocks away: monsters without a quarry come to look, and villagers run.
+  - **What it does shows** (since 1.38.0). A creature that has been shot carries it: holes and running blood on the parts that were hit, torn flesh where the shot laid it open, on its own body and on the body it leaves. One ball goes into a limb; two from a distance break it; two at close quarters take it off; three, or a slug, blow it apart, with nothing left of it but scraps, splinters of bone and blood, and the trunk torn where it was. The shot that kills at close quarters with two balls in the head leaves no head. What goes through comes out behind and marks the ground there.
   - The gun is two iron ingots and a flint and steel over two planks.
 - **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0): a **Machete**, a **Fire Axe** and a **Sledgehammer**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
   - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
@@ -788,7 +789,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.37.0 && git push origin v1.37.0
+git tag v1.38.0 && git push origin v1.38.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

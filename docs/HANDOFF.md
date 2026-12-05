@@ -812,3 +812,19 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   for loading in first person, the hold in third person, a zombie and a husk killed, a head taken off.
   Not checked: the sounds by ear (no audio here), slugs, glass, water, a second client watching, shooting players,
   shooting from a vehicle. A shot does nothing to a car but stop at it.
+
+## 1.38.0: what a shot does is seen
+
+- `Shotgun.limb` says what one shot's harm in one limb leaves of it (hit, broken, off, shattered) and
+  `Shotgun.bursts` whether the head goes with the shot that kills; `ShotgunItem.wound` now deals with every limb a
+  shot reached, not only the worst hit. A shattered limb is `Trauma.shatter` (the living) or the `shattered` mask of
+  `CorpseEntity.leave` (the dead): the part is gone as with `sever`, but scraps are shed in place of the limb.
+- Where a creature was shot is `Trauma.TORN`, a synced, saved attachment: six bits for parts that were hit and six
+  more for parts laid open. `client/render/WoundLayer`, a feature on every living renderer, draws the creature's own
+  model again with `wound_shot.png` / `wound_open.png` (from `gen_gore.py`) on those parts only, using the part
+  layout of `Dismember`. The textures do not know any creature's skin layout, so they are even all over.
+  A body carries it in its saved creature under `CorpseEntity.TORN`, since `drawn` strips attachments.
+- Players are not marked (`Trauma.tear`): nothing would ever take the marks off them.
+- Checked in-game: a zombie's legs shot from ten blocks (one leg off, crawling, legs and trunk torn), a husk's arm
+  shot off at three, a husk's head burst by the shot that killed it. Not checked: slugs, four-legged creatures and
+  those with one-part models, a second client.

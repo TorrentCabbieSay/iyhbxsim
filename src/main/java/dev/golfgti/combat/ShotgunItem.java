@@ -28,6 +28,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -64,9 +65,6 @@ public class ShotgunItem extends Item {
 	private static final String LOAD = "GunLoad";
 	/** Flight is followed in pieces this long, the fall of the shot being put in between them. */
 	private static final double PIECE = 8.0;
-	/** A limb that takes this much of one shot is taken off; a head that takes {@link #BURSTS} is gone. */
-	private static final float SEVERS = 9f;
-	private static final float BURSTS = 12f;
 
 	public ShotgunItem() {
 		super(new Item.Settings().maxDamage(800));
@@ -292,6 +290,7 @@ public class ShotgunItem extends Item {
 		float armLeft;
 		float legRight;
 		float legLeft;
+		float torso;
 		int count;
 		double nearest = Double.MAX_VALUE;
 		Vec3d at;
@@ -432,8 +431,7 @@ public class ShotgunItem extends Item {
 					hits.legLeft += harm;
 				}
 			}
-			default -> {
-			}
+			default -> hits.torso += harm;
 		}
 		if (distance < hits.nearest) {
 			hits.nearest = distance;
@@ -451,28 +449,89 @@ public class ShotgunItem extends Item {
 		body.takeKnockback(Math.min(0.5, 0.06 + harm * 0.012), -look.x, -look.z);
 		body.velocityModified = true;
 		world.playSound(null, at.x, at.y, at.z, GolfGti.BODY_HIT, SoundCategory.PLAYERS, Math.min(1f, 0.3f + harm / 12f), 1.1f);
-		CorpseEntity.bleed(world, at, harm * 0.9);
+		CorpseEntity.bleed(world, at, harm * 1.4);
 		if (harm >= 6f) {
-			// What goes through comes out behind
+			// What goes through comes out behind, and brings a good deal with it
+			Vec3d out = at.add(look.multiply(body.getWidth() * 0.5 + 0.15));
+			spray(world, FLESH, out, look, Math.min(14, (int) harm), 0.3);
+			CorpseEntity.bleed(world, out, harm * 0.7);
 			CorpseEntity.splash(world, body.getX() + look.x * 0.9, body.getY(), body.getZ() + look.z * 0.9, Math.min(0.4f, harm / 40f));
+			CorpseEntity.splash(world, body.getX() + look.x * 2.2, body.getY(), body.getZ() + look.z * 2.2, Math.min(0.25f, harm / 70f));
 		}
 		if (hits.nearest < 2.5) {
 			Trauma.stain(player, Math.min(12f, harm * 0.5f));
 		}
 
-		float arm = Math.max(hits.armRight, hits.armLeft);
-		float leg = Math.max(hits.legRight, hits.legLeft);
-		int limb = 0;
-		if (Math.max(arm, leg) >= SEVERS) {
-			limb = arm >= leg ? hits.armRight >= hits.armLeft ? CorpseEntity.ARM_R : CorpseEntity.ARM_L
-					: hits.legRight >= hits.legLeft ? CorpseEntity.LEG_R : CorpseEntity.LEG_L;
+		// What the shot has done to each part of it
+		int[] parts = {CorpseEntity.ARM_R, CorpseEntity.ARM_L, CorpseEntity.LEG_R, CorpseEntity.LEG_L};
+		float[] taken = {hits.armRight, hits.armLeft, hits.legRight, hits.legLeft};
+		int shot = (hits.head > 0f ? CorpseEntity.HEAD : 0) | (hits.torso > 0f ? Trauma.TORSO : 0);
+		int open = (hits.head >= Shotgun.OPENS ? CorpseEntity.HEAD : 0) | (hits.torso >= Shotgun.OPENS * 1.6f ? Trauma.TORSO : 0);
+		int off = 0;
+		int shattered = 0;
+		int broken = 0;
+		for (int i = 0; i < parts.length; i++) {
+			Shotgun.Limb fate = Shotgun.limb(taken[i]);
+			if (fate == Shotgun.Limb.WHOLE) {
+				continue;
+			}
+			shot |= parts[i];
+			if (fate != Shotgun.Limb.HIT) {
+				open |= parts[i];
+			}
+			if (fate == Shotgun.Limb.BROKEN) {
+				broken |= parts[i];
+			} else if (fate == Shotgun.Limb.OFF || fate == Shotgun.Limb.SHATTERED) {
+				off |= parts[i];
+				// A limb gone at the shoulder or the hip leaves the trunk torn where it was
+				open |= Trauma.TORSO;
+				if (fate == Shotgun.Limb.SHATTERED) {
+					shattered |= parts[i];
+				}
+			}
 		}
-		if (body.isDead()) {
-			int off = hits.head >= BURSTS ? CorpseEntity.HEAD : limb;
-			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, off == CorpseEntity.HEAD ? 19.5f : 12f, off);
+		boolean dead = body.isDead();
+		if (dead && Shotgun.bursts(hits.head) && !body.isBaby()) {
+			off |= CorpseEntity.HEAD;
+			shattered |= CorpseEntity.HEAD;
+		}
+		Trauma.tear(body, shot, open);
+
+		// Its own right hand, to know where its limbs are
+		double bodyYaw = Math.toRadians(body.bodyYaw);
+		Vec3d bodyRight = new Vec3d(-Math.cos(bodyYaw), 0, -Math.sin(bodyYaw));
+		Vec3d thrown = new Vec3d(look.x * 0.3, 0.15, look.z * 0.3);
+		if (dead) {
+			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, Math.min(19.5f, 12f + harm * 0.25f), off, shattered);
+		}
+		boolean lost = false;
+		for (int part = CorpseEntity.HEAD; part <= CorpseEntity.LEG_L; part <<= 1) {
+			if ((off & part) == 0) {
+				continue;
+			}
+			boolean pieces = (shattered & part) != 0;
+			if (!dead && !(pieces ? Trauma.shatter(body, part, thrown) : Trauma.sever(body, part, thrown))) {
+				// Not something that can lose it and live: the bone is broken instead
+				broken |= part;
+				continue;
+			}
+			lost = true;
+			if (pieces && !body.isBaby()) {
+				boolean leg = (part & Trauma.LEGS) != 0;
+				double side = part == CorpseEntity.HEAD ? 0 : (part & (CorpseEntity.ARM_R | CorpseEntity.LEG_R)) != 0 ? 1 : -1;
+				double up = part == CorpseEntity.HEAD ? 0.9 : leg ? 0.25 : 0.68;
+				burst(world, body.getPos().add(bodyRight.multiply(side * body.getWidth() * (leg ? 0.22 : 0.55))).add(0, body.getHeight() * up, 0), look);
+			}
+		}
+		if (lost && hits.nearest < 4) {
+			Trauma.stain(player, 10f);
+		}
+		if (dead) {
 			return;
 		}
 		int ticks = MathHelper.clamp((int) (harm * 14), 40, 300);
+		float arm = Math.max(hits.armRight, hits.armLeft);
+		float leg = Math.max(hits.legRight, hits.legLeft);
 		if (hits.head >= 3f) {
 			body.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, 2, false, false));
 			if (body instanceof PlayerEntity) {
@@ -490,14 +549,34 @@ public class ShotgunItem extends Item {
 			body.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, ticks, 2, false, false));
 		}
 		Wounds.open(body, harm);
-		if (limb != 0) {
-			if (Trauma.sever(body, limb, new Vec3d(look.x * 0.3, 0.15, look.z * 0.3)) && hits.nearest < 4) {
-				Trauma.stain(player, 10f);
-			}
-		} else if (shell == Shotgun.Shell.SLUG && Math.max(arm, leg) >= 6f) {
-			// A slug that does not take the limb off breaks what is in it
-			Trauma.breakBone(body, leg > arm, Math.max(arm, leg));
+		if ((broken & Trauma.LEGS) != 0) {
+			Trauma.breakBone(body, true, Math.max(6f, leg));
 		}
+		if ((broken & Trauma.ARMS) != 0) {
+			Trauma.breakBone(body, false, Math.max(6f, arm));
+		}
+	}
+
+	private static final BlockStateParticleEffect FLESH = new BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.NETHER_WART_BLOCK.getDefaultState());
+	private static final ItemStackParticleEffect BONE = new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(net.minecraft.item.Items.BONE));
+
+	/** Bits thrown one at a time, each more or less this way. */
+	private static void spray(ServerWorld world, net.minecraft.particle.ParticleEffect what, Vec3d from, Vec3d towards, int count, double scatter) {
+		Random random = world.random;
+		for (int i = 0; i < count; i++) {
+			world.spawnParticles(what, from.x + (random.nextDouble() - 0.5) * 0.2, from.y + (random.nextDouble() - 0.5) * 0.2, from.z + (random.nextDouble() - 0.5) * 0.2, 0,
+					towards.x + (random.nextDouble() - 0.5) * 2 * scatter, towards.y + 0.2 + (random.nextDouble() - 0.5) * 2 * scatter, towards.z + (random.nextDouble() - 0.5) * 2 * scatter,
+					0.25 + random.nextDouble() * 0.35);
+		}
+	}
+
+	/** A limb, or a head, that the shot has not left in one piece: flesh, splinters of bone and a great deal of blood. */
+	private static void burst(ServerWorld world, Vec3d at, Vec3d look) {
+		spray(world, FLESH, at, look, 22, 0.55);
+		spray(world, BONE, at, look, 7, 0.45);
+		CorpseEntity.bleed(world, at, 26);
+		CorpseEntity.splash(world, at.x + look.x * 1.4, at.y - 0.5, at.z + look.z * 1.4, 0.3f);
+		world.playSound(null, at.x, at.y, at.z, GolfGti.GORE_SPLAT, SoundCategory.PLAYERS, 1f, 0.75f + world.random.nextFloat() * 0.2f);
 	}
 
 	/** A shot is heard by everything: what hunts comes to see, and villagers do not stay to. */

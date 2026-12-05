@@ -134,6 +134,31 @@ public final class Shotgun {
 	private Shotgun() {
 	}
 
+	/** What one shot's worth of harm in one limb leaves of it. */
+	public enum Limb {
+		WHOLE, HIT, BROKEN, OFF, SHATTERED
+	}
+
+	/** Harm in one part, from one shot, that lays it open: the wound is one that shows from across a field. */
+	public static final float OPENS = 4.5f;
+
+	/**
+	 * A limb is not much to put in the way of a load of shot. One ball goes into it; the bone does not stand up to
+	 * what is left of two at a distance; two at close quarters take it off; and three, or a slug, leave nothing to
+	 * pick up.
+	 */
+	public static Limb limb(float harm) {
+		if (harm <= 0f) {
+			return Limb.WHOLE;
+		}
+		return harm >= 6.5f ? Limb.SHATTERED : harm >= OPENS ? Limb.OFF : harm >= 3.4f ? Limb.BROKEN : Limb.HIT;
+	}
+
+	/** Whether a head that took this much of the shot that killed is still there. */
+	public static boolean bursts(float head) {
+		return head >= 9f;
+	}
+
 	/** Where the fore-end is, 0 forward to 1 right back, this far (0 to 1) through the working of the slide. */
 	public static float slide(float through) {
 		if (through <= 0f || through >= 1f) {
