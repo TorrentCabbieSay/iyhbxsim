@@ -119,6 +119,11 @@ public final class Dismember {
 		return joint != null ? joint : new float[] {part.pivotX, part.pivotY, part.pivotZ};
 	}
 
+	/** What this model is made of: its head and limbs under the piece each is, and the rest of it under 0. */
+	public static Map<Integer, List<ModelPart>> parts(EntityModel<?> model) {
+		return layout(model).parts;
+	}
+
 	private static Layout layout(EntityModel<?> model) {
 		return LAYOUTS.computeIfAbsent(model, Dismember::read);
 	}

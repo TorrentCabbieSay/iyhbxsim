@@ -62,6 +62,9 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 			made = null;
 		}
 		if (made instanceof LivingEntity living) {
+			if (corpse.body().contains(CorpseEntity.TORN)) {
+				living.setAttached(dev.golfgti.combat.Trauma.TORN, corpse.body().getInt(CorpseEntity.TORN));
+			}
 			living.deathTime = 0;
 			living.hurtTime = 0;
 			living.setYaw(0f);

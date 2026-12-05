@@ -107,6 +107,57 @@ def on_weapon(name):
     return img
 
 
+def lattice(x, y, cell, seed):
+    """Noise that hangs together over about a cell's width, 0 to 1."""
+    gx, gy = x / cell, y / cell
+    x0, y0 = int(gx), int(gy)
+    fx, fy = gx - x0, gy - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    top = noise(x0, y0, seed) * (1 - fx) + noise(x0 + 1, y0, seed) * fx
+    bottom = noise(x0, y0 + 1, seed) * (1 - fx) + noise(x0 + 1, y0 + 1, seed) * fx
+    return top * (1 - fy) + bottom * fy
+
+
+def wound_shot():
+    """Where shot has gone in: holes, each with a ring of blood round it and a run of it below. It is laid over the
+    skin of whatever creature was hit, whose layout is not known, so it is the same all over."""
+    img = np.zeros((64, 64, 4), dtype=np.uint8)
+    for cy in range(0, 64, 4):
+        for cx in range(0, 64, 4):
+            if noise(cx, cy, 71) > 0.5:
+                continue
+            x = cx + int(noise(cx, cy, 72) * 3)
+            y = cy + int(noise(cx, cy, 73) * 2)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1)):
+                if 0 <= x + dx < 64 and 0 <= y + dy < 64 and noise(x + dx, y + dy, 74) > 0.3:
+                    img[y + dy, x + dx] = (*FRESH, 190)
+            for run in range(1, 2 + int(noise(cx, cy, 75) * 4)):
+                if y + run < 64:
+                    img[y + run, x] = (*(FRESH if run < 2 else DARK), 215 - run * 28)
+            img[y, x] = (28, 2, 4, 255)
+    return img
+
+
+def wound_open():
+    """Where it has been laid open: torn flesh, wet and dark, deepest in the middle, with bone showing here and there."""
+    img = np.zeros((64, 64, 4), dtype=np.uint8)
+    for y in range(64):
+        for x in range(64):
+            depth = lattice(x, y, 3.0, 81) * 0.75 + noise(x, y, 82) * 0.25
+            if depth < 0.42:
+                continue
+            t = min(1.0, (depth - 0.42) / 0.36)
+            wet = noise(x, y, 83)
+            if t > 0.75 and wet > 0.9:
+                rgb = (222, 206, 186)
+            elif t > 0.55:
+                rgb = (58 + 30 * wet, 4, 8)
+            else:
+                rgb = tuple(FRESH[i] + (DARK[i] - FRESH[i]) * t + (26 * wet if i == 0 else 0) for i in range(3))
+            img[y, x] = (int(min(255, rgb[0])), int(rgb[1]), int(rgb[2]), int(150 + 105 * t))
+    return img
+
+
 def save(img, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     Image.fromarray(img, "RGBA").save(path)
@@ -115,6 +166,8 @@ def save(img, path):
 if __name__ == "__main__":
     save(hands(), "%s/textures/entity/blood_hands.png" % ASSETS)
     save(body(), "%s/textures/entity/blood_body.png" % ASSETS)
+    save(wound_shot(), "%s/textures/entity/wound_shot.png" % ASSETS)
+    save(wound_open(), "%s/textures/entity/wound_open.png" % ASSETS)
     for weapon in WEAPONS:
         save(on_weapon(weapon), "%s/textures/item/%s_blood.png" % (ASSETS, weapon))
     print("gore textures written")

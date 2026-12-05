@@ -68,6 +68,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		dev.golfgti.client.render.Ragdoll.register();
 		dev.golfgti.client.render.DragRope.register();
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			helper.register(woundLayer(renderer));
 			if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player) {
 				helper.register(new dev.golfgti.client.render.BloodLayer(player));
 			}
@@ -104,7 +105,9 @@ public class GolfGtiClient implements ClientModInitializer {
 		QualityClient.register();
 		RadioPlayer.register();
 		ClientTickEvents.START_CLIENT_TICK.register(GearLever::tick);
-		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> GearLever.claimsAttack() || Swordplay.claimsAttack(player, clickCount));
+		ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> GearLever.claimsAttack() || Swordplay.claimsAttack(player, clickCount) || Gunplay.claimsAttack(player, clickCount));
+		Gunplay.register();
+		ClientTickEvents.END_CLIENT_TICK.register(Gunplay::tick);
 		ClientTickEvents.START_CLIENT_TICK.register(DriverControls::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(CarSounds::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(Swordplay::tick);
@@ -116,5 +119,11 @@ public class GolfGtiClient implements ClientModInitializer {
 		});
 		HudRenderCallback.EVENT.register(DashHud::render);
 		HudRenderCallback.EVENT.register(Swordplay::render);
+	}
+
+	/** Every creature shows where it has been shot, whatever its renderer and its model are. */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static net.minecraft.client.render.entity.feature.FeatureRenderer woundLayer(net.minecraft.client.render.entity.LivingEntityRenderer<?, ?> renderer) {
+		return new dev.golfgti.client.render.WoundLayer(renderer);
 	}
 }

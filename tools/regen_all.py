@@ -27,6 +27,7 @@ STEPS = [
     ("collision", "gen_collision.py", True, "data/golfgti/collision.json, measured from the meshes above"),
     ("items", "gen_items.py", True, "workshop item and fuel pump textures, models, recipes"),
     ("gore", "gen_gore.py", True, "blood on players and on the hand weapons (reads the weapon icons)"),
+    ("shotgun", "gen_shotgun.py", True, "the shotgun: its models, one for each place of the fore-end, its sheet and the shells"),
     ("damage", "gen_damage.py", True, "crack, scratch, dirt, rain drop and blood overlay textures"),
     ("fx", "gen_fx.py", True, "particle sprites and their definitions, lamp glow, light pool and skid tread textures"),
     ("gui", "gen_gui.py", True, "instrument cluster sheet and the shared screen widgets"),
