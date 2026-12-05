@@ -59,8 +59,7 @@
   "club_music": {"subtitle": "subtitles.golfgti.club_music", "sounds": [{"name": "golfgti:club_music", "stream": true}]},
   "club_music_muffled": {"sounds": [{"name": "golfgti:club_music_muffled", "stream": true}]},
   "club_crowd": {"sounds": [{"name": "golfgti:club_crowd", "stream": true}]},
-  "club_tip": {"subtitle": "subtitles.golfgti.club_tip", "sounds": [{"name": "golfgti:club_tip", "attenuation_distance": 16}]}
-,
+  "club_tip": {"subtitle": "subtitles.golfgti.club_tip", "sounds": [{"name": "golfgti:club_tip", "attenuation_distance": 16}]},
   "melee_swing_light": {"subtitle": "subtitles.golfgti.melee_swing_light", "sounds": [{"name": "golfgti:melee_swing_light_1", "attenuation_distance": 16}, {"name": "golfgti:melee_swing_light_2", "attenuation_distance": 16}, {"name": "golfgti:melee_swing_light_3", "attenuation_distance": 16}]},
   "melee_swing_heavy": {"subtitle": "subtitles.golfgti.melee_swing_heavy", "sounds": [{"name": "golfgti:melee_swing_heavy_1", "attenuation_distance": 20}, {"name": "golfgti:melee_swing_heavy_2", "attenuation_distance": 20}]},
   "melee_cut": {"subtitle": "subtitles.golfgti.melee_cut", "sounds": [{"name": "golfgti:melee_cut_1", "attenuation_distance": 24}, {"name": "golfgti:melee_cut_2", "attenuation_distance": 24}, {"name": "golfgti:melee_cut_3", "attenuation_distance": 24}]},
