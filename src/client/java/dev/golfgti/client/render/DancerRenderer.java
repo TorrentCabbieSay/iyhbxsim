@@ -13,7 +13,7 @@ import net.minecraft.util.math.RotationAxis;
 /** Draws a dancer going round her pole. She herself stays where she is: only the figure turns. */
 public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel> {
 	/** One skin a look and a costume, in the orders of {@link DancerEntity#look()} and {@link DancerEntity#costume()}: tools/dancer_art.py. */
-	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red", "ebony", "silver"};
+	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red", "ebony", "silver", "male"};
 	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street"};
 	private static final Identifier[][] TEXTURES = new Identifier[LOOKS.length][COSTUMES.length];
 

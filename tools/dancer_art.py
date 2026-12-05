@@ -17,6 +17,8 @@ LOOKS = (
     ("red", (242, 198, 166), (196, 74, 38), (60, 150, 110), (38, 178, 168), "tails", (90, 160, 150), (222, 80, 84)),
     ("ebony", (134, 90, 64), (34, 24, 26), (150, 104, 60), (244, 160, 44), "curls", (190, 130, 60), (150, 50, 62)),
     ("silver", (228, 180, 146), (216, 208, 228), (96, 170, 200), (120, 150, 240), "braid", (150, 150, 204), (204, 84, 110)),
+    # The man among them: no paint on his eyes or lips, hair cut short
+    ("male", (214, 170, 132), (58, 40, 30), (80, 120, 160), (60, 110, 220), "short", (190, 148, 114), (176, 112, 98)),
 )
 # In the order of DancerEntity.costume(); those from lingerie on are seen only in the VIP room, and only where the
 # game rule allows. Topless is the lingerie without its bra; nude is nothing but her heels, and is not chosen but
@@ -344,8 +346,9 @@ FRINGE = {
     "tails": ["XXXXXXXX", "XXX..XXX", "X......X", "X......X", "X......X"],                            # parted in the middle
     "curls": ["XXXXXXXX", "XXXXXXXX", "XXX..XXX", "X......X", "X......X", "X......X"],                # a cloud of it
     "braid": ["XXXXXXXX", "XXXXXX.X", "XX.....X", "X......."],                                        # combed across
+    "short": ["XXXXXXXX", "XX....XX"],                                                                # cut close
 }
-SIDE_ROWS = {"long": 16, "bob": 16, "ponytail": 7, "tails": 9, "curls": 16, "braid": 8}
+SIDE_ROWS = {"long": 16, "bob": 16, "ponytail": 7, "tails": 9, "curls": 16, "braid": 8, "short": 6}
 
 
 def head(s, p):
@@ -378,13 +381,18 @@ def head(s, p):
             px(m(x), 8, tone(p.eye, -0.1)); px(m(x), 9, tone(p.eye, 0.2))
         px(m(4), 8, (24, 18, 30)); px(m(3), 8, (255, 255, 255))                                       # pupil, catch-light
         px(m(2), 10, tone(skin, -0.14)); px(m(3), 10, tone(skin, -0.1)); px(m(4), 10, tone(skin, -0.1))
-        for x, y in ((2, 11), (3, 11), (4, 11), (3, 12)):                                             # blush
+        for x, y in () if p.style == "short" else ((2, 11), (3, 11), (4, 11), (3, 12)):                                             # blush
             px(m(x), y, (min(255, skin[0] + 10), skin[1] - 26, skin[2] - 10))
     px(7, 10, tone(skin, -0.12)); px(8, 10, tone(skin, -0.2)); px(7, 9, tone(skin, 0.08))            # nose
     for x in (6, 7, 8, 9):
         px(x, 12, tone(p.lips, -0.15)); px(x, 13, p.lips)
     px(7, 12, tone(p.lips, -0.3)); px(8, 12, tone(p.lips, -0.3))                                      # the bow of the lip
     px(7, 13, tone(p.lips, 0.35)); px(5, 12, tone(skin, -0.12)); px(10, 12, tone(skin, -0.12))
+    if p.style == "short":                                             # a shadow of beard along the jaw
+        for x in range(2, 14):
+            px(x, 14, tone(skin, -0.26 if x % 2 else -0.2))
+        for x in (3, 4, 11, 12):
+            px(x, 13, tone(skin, -0.2))
     # the hair proper is the outer layer of the head, so it stands off the face
     rows = SIDE_ROWS[p.style]
     fringe = FRINGE[p.style]
@@ -540,26 +548,36 @@ def body_shin(face, x, y, w, h):
     return 0.0
 
 
+# What of the man is bare whatever the costume: his is a bow tie, cuffs, and what he wears from the hips down
+MALE_BARE = (CHEST, WAIST, ARM, FOREARM, THIGH)
+
+
 def skin(look, costume):
     """The sheet of one dancer in one costume."""
     p = Palette(look, costume)
     s = Sheet()
     head(s, p)
     c = p.costume
+    male = p.style == "short"
 
     def part(box, fn, extra=None, bare=True, body=None):
         def colour(face, x, y, w, h):
             # Nude, every part is skin whatever its costume would put there; the bust says for itself
-            material = "skin" if c == "nude" and bare else fn(c, face, x, y, w, h)
+            if male and box in MALE_BARE:
+                material = "skin"
+            elif male and not bare:                 # his chest: no cup to it
+                material = "nipple" if face == "front" and x in (3, 4) and y in (4, 5) else "skin"
+            else:
+                material = "skin" if c == "nude" and bare else fn(c, face, x, y, w, h)
             col = p.colour(material, face, x, y, w, h)
-            if body and material == "skin" and (c == "nude" or c == "topless" and box is CHEST):
-                col = tone(col, body(face, x, y, w, h))
+            if body and material == "skin" and (male or c == "nude" or c == "topless" and box is CHEST):
+                col = tone(col, body(face, x, y, w, h) * (1.7 if male else 1.0))
             return extra(face, x, y, w, h, col) if extra else col
         s.paint(box, colour)
     part(CHEST, chest, body=body_chest)
 
     def belly(face, x, y, w, h, col):
-        if face == "front" and (c == "nude" or waist(c, face, x, y, w, h) == "skin"):
+        if face == "front" and (male or c == "nude" or waist(c, face, x, y, w, h) == "skin"):
             if (x, y) in ((5, 3), (6, 3)):
                 return tone(p.skin, -0.28)                                                            # navel
             if c == "nude" and (x, y) in ((5, 2), (6, 2)):
@@ -581,6 +599,10 @@ def skin(look, costume):
     part(HIPS, hips, groin, body=body_hips)
     for side in (0, 1):
         def cup(face, x, y, w, h, col, side=side):
+            if male:
+                if face == "front" and not (x in (3, 4) and y in (4, 5)):
+                    return tone(col, -0.14 if y == h - 1 else 0.06 if y in (1, 2) else 0.0)
+                return col
             if face == "front":
                 inner = x == (w - 1 if side == 0 else 0)
                 if bust(c, side, face, x, y, w, h) == "gold":
@@ -614,6 +636,17 @@ def skin(look, costume):
     part(FOREARM, forearm, body=body_forearm)
     part(THIGH, thigh, body=body_thigh)
     part(SHIN, shin, body=body_shin)
+    if male and c not in ("topless", "nude"):       # a bow tie at his throat and a cuff at each wrist
+        fx, fy, _, _ = s.rects(CHEST)["front"]
+        for x, y in ((5, 0), (6, 0), (9, 0), (10, 0), (5, 1), (6, 1), (9, 1), (10, 1), (6, 2), (9, 2)):
+            s.put(fx + x, fy + y, tone(p.accent, 0.05))
+        for x, y in ((7, 0), (8, 0), (7, 1), (8, 1)):
+            s.put(fx + x, fy + y, tone(p.accent, -0.3))
+        for face, (x0, y0, fw, fh) in s.rects(FOREARM).items():
+            if face not in ("top", "bottom"):
+                for x in range(fw):
+                    for y in (fh - 5, fh - 4):
+                        s.put(x0 + x, y0 + y, (240, 240, 246))
     s.paint(TOE, lambda face, x, y, w, h: p.colour("sole" if face == "bottom" else "boot", face, 9, y, w, h))
     s.paint(HEEL, lambda face, x, y, w, h: p.colour("sole", face, x, y, w, h))
     return s.image()

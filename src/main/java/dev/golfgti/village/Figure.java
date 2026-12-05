@@ -13,6 +13,7 @@ public record Figure(float height, float bust, float waist, float hips, float li
 			new Figure(1.03f, 0.94f, 0.95f, 1.00f, 0.97f),     // red: tall, lean
 			new Figure(1.01f, 1.20f, 1.00f, 1.20f, 1.08f),     // ebony: full
 			new Figure(0.99f, 1.06f, 0.90f, 1.08f, 0.98f),     // silver: narrow in the waist
+			new Figure(1.06f, 0.80f, 1.10f, 0.94f, 0.95f),     // the man: tall, straight from chest to hip
 	};
 
 	public static Figure of(int look) {
