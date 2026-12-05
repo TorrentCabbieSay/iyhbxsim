@@ -404,63 +404,6 @@ def dealership_sign_icon():
 
 
 WOOD = ramp((122, 84, 48), 5)
-
-
-def machete():
-    """Point up and to the right, as a held item is drawn: a broad blade that widens to a clipped point, on a riveted black grip."""
-    sp = Sprite()
-    blade = poly_mask(S, S, [(8, 21), (25, 4), (29, 3), (30, 7), (27, 11), (12, 24)])
-    u = (sp.X + sp.Y - 29) / 9.0
-    sp.fill(blade, STEEL, np.clip(0.3 + u * 0.6, 0, 1))
-    for k in range(0, 14):
-        sp.px(13 + k, 23 - k, STEEL[4])
-    sp.px(28, 10, STEEL[4]); sp.px(29, 8, STEEL[4]); sp.px(30, 6, STEEL[4])
-    _bar(sp, (3, 29), (9, 23), 3, BLACKP)
-    sp.px(5, 27, BRASS[3]); sp.px(8, 24, BRASS[3])
-    sp.outline()
-    return sp
-
-
-def fire_axe():
-    """A red head on a long haft with a rubber grip: a ground edge to one side, a pick to the other."""
-    sp = Sprite()
-    _bar(sp, (3, 29), (25, 7), 2, WOOD)
-    head = poly_mask(S, S, [(21, 11), (13, 9), (11, 6), (17, 0), (20, 2), (26, 6)]) | poly_mask(S, S, [(22, 10), (26, 6), (31, 13)])
-    u = (sp.X - sp.Y + 4) / 22.0
-    sp.fill(head, RED, np.clip(0.3 + u * 0.6, 0, 1))
-    sp.fill(poly_mask(S, S, [(13, 9), (11, 6), (17, 0), (20, 2), (18, 3), (14, 7)]), STEEL, np.clip(0.4 + u, 0, 1))
-    sp.px(30, 12, STEEL[4]); sp.px(31, 13, STEEL[4])
-    _bar(sp, (4, 28), (8, 24), 3, RUBBER)
-    sp.outline()
-    return sp
-
-
-def sledgehammer():
-    """A long wooden haft through a square steel head, struck bright on both faces."""
-    sp = Sprite()
-    _bar(sp, (3, 29), (23, 9), 2, WOOD)
-    _bar(sp, (18, 4), (28, 14), 7, DARKSTEEL)
-    for (x0, y0), (x1, y1) in (((15, 6), (20, 1)), ((26, 17), (31, 12))):
-        _bar(sp, (x0, y0), (x1, y1), 2, STEEL)
-    _bar(sp, (22, 8), (24, 10), 3, STEEL)
-    sp.outline()
-    return sp
-
-
-def brass_knuckles():
-    """Four rings in a row across the fingers, on a bar that lies in the palm."""
-    sp = Sprite()
-    _bar(sp, (6, 15), (17, 26), 3, BRASS)
-    for x, y in ((8, 13), (19, 24)):
-        _bar(sp, (x, y), (x + 3, y - 3), 2, BRASS)
-    for k in range(4):
-        cx, cy = 11.5 + k * 4.4, 7.5 + k * 4.4
-        ring = ellipse_mask(S, S, (cx - 3.6, cy - 3.6, cx + 3.6, cy + 3.6)) & ~ellipse_mask(S, S, (cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4))
-        sp.fill(ring, BRASS, sphere(sp, cx, cy, 5))
-    sp.outline()
-    return sp
-
-
 CLOTH = ramp((226, 222, 208), 5)
 LEATHER = ramp((92, 56, 36), 5)
 
