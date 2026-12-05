@@ -22,7 +22,7 @@ public abstract class HeldItemRendererMixin {
 			MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
 		if (hand == Hand.MAIN_HAND && item.getItem() instanceof WeaponItem) {
 			Swordplay.pose(matrices, tickDelta);
-		} else if (hand == Hand.MAIN_HAND && item.getItem() instanceof dev.golfgti.combat.ShotgunItem) {
+		} else if (hand == Hand.MAIN_HAND && (item.getItem() instanceof dev.golfgti.combat.ShotgunItem || item.getItem() instanceof dev.golfgti.combat.RevolverItem)) {
 			dev.golfgti.client.Gunplay.pose(matrices, tickDelta, item);
 		}
 	}
