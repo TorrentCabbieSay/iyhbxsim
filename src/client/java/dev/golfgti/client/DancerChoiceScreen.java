@@ -14,15 +14,15 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 /**
- * Who dances in the VIP room: the four, each dancing in her card under her name, and below them what she is to
+ * Who dances in the VIP room: every look there is, each dancing in her card under her name, and below them what she is to
  * wear. A card is picked by clicking it; the button under the costumes sends the choice.
  */
 public class DancerChoiceScreen extends Screen {
 	// Those that can be asked for: she is not asked to wear nothing, but tipped
 	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless"};
-	private static final int CARD_W = 68;
+	private static final int CARD_W = 60;
 	private static final int CARD_H = 116;
-	private static final int GAP = 6;
+	private static final int GAP = 5;
 	private static final int ASK_W = 104;
 	private static final int WIDTH = DancerEntity.LOOKS * CARD_W + (DancerEntity.LOOKS - 1) * GAP;
 
@@ -140,7 +140,7 @@ public class DancerChoiceScreen extends Screen {
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {
 			int x = this.left + i * (CARD_W + GAP);
 			if (this.figures[i] != null) {
-				InventoryScreen.drawEntity(context, x, this.top, x + CARD_W, this.top + CARD_H - 14, 44, 0.0625f, mouseX, mouseY, this.figures[i]);
+				InventoryScreen.drawEntity(context, x, this.top, x + CARD_W, this.top + CARD_H - 14, 42, 0.0625f, mouseX, mouseY, this.figures[i]);
 			}
 			context.drawCenteredTextWithShadow(this.textRenderer, name(i), x + CARD_W / 2, this.top + CARD_H - 12, i == this.look ? 0xFFE84C9A : 0xFFD8D0DC);
 		}

@@ -291,6 +291,12 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.56.0 the dancers differ in more than colouring. There are six looks, the two new ones dark-skinned
+  with a cloud of black curls and tanned with a silver plait; and each look has a build of its own: height,
+  bust, waist, hips and legs (`village/Figure.java`). More of her moves as she does: her cheeks are weights on
+  springs as her bust is, the thighs give under them, and hanging hair trails and swings by the same physics
+  and is flung out in a spin. At the pole there are four more routines: a wave run down her body, a twerk, a
+  lean back from the pole with a leg swung up, and floor work on her knees and on all fours.
 - Since 1.55.0 the cleft between a bare dancer's cheeks and the underside between her legs are in shadow,
   deepest along the middle, where before they were flat skin.
 - Since 1.54.0 a bare dancer's body is painted in more detail: collarbones and breastbone, ribs under the

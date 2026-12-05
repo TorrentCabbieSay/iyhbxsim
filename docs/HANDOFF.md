@@ -1042,4 +1042,19 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   sheet, and `body_chest` over the topless one. A new material `areola` rings the nipple; the bare bust is shaded
   round. The other costumes' sheets are unchanged.
 - No genital detail is drawn, on purpose: a patch of hair and the creases of the hips are all there is.
+
+
+## 1.56.0: builds, more looks, more that moves, more routines
+
+- `DancerEntity.LOOKS` is 6 (`ebony` with the hair `curls`, `silver` with `braid`): `tools/dancer_art.py` paints
+  them, `DancerRenderer.LOOKS` names them, `DancerModel` has the two hair parts. A VIP dancer saved with four
+  look names gets the other two when she next settles.
+- `village/Figure.java` is the build of each look. `DancerModel.apply` scales `pelvis`, `belly` (the boxes of the
+  hips and waist are now children of those joints, so that scaling them does not scale what they carry), bust,
+  cheeks and legs; `DancerRenderer.scale` her height.
+- `DancerModel.Soft` holds a `Bounce` for each side of the bust, each cheek and the hair. `bounce()` walks the
+  frame from hips to chest to head and sets cheeks (and the width of the thighs, undone on the shins), bust,
+  and the hanging hair parts.
+- Routines at the pole, in order: `ROUND SPIN WAVE CLIMB TWERK LEAN FLOOR KNEEL`; `CYCLE` 1375 ticks. A pose has a
+  new slot `RAISE`, added to the hips' height whatever `GROUND` is (on her knees the shins lie on the floor).
 \n

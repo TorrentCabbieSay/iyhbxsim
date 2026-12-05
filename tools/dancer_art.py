@@ -1,4 +1,4 @@
-"""The skins of the Vanilla Unicorn's dancers: four looks, three costumes each.
+"""The skins of the Vanilla Unicorn's dancers: six looks, three costumes each and those of the VIP room.
 
 A sheet is 128x128 but DancerModel reads it as 64x64, so there are two pixels to a model unit: room for a
 face, make-up and the cut of a costume. Boxes below are (u, v, width, height, depth) in model units and match
@@ -15,6 +15,8 @@ LOOKS = (
     ("brunette", (216, 164, 124), (96, 58, 36), (92, 140, 70), (208, 44, 62), "ponytail", (150, 96, 70), (186, 44, 58)),
     ("raven", (246, 210, 186), (40, 32, 48), (120, 96, 170), (146, 84, 214), "bob", (120, 90, 170), (170, 36, 74)),
     ("red", (242, 198, 166), (196, 74, 38), (60, 150, 110), (38, 178, 168), "tails", (90, 160, 150), (222, 80, 84)),
+    ("ebony", (134, 90, 64), (34, 24, 26), (150, 104, 60), (244, 160, 44), "curls", (190, 130, 60), (150, 50, 62)),
+    ("silver", (228, 180, 146), (216, 208, 228), (96, 170, 200), (120, 150, 240), "braid", (150, 150, 204), (204, 84, 110)),
 )
 # In the order of DancerEntity.costume(); those from lingerie on are seen only in the VIP room, and only where the
 # game rule allows. Topless is the lingerie without its bra; nude is nothing but her heels, and is not chosen but
@@ -340,8 +342,10 @@ FRINGE = {
     "bob": ["XXXXXXXX", "XXXXXXXX", "XXXXXXXX", "X......X", "X......X", "X......X", "X......X"],      # a full fringe
     "ponytail": ["XXXXXXXX", "X......X", "X......X", "X......."],                                     # drawn back, a loose strand
     "tails": ["XXXXXXXX", "XXX..XXX", "X......X", "X......X", "X......X"],                            # parted in the middle
+    "curls": ["XXXXXXXX", "XXXXXXXX", "XXX..XXX", "X......X", "X......X", "X......X"],                # a cloud of it
+    "braid": ["XXXXXXXX", "XXXXXX.X", "XX.....X", "X......."],                                        # combed across
 }
-SIDE_ROWS = {"long": 16, "bob": 16, "ponytail": 7, "tails": 9}
+SIDE_ROWS = {"long": 16, "bob": 16, "ponytail": 7, "tails": 9, "curls": 16, "braid": 8}
 
 
 def head(s, p):

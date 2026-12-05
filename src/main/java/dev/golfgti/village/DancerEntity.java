@@ -42,7 +42,7 @@ public class DancerEntity extends PathAwareEntity {
 	/** How far in front of her the pole stands, in blocks: the template puts her so, and the renderer turns her about it. */
 	public static final float POLE = 0.6f;
 	/** How many looks there are (hair, its style, eyes, colour) and how many costumes to each. */
-	public static final int LOOKS = 4;
+	public static final int LOOKS = 6;
 	public static final int COSTUMES = 3;
 	/** Two more, not among those she may have for her own, for the VIP room where the game rule allows them: lingerie, and the same without its bra. */
 	public static final int VIP_COSTUME = 3;
@@ -213,7 +213,7 @@ public class DancerEntity extends PathAwareEntity {
 		this.settled = true;
 	}
 
-	/** In the VIP room any of the four may be asked for: each has a name there, none of them a neighbour's. */
+	/** In the VIP room any of the looks may be asked for: each has a name there, none of them a neighbour's. */
 	private void nameLooks(List<DancerEntity> others) {
 		List<String> free = new ArrayList<>(Arrays.asList(NAMES));
 		for (DancerEntity other : others) {
@@ -524,10 +524,9 @@ public class DancerEntity extends PathAwareEntity {
 			this.chosen = true;
 		}
 		NbtList names = nbt.getList(LOOK_NAMES, NbtElement.STRING_TYPE);
-		if (names.size() == LOOKS) {
-			for (int look = 0; look < LOOKS; look++) {
-				this.lookNames[look] = names.getString(look);
-			}
+		// A list from before there were so many looks is shorter: the rest are named when she settles
+		for (int look = 0; look < Math.min(LOOKS, names.size()); look++) {
+			this.lookNames[look] = names.getString(look);
 		}
 		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, TOPLESS) : -1;
 		this.tips = MathHelper.clamp(nbt.getInt(TIPS), 0, Tipping.ALL);
