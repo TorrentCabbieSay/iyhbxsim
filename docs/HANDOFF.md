@@ -8,7 +8,7 @@ with `README.md` (player-facing description of every feature).
 - Repository `WaspNeedle61/qltaoafr`. `main` holds only a one-line README. All of the mod lives on branch
   `hoplite/pella-2b163c21`, open as pull request #1 ("Add Golf GTI Mk2 car mod for Fabric 1.21.1").
 - Fabric mod for Minecraft 1.21.1, Yarn mappings, Java 21, Fabric Loom 1.9.2. Mod id `golfgti`.
-- Build: `./gradlew build` (JDK 21). The jar is `build/libs/golf-gti-mk2-1.1.0.jar`.
+- Build: `./gradlew build` (JDK 21). The jar is `build/libs/asphalt-and-blood-<version>.jar`.
 
 ## What the user asked for, in order
 
@@ -828,3 +828,22 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game: a zombie's legs shot from ten blocks (one leg off, crawling, legs and trunk torn), a husk's arm
   shot off at three, a husk's head burst by the shot that killed it. Not checked: slugs, four-legged creatures and
   those with one-part models, a second client.
+
+## 1.39.0: a revolver, brass knuckles, and a new name
+
+- The mod is now called **Asphalt & Blood** (`fabric.mod.json`, the creative tab, the jar: `archives_base_name`).
+  The mod id, the Java package and every `golfgti:` id are unchanged on purpose: renaming them would empty every
+  existing world of its cars and items. The tab's name is also written by `gen_fleet.py`.
+- `combat/Revolver` is the revolver apart from the game (`RevolverTest`): six chambers as a string, the one the hammer
+  falls on next first; `fired`/`clicked` turn it, `emptied` drops the fired cases, `loaded` fills the first free one.
+  `combat/RevolverItem` extends `ShotgunItem`, so everything that asks for a gun (`Gunplay`, the mixins, the
+  payload) takes it as one. `ShotgunItem.trigger`/`load` now only find the gun held and call its `pull`/`feed`,
+  which the revolver overrides; the shot itself (`ShotgunItem.fire`) is shared and takes the report and the length
+  of the barrel. The round is `Shotgun.Shell.MAGNUM`, with `tears == false`: `Shell.limb` then stops at a broken
+  limb and the head does not burst.
+- The revolver's model is `tools/gen_revolver.py` (step `revolver`, after `shotgun`): built in the shotgun's space
+  and cut from the shotgun's sheet, sights on the line of the shotgun's bead and grip at its wrist, so the poses of
+  `Gunplay` serve both. Only gui, ground and fixed are laid out afresh (`centred`). `revolver_fire` is in
+  `gen_sounds.py`; the click, the round going in and the cases falling are the shotgun's sounds at a higher pitch.
+- Brass knuckles are `WeaponItem.Kind.BRASS_KNUCKLES`: blunt, reach 1.9, punch 5, hook 6. The one exception made
+  for them is in `Melee.pierce` (armour is not crushed by a fist). Icon in `item_icons.py`, blood in `gen_gore.py`.

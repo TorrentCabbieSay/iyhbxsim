@@ -23,6 +23,7 @@
   "shotgun_load": {"subtitle": "subtitles.golfgti.shotgun_load", "sounds": [{"name": "golfgti:shotgun_load", "attenuation_distance": 12}]},
   "shotgun_dry": {"subtitle": "subtitles.golfgti.shotgun_dry", "sounds": [{"name": "golfgti:shotgun_dry", "attenuation_distance": 12}]},
   "shell_drop": {"subtitle": "subtitles.golfgti.shell_drop", "sounds": [{"name": "golfgti:shell_drop", "attenuation_distance": 12}]},
+  "revolver_fire": {"subtitle": "subtitles.golfgti.revolver_fire", "sounds": [{"name": "golfgti:revolver_fire", "attenuation_distance": 128}]},
   "shot_impact": {"subtitle": "subtitles.golfgti.shot_impact", "sounds": [{"name": "golfgti:shot_impact", "attenuation_distance": 32}]},
   "body_crush": {"subtitle": "subtitles.golfgti.body_crush", "sounds": [{"name": "golfgti:body_crush", "attenuation_distance": 24}]},
   "gore_splat": {"subtitle": "subtitles.golfgti.gore_splat", "sounds": [{"name": "golfgti:gore_splat", "attenuation_distance": 16}]},

@@ -51,7 +51,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
 
 /**
- * The pump-action shotgun: see {@link Shotgun} for how it is worked. The attack button is the trigger finger and
+ * The pump-action shotgun, and what every gun here has in common: the {@link RevolverItem} is one of these with
+ * another action. See {@link Shotgun} for how it is worked. The attack button is the trigger finger and
  * the hand on the fore-end, the use button brings it up to the eye, and shells go into the tube one at a time. Each
  * pellet is followed on its own from the muzzle: it slows, drops, and does what is left of it to whatever it meets.
  */
@@ -61,18 +62,22 @@ public class ShotgunItem extends Item {
 	private static final String SPENT = "GunSpent";
 	private static final String COCKED = "GunCocked";
 	private static final String RACK = "GunRack";
-	private static final String FIRED = "GunFired";
-	private static final String LOAD = "GunLoad";
+	static final String FIRED = "GunFired";
+	static final String LOAD = "GunLoad";
 	/** Flight is followed in pieces this long, the fall of the shot being put in between them. */
 	private static final double PIECE = 8.0;
 
 	public ShotgunItem() {
-		super(new Item.Settings().maxDamage(800));
+		this(new Item.Settings().maxDamage(800));
+	}
+
+	protected ShotgunItem(Item.Settings settings) {
+		super(settings);
 	}
 
 	// ------------------------------------------------------------------ what is in it
 
-	private static NbtCompound data(ItemStack stack) {
+	static NbtCompound data(ItemStack stack) {
 		return stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
 	}
 
@@ -94,7 +99,7 @@ public class ShotgunItem extends Item {
 		stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
 	}
 
-	private static long since(NbtCompound data, String key, long now) {
+	static long since(NbtCompound data, String key, long now) {
 		if (!data.contains(key)) {
 			return Long.MAX_VALUE;
 		}
@@ -189,6 +194,19 @@ public class ShotgunItem extends Item {
 			return;
 		}
 		ItemStack stack = player.getMainHandStack();
+		((ShotgunItem) stack.getItem()).pull(world, player, stack);
+	}
+
+	/** One shell, or one round, into the gun held. */
+	public static void load(ServerPlayerEntity player) {
+		if (!holds(player) || !(player.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		ItemStack stack = player.getMainHandStack();
+		((ShotgunItem) stack.getItem()).feed(world, player, stack);
+	}
+
+	protected void pull(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		NbtCompound data = data(stack);
 		long now = world.getTime();
 		if (since(data, RACK, now) < Shotgun.RACK_TICKS || since(data, LOAD, now) < 4) {
@@ -202,7 +220,7 @@ public class ShotgunItem extends Item {
 				data.putLong(FIRED, now);
 				store(stack, data, state.fired());
 				if (shell != null) {
-					fire(world, player, shell);
+					fire(world, player, shell, GolfGti.SHOTGUN_FIRE, 1.25);
 				}
 				stack.damage(1, player, EquipmentSlot.MAINHAND);
 			}
@@ -239,12 +257,21 @@ public class ShotgunItem extends Item {
 		world.playSound(null, port.x, player.getY(), port.z, GolfGti.SHELL_DROP, SoundCategory.PLAYERS, 0.5f, 0.92f + world.random.nextFloat() * 0.16f);
 	}
 
-	/** One shell into the tube, from the other hand first and then from what is carried. */
-	public static void load(ServerPlayerEntity player) {
-		if (!holds(player) || !(player.getWorld() instanceof ServerWorld world)) {
-			return;
+	/** What is carried that the gun takes, from the other hand first and then from the rest; empty for nothing. */
+	static ItemStack carried(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> taken) {
+		if (taken.test(player.getOffHandStack())) {
+			return player.getOffHandStack();
 		}
-		ItemStack stack = player.getMainHandStack();
+		for (ItemStack stack : player.getInventory().main) {
+			if (taken.test(stack)) {
+				return stack;
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
+	/** One shell into the tube, from the other hand first and then from what is carried. */
+	protected void feed(ServerWorld world, ServerPlayerEntity player, ItemStack stack) {
 		NbtCompound data = data(stack);
 		long now = world.getTime();
 		Shotgun.State state = state(stack);
@@ -253,16 +280,7 @@ public class ShotgunItem extends Item {
 			return;
 		}
 		Shotgun.Shell shell = null;
-		ItemStack from = ItemStack.EMPTY;
-		if (shellOf(player.getOffHandStack()) != null) {
-			from = player.getOffHandStack();
-		} else {
-			for (int slot = 0; slot < player.getInventory().main.size() && from.isEmpty(); slot++) {
-				if (shellOf(player.getInventory().main.get(slot)) != null) {
-					from = player.getInventory().main.get(slot);
-				}
-			}
-		}
+		ItemStack from = carried(player, held -> shellOf(held) != null);
 		if (!from.isEmpty()) {
 			shell = shellOf(from);
 			if (!player.getAbilities().creativeMode) {
@@ -299,7 +317,8 @@ public class ShotgunItem extends Item {
 	private record Mark(Vec3d at, BlockState on) {
 	}
 
-	private static void fire(ServerWorld world, ServerPlayerEntity player, Shotgun.Shell shell) {
+	/** One shot let off: report is what it sounds like, barrel how far in front of the eye the muzzle is. */
+	static void fire(ServerWorld world, ServerPlayerEntity player, Shotgun.Shell shell, net.minecraft.sound.SoundEvent report, double barrel) {
 		Random random = world.random;
 		Vec3d eye = player.getEyePos();
 		Vec3d look = player.getRotationVec(1f);
@@ -327,9 +346,9 @@ public class ShotgunItem extends Item {
 			fly(world, player, shell, eye, turned(bore, right, up, random.nextGaussian() * shell.spread, random.nextGaussian() * shell.spread), struck, marks);
 		}
 
-		Vec3d muzzle = eye.add(look.multiply(1.25)).add(right.multiply(aimed ? 0.0 : 0.22)).add(0, aimed ? -0.08 : -0.2, 0);
+		Vec3d muzzle = eye.add(look.multiply(barrel)).add(right.multiply(aimed ? 0.0 : 0.22)).add(0, aimed ? -0.08 : -0.2, 0);
 		// Heard a long way off; the loudness is only how far it carries
-		world.playSound(null, muzzle.x, muzzle.y, muzzle.z, GolfGti.SHOTGUN_FIRE, SoundCategory.PLAYERS, 10f, 0.96f + random.nextFloat() * 0.08f);
+		world.playSound(null, muzzle.x, muzzle.y, muzzle.z, report, SoundCategory.PLAYERS, 10f, 0.96f + random.nextFloat() * 0.08f);
 		// Sparks of powder for an instant, and the smoke that hangs where the muzzle was
 		world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x + look.x * 0.2, muzzle.y + look.y * 0.2, muzzle.z + look.z * 0.2, 5, 0.03, 0.03, 0.03, 0.6);
 		world.spawnParticles(ParticleTypes.WHITE_SMOKE, muzzle.x + look.x * 0.9, muzzle.y + look.y * 0.9, muzzle.z + look.z * 0.9, 5, 0.1, 0.08, 0.1, 0.012);
@@ -471,7 +490,7 @@ public class ShotgunItem extends Item {
 		int shattered = 0;
 		int broken = 0;
 		for (int i = 0; i < parts.length; i++) {
-			Shotgun.Limb fate = Shotgun.limb(taken[i]);
+			Shotgun.Limb fate = shell.limb(taken[i]);
 			if (fate == Shotgun.Limb.WHOLE) {
 				continue;
 			}
@@ -491,7 +510,7 @@ public class ShotgunItem extends Item {
 			}
 		}
 		boolean dead = body.isDead();
-		if (dead && Shotgun.bursts(hits.head) && !body.isBaby()) {
+		if (dead && shell.tears && Shotgun.bursts(hits.head) && !body.isBaby()) {
 			off |= CorpseEntity.HEAD;
 			shattered |= CorpseEntity.HEAD;
 		}

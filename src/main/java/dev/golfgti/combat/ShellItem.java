@@ -8,7 +8,7 @@ import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-/** A 12-bore shell for the {@link ShotgunItem}: what it throws is in {@link Shotgun.Shell}. */
+/** A 12-bore shell for the {@link ShotgunItem}, or a round for the {@link RevolverItem}: what it throws is in {@link Shotgun.Shell}. */
 public class ShellItem extends Item {
 	public final Shotgun.Shell shell;
 

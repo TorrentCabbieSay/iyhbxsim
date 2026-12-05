@@ -35,7 +35,8 @@ for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.s
                    ("bandage", item_icons.bandage), ("tourniquet", item_icons.tourniquet)):
     item(name, make())
 # weapons are held like tools
-for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer)):
+for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer),
+                   ("brass_knuckles", item_icons.brass_knuckles)):
     item(name, make(), model=False)
     # With blood on it, the same weapon under a second layer that gen_gore.py draws
     write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name},
@@ -83,4 +84,6 @@ shaped("fire_axe", ["III", "IS ", " S "], {"I": "minecraft:iron_ingot", "S": "mi
 shaped("bandage", ["PWP"], {"P": "minecraft:paper", "W": "#minecraft:wool"}, 2)
 shaped("tourniquet", ["S", "L", "L"], {"S": "minecraft:stick", "L": "minecraft:leather"})
 shaped("sledgehammer", [" B ", " S ", " S "], {"B": "minecraft:iron_block", "S": "minecraft:stick"})
+# Brass is mostly copper: a row over the fingers and the two ends of the bar in the palm
+shaped("brass_knuckles", ["CCC", "C C"], {"C": "minecraft:copper_ingot"})
 print("ok")

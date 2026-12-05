@@ -1,4 +1,6 @@
-# Golf GTI Mk2 & Fleet — drivable vehicles for Minecraft 1.21.1 (Fabric)
+# Asphalt & Blood — drivable vehicles, and what is done with and around them, for Minecraft 1.21.1 (Fabric)
+
+Until 1.39.0 the mod was called *Golf GTI Mk2 & Fleet*. Its id is still `golfgti`, so worlds made with earlier versions keep their cars and items.
 
 A fleet of drivable vehicles built to behave like the real thing rather than like a fast minecart: a manual gearbox, engine figures taken from the real cars, ignition, fuel, lights, crash damage, wear and weather. The Volkswagen Golf Mk2 GTI is the original and the most detailed; the Mercedes-Benz 190 E, Volvo 240 estate, Porsche 944 S2, Dodge Ram 1500, Land Rover Defender 130, Mercedes-Benz 814, KrAZ-256B and Caterpillar D7G are driven the same way.
 
@@ -65,12 +67,18 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
   - **It is loud.** The shot is heard 160 blocks away: monsters without a quarry come to look, and villagers run.
   - **What it does shows** (since 1.38.0). A creature that has been shot carries it: holes and running blood on the parts that were hit, torn flesh where the shot laid it open, on its own body and on the body it leaves. One ball goes into a limb; two from a distance break it; two at close quarters take it off; three, or a slug, blow it apart, with nothing left of it but scraps, splinters of bone and blood, and the trunk torn where it was. The shot that kills at close quarters with two balls in the head leaves no head. What goes through comes out behind and marks the ground there.
   - The gun is two iron ingots and a flint and steel over two planks.
-- **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0): a **Machete**, a **Fire Axe** and a **Sledgehammer**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
+- **Revolver** (since 1.39.0): a .357 Magnum with six rounds in the cylinder, held, aimed and fired as the shotgun is, and wounding by the same rules.
+  - **The action.** It is double action: every pull of the attack button is a shot while there is a round under the hammer, with nothing to work between them, five ticks apart at the fastest. Nothing is thrown out as it fires: the empties go round with the cylinder, and the hammer snaps on them, or on an empty chamber, when they come up again. Hold **R** (Load) to swing the cylinder out: the first press shakes out the fired cases, each one after that puts a round into the first free chamber, from the other hand first and then from the inventory. The tooltip tells how many rounds are live and how many are fired.
+  - **The round** (iron nugget, gunpowder, copper ingot; makes six) is one 10 g bullet at 440 m/s, followed as a slug is: it falls, breaks glass, stops in water. It does 13 at the muzzle and still more than half of that at fifty metres, so two in the body are enough for most things and one in the head for many; it breaks the limb it goes through but takes nothing off, and leaves the head where it was.
+  - **It is loud**, though less so than the shotgun, and is heard by monsters and villagers in the same way.
+  - The gun is two iron ingots and a flint and steel over an iron nugget and a plank.
+- **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0; brass knuckles since 1.39.0): a **Machete**, a **Fire Axe**, a **Sledgehammer** and **Brass Knuckles**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
   - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
   - **Three weapons, three uses.** The machete cuts (7) and stabs (6). The fire axe cuts hardest (10) and bites through some armour. The sledgehammer (8) draws little blood and severs nothing, but each point of armour adds to its blow instead of taking from it, and a full swing to the head stuns.
+  - **Brass knuckles** are a fist with metal on it, and are fought with in the same way: a short press is a straight punch (5), turning the view throws a hook (6), and holding use guards. They reach no further than an arm and so swing slower than anything with a haft, but come back for the next blow sooner. They are blunt: little blood, nothing severed, a bone broken by a hard hook to an arm or a leg and a stun from a full one to the head; armour takes them as it takes any blow.
   - **Guarding.** Hold the use button to guard: a blow from in front, struck by hand, does a third of its harm, and one shot from a bow three quarters; the guard is knocked down by each blow and has to be raised again. With the machete held so, the attack button stabs at once, a third harder and into the gaps of armour.
   - **What is left.** Edges open wounds that go on bleeding, and blood is thrown where the blade went. A cut that kills takes off what it landed on, head, arm or leg, if it was hard enough: any full swing of the axe, only the hardest of the machete. Sprinting or dropping onto someone adds to a blow.
-  - Crafted from iron and a stick: the machete with the blade laid slantwise, the axe with a full row of iron, the sledgehammer with an iron block on two sticks. In survival they wear out like tools.
+  - Crafted from iron and a stick: the machete with the blade laid slantwise, the axe with a full row of iron, the sledgehammer with an iron block on two sticks. Brass knuckles are five copper ingots: a row of three over two. In survival they wear out like tools.
 
 ![A zombie beheaded with the axe](docs/melee.png)
 
@@ -784,12 +792,12 @@ Requires JDK 21.
 The mod jar is written to `build/libs/`. It needs Fabric Loader and Fabric API for Minecraft 1.21.1.
 
 Built jars are not kept in the repository. Download one from the [Releases](https://github.com/Egoeistitch95/kfclkhfr/releases)
-page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
+page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.38.0 && git push origin v1.38.0
+git tag v1.39.0 && git push origin v1.39.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

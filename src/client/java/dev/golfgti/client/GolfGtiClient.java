@@ -73,7 +73,7 @@ public class GolfGtiClient implements ClientModInitializer {
 				helper.register(new dev.golfgti.client.render.BloodLayer(player));
 			}
 		});
-		for (net.minecraft.item.Item weapon : new net.minecraft.item.Item[] {GolfGti.MACHETE, GolfGti.FIRE_AXE, GolfGti.SLEDGEHAMMER}) {
+		for (net.minecraft.item.Item weapon : new net.minecraft.item.Item[] {GolfGti.MACHETE, GolfGti.FIRE_AXE, GolfGti.SLEDGEHAMMER, GolfGti.BRASS_KNUCKLES}) {
 			net.minecraft.client.item.ModelPredicateProviderRegistry.register(weapon, GolfGti.id("bloody"),
 					(stack, world, entity, seed) -> dev.golfgti.combat.WeaponItem.bloody(stack) ? 1f : 0f);
 		}

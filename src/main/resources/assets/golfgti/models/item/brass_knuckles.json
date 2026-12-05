@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "golfgti:item/brass_knuckles"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "golfgti:bloody": 1
+      },
+      "model": "golfgti:item/brass_knuckles_bloody"
+    }
+  ]
+}

@@ -32,7 +32,9 @@ public class WeaponItem extends Item {
 		/** The heaviest cut, and the one that takes limbs off most readily; no point to speak of. */
 		FIRE_AXE(3.0, 10f, 2.5f, false, 4, -3.0f, 380),
 		/** Blunt: it draws little blood and severs nothing, but armour is no help against it and a blow to the head stuns. */
-		SLEDGEHAMMER(2.8, 8f, 3f, true, 3, -3.0f, 520);
+		SLEDGEHAMMER(2.8, 8f, 3f, true, 3, -3.0f, 520),
+		/** Blunt and no longer than the arm: a quick straight punch, or a hook with the turn of the body behind it. Armour takes it as it takes any blow. */
+		BRASS_KNUCKLES(1.9, 6f, 5f, true, 2, -1.6f, 640);
 
 		/** How far from the eye the weapon reaches, in blocks. */
 		public final double reach;

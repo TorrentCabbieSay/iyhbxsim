@@ -7469,7 +7469,7 @@ def write_item_files(v):
 def write_lang():
     """Names, tooltips and messages for the fleet, merged into the language files."""
     extra = {
-        "en_us": {"itemGroup.golfgti.main": "Golf GTI Mk2 & Fleet", "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren / Differential Locks",
+        "en_us": {"itemGroup.golfgti.main": "Asphalt & Blood", "key.golfgti.tool": "Lower Blade / Tip Body / Lights and Siren / Differential Locks",
                   "golfgti.msg.blade_on": "Blade lowered: drive forward to cut earth", "golfgti.msg.blade_off": "Blade raised",
                   "golfgti.msg.tipper_on": "Body raised: the load is tipped out behind", "golfgti.msg.tipper_off": "Body lowered",
                   "golfgti.msg.siren_lights": "Emergency lights on", "golfgti.msg.siren_on": "Emergency lights and siren on: hold the horn to yelp",
@@ -7478,7 +7478,7 @@ def write_lang():
                   "golfgti.help.tool_locks": "Differential locks", "golfgti.msg.locks_0": "Differentials open",
                   "golfgti.msg.locks_1": "Centre differential locked", "golfgti.msg.locks_2": "Centre and rear differentials locked",
                   "golfgti.msg.locks_3": "All three differentials locked"},
-        "ru_ru": {"itemGroup.golfgti.main": "Golf GTI Mk2 и автопарк", "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена / блокировки",
+        "ru_ru": {"itemGroup.golfgti.main": "Асфальт и кровь", "key.golfgti.tool": "Опустить отвал / поднять кузов / маячки и сирена / блокировки",
                   "golfgti.msg.blade_on": "Отвал опущен: двигайтесь вперёд, чтобы срезать грунт", "golfgti.msg.blade_off": "Отвал поднят",
                   "golfgti.msg.tipper_on": "Кузов поднят: груз высыпается назад", "golfgti.msg.tipper_off": "Кузов опущен",
                   "golfgti.msg.siren_lights": "Проблесковые маячки включены", "golfgti.msg.siren_on": "Маячки и сирена включены: удерживайте сигнал для «крякалки»",
