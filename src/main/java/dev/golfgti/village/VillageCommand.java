@@ -28,7 +28,7 @@ import net.minecraft.world.poi.PointOfInterestStorage;
 import net.minecraft.world.poi.PointOfInterestType;
 
 /**
- * {@code /golfgti village <dealership|customs> <type>} puts a building where the player stands, street side
+ * {@code /golfgti village <dealership|customs|vanilla_unicorn> <type>} puts a building where the player stands, street side
  * towards the player, for testing; {@code /golfgti village census [radius]} counts the buildings' workstations
  * in the loaded part of the world around the player.
  */

@@ -4,7 +4,7 @@ Until 1.39.0 the mod was called *Golf GTI Mk2 & Fleet*. Its id is still `golfgti
 
 A fleet of drivable vehicles built to behave like the real thing rather than like a fast minecart: a manual gearbox, engine figures taken from the real cars, ignition, fuel, lights, crash damage, wear and weather. The Volkswagen Golf Mk2 GTI is the original and the most detailed; the Mercedes-Benz 190 E, Volvo 240 estate, Porsche 944 S2, Dodge Ram 1500, Land Rover Defender 130, Mercedes-Benz 814, KrAZ-256B and Caterpillar D7G are driven the same way.
 
-Around the vehicles the mod adds a customs workshop for repairs and tuning, a car shop and a garage in villages, a proving ground and two race tracks, a head unit that plays your own music, and cabin acoustics.
+Around the vehicles the mod adds a customs workshop for repairs and tuning, a car shop, a garage and a club in villages, a proving ground and two race tracks, a head unit that plays your own music, and cabin acoustics.
 
 ## The Golf GTI Mk2
 
@@ -216,6 +216,25 @@ The buildings come with nine new blocks, all craftable: **Car Shop Sign**, **Pri
 ![The car shop](docs/village_car_shop.png)
 
 ![The garage](docs/village_garage.png)
+
+### The Vanilla Unicorn (since 1.42.0)
+
+A village may also get one **Vanilla Unicorn**: a windowless club under a pink neon sign, with a red carpet at the
+door, a bar, tables, a jukebox and a stage with two poles. It goes into the same house plots as the car shop and
+the garage, once per village, in the village's own materials.
+
+- The **Bartender** sells drinks for emeralds and does not run out: a honey bottle (1), a bucket of milk (2),
+  potions of swiftness (3), healing (4) and strength (6), and besides them three dance poles (4) and the club's
+  sign (12).
+- Two **Dancers** turn about the poles on the stage. Hand one an emerald for a tip.
+
+Neither can be hurt, and each has a spawn egg in creative mode. The **Unicorn Sign** and the **Dance Pole** are
+craftable blocks.
+
+The club needs a plot 17 blocks deep and 13 wide, as the other two buildings do. Plains, savanna and taiga
+villages have such plots often; in the desert and snowy villages tried, none of the three buildings found one.
+
+![The Vanilla Unicorn](docs/village_vanilla_unicorn.png)
 
 ## Collision
 
@@ -799,7 +818,7 @@ page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.41.0 && git push origin v1.41.0
+git tag v1.42.0 && git push origin v1.42.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

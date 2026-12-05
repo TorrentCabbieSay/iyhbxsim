@@ -167,6 +167,72 @@ def garage_mechanic():
     return s.image()
 
 
+def bartender():
+    """The barman of the Vanilla Unicorn: slicked hair, a black waistcoat over a white shirt, a pink bow tie."""
+    s = Skin()
+    skin, hr, vest, shirt, bow = (214, 168, 130), (28, 24, 26), (26, 26, 32), (240, 240, 244), (232, 76, 154)
+    face(s, skin, hr, (60, 90, 70), brow=tone(hr, 0.1), mouth=(164, 90, 84))
+    hair(s, hr, front_rows=1, back_rows=5)
+    s.on(HEAD, "front", 1, 1, 6, 1, hr, 0.2, "cloth")                                                         # slicked back
+    s.box(*BODY, shirt)
+    for sd in ("front", "back"):
+        s.on(BODY, sd, 0, 2, 7, 9, vest, 0.0, "cloth")
+    for sd in ("left", "right"):
+        s.on(BODY, sd, 0, 2, 3, 9, vest, -0.1, "cloth")
+    s.on(BODY, "front", 3, 0, 4, 4, shirt, 0.0, "cloth")                                                      # shirt front in the V
+    s.on(BODY, "front", 2, 0, 5, 1, shirt, 0.0, "cloth")
+    s.px(BODY, "front", 2, 0, bow); s.px(BODY, "front", 5, 0, bow); s.px(BODY, "front", 3, 0, tone(bow, -0.3)); s.px(BODY, "front", 4, 0, tone(bow, -0.3))
+    for y in (5, 7, 9):
+        s.px(BODY, "front", 4, y, (214, 180, 80))                                                             # buttons
+    s.band(BODY, 10, 11, (20, 20, 26), 0.0)
+    s.box(*ARM, shirt)
+    s.band(ARM, 3, 3, (20, 20, 26), 0.0)                                                                      # sleeve garter
+    s.band(ARM, 9, 11, skin, 0.0, "skin")
+    s.on(ARM, "bottom", 0, 0, 3, 3, skin, -0.05)
+    s.box(*LEG, (22, 22, 28))
+    s.band(LEG, 10, 11, (12, 12, 14), 0.0)
+    s.on(LEG, "bottom", 0, 0, 3, 3, (10, 10, 12), 0.0)
+    # the bottle in his hand (ShopNpcModel.bartender): green glass with a label, a dark neck with a gold cap
+    glass, label = (36, 110, 62), (236, 226, 190)
+    for x in range(14):
+        for y in range(32, 39):
+            s.put(x, y, tone(glass, 0.12 if (x + y) % 5 == 0 else (-0.12 if x % 7 == 6 else 0.0)))
+    for x in range(5, 12):
+        for y in range(35, 38):
+            s.put(x, y, label)
+    for x in range(14, 20):
+        for y in range(32, 35):
+            s.put(x, y, (214, 180, 80) if y == 32 else tone(glass, -0.3))
+    return s.image()
+
+
+def dancer():
+    """A dancer of the Vanilla Unicorn: long fair hair, a sequinned pink top and shorts, long gloves and high boots."""
+    s = Skin()
+    skin, hr, pink, boot = (236, 190, 156), (236, 204, 120), (232, 76, 154), (40, 24, 46)
+    face(s, skin, hr, (70, 130, 170), brow=tone(hr, -0.3), mouth=(206, 60, 90))
+    hair(s, hr, front_rows=1, back_rows=8)
+    for sd in ("left", "right"):
+        s.on(HEAD, sd, 4, 0, 7, 7, hr, 0.0, "cloth")                                                          # hair down past the ears
+    s.px(HEAD, "front", 1, 3, (60, 40, 70)); s.px(HEAD, "front", 6, 3, (60, 40, 70))                         # lashes
+    s.box(*BODY, skin, "skin")
+    s.band(BODY, 1, 4, pink, 0.0, "cloth")                                                                    # top
+    s.on(BODY, "front", 3, 0, 4, 0, pink, -0.2); s.on(BODY, "back", 0, 0, 7, 4, hr, -0.05, "cloth")           # halter strap; hair down the back
+    s.band(BODY, 9, 11, pink, -0.1, "cloth")                                                                  # shorts
+    s.on(BODY, "front", 0, 9, 7, 9, (250, 214, 100), 0.0)                                                     # gold belt
+    for (x, y) in ((1, 2), (4, 1), (6, 3), (2, 4), (5, 10), (2, 11)):
+        s.px(BODY, "front", x, y, (255, 214, 236))                                                            # sequins
+    s.box(*ARM, skin, "skin")
+    s.band(ARM, 6, 11, pink, -0.15, "cloth")                                                                  # gloves
+    s.on(ARM, "bottom", 0, 0, 3, 3, pink, -0.2)
+    s.box(*LEG, skin, "skin")
+    s.band(LEG, 0, 1, pink, -0.1, "cloth")
+    s.band(LEG, 5, 11, boot, 0.0, "cloth")                                                                    # boots to the knee
+    s.band(LEG, 5, 5, pink, 0.0)
+    s.on(LEG, "bottom", 0, 0, 3, 3, (20, 12, 24), 0.0)
+    return s.image()
+
+
 def outfit(name, jacket, shirt, accent, legs=None):
     """The villager jacket layer (the 0.5-inflated body box at u=0, v=38): suit and tie, or denim overalls."""
     s = Skin()

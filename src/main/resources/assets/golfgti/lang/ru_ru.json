@@ -965,5 +965,11 @@
   "golfgti.note.right_4": "ПРАВЫЙ 4",
   "golfgti.note.right_5": "ПРАВЫЙ 5",
   "golfgti.note.right_6": "ПРАВЫЙ 6",
-  "golfgti.msg.note_into": "%s · %s → %s"
+  "golfgti.msg.note_into": "%s · %s → %s",
+  "block.golfgti.unicorn_sign": "Вывеска «Vanilla Unicorn»",
+  "block.golfgti.dance_pole": "Шест для танцев",
+  "entity.golfgti.bartender": "Бармен",
+  "entity.golfgti.dancer": "Танцовщица",
+  "item.golfgti.bartender_spawn_egg": "Яйцо призыва бармена",
+  "item.golfgti.dancer_spawn_egg": "Яйцо призыва танцовщицы"
 }

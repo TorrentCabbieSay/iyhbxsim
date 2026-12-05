@@ -21,7 +21,7 @@ import net.minecraft.world.World;
 /** The mechanic of the village garage: he sells spares, workshop equipment and the garage's furniture. */
 public class MechanicEntity extends MerchantEntity {
 	/** He is not a villager with a day's stock: what he sells does not run out. */
-	private static final int STOCK = 100000;
+	static final int STOCK = 100000;
 
 	public MechanicEntity(EntityType<? extends MechanicEntity> type, World world) {
 		super(type, world);

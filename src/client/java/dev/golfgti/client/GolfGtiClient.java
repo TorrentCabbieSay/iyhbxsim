@@ -43,6 +43,10 @@ public class GolfGtiClient implements ClientModInitializer {
 		EntityModelLayerRegistry.registerModelLayer(ShopNpcModel.MECHANIC, ShopNpcModel::mechanic);
 		EntityRendererRegistry.register(Village.CAR_DEALER, context -> new ShopNpcRenderer<>(context, ShopNpcModel.DEALER, false, "car_dealer"));
 		EntityRendererRegistry.register(Village.GARAGE_MECHANIC, context -> new ShopNpcRenderer<>(context, ShopNpcModel.MECHANIC, true, "garage_mechanic"));
+		EntityModelLayerRegistry.registerModelLayer(ShopNpcModel.BARTENDER, ShopNpcModel::bartender);
+		EntityModelLayerRegistry.registerModelLayer(dev.golfgti.client.render.DancerModel.LAYER, dev.golfgti.client.render.DancerModel::data);
+		EntityRendererRegistry.register(Village.BARTENDER, context -> new ShopNpcRenderer<>(context, ShopNpcModel.BARTENDER, true, "bartender"));
+		EntityRendererRegistry.register(Village.DANCER, dev.golfgti.client.render.DancerRenderer::new);
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
 		EntityRendererRegistry.register(GolfGti.DYNAMITE_STICK, dev.golfgti.client.render.DynamiteRenderer::new);
 		dev.golfgti.client.render.DynamiteRenderer.register();

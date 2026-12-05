@@ -866,3 +866,17 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   they follow every pose. Each `Hold` is a position and forearm direction in the item's own space, set by eye.
 - Checked in-game in first person: each weapon at rest, revolver and shotgun aimed, dynamite lit, thrown and going off
   among zombies and a pig. Not checked: a slim skin, a left-handed player, the off hand, multiplayer with two clients.
+
+## 1.42.0: the Vanilla Unicorn
+
+- A third village building, `vanilla_unicorn`, in `Village.BUILDINGS`: `gen_village.py` writes its template in the five
+  palettes, `gen_village_blocks.py` the `unicorn_sign` and `dance_pole` blocks, `skin_chars.py` the two skins.
+- `BartenderEntity` is a `MechanicEntity` with `Village.barStock()` for his list. `DancerEntity` does not move: the
+  turn about the pole is drawn by `DancerRenderer`/`DancerModel`. An emerald used on her is taken as a tip.
+- Checked in-game: the template placed by `/golfgti village vanilla_unicorn <type>` in all five palettes (one
+  bartender, two dancers each, the bartender's seven offers), a tip, and `/place structure` villages: the club came
+  up in plains, savanna and taiga ones.
+- Known: in desert and snowy villages (11 tried) none of the three buildings was placed, the two older ones
+  included. They are tried first at every house plot and refused each time, so it is the footprint that does not
+  fit those layouts, not the pool. A plains village can also fill its big plots with the other two and leave the
+  club out.

@@ -6,6 +6,7 @@ import dev.golfgti.entity.CorpseEntity;
 import dev.golfgti.entity.Wounds;
 import dev.golfgti.mixin.LivingEntityAccessor;
 import dev.golfgti.village.CarDealerEntity;
+import dev.golfgti.village.DancerEntity;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -123,7 +124,7 @@ public final class Trauma {
 	/** Whether a creature of this build can lose this part and live: only limbs, and not of the young or of a player. */
 	public static boolean canLose(LivingEntity body, int part) {
 		return (part & (ARMS | LEGS)) != 0 && !(body instanceof PlayerEntity) && !body.isBaby() && body.isAlive() && (lost(body) & part) == 0
-				&& body.getWidth() <= 4f && !(body instanceof CarDealerEntity) && !(body instanceof MerchantEntity merchant && merchant.isInvulnerable());
+				&& body.getWidth() <= 4f && !(body instanceof CarDealerEntity) && !(body instanceof DancerEntity) && !(body instanceof MerchantEntity merchant && merchant.isInvulnerable());
 	}
 
 	public static int torn(Entity entity) {

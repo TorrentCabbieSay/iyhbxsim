@@ -965,5 +965,11 @@
   "golfgti.note.right_4": "RIGHT 4",
   "golfgti.note.right_5": "RIGHT 5",
   "golfgti.note.right_6": "RIGHT 6",
-  "golfgti.msg.note_into": "%s · %s → %s"
+  "golfgti.msg.note_into": "%s · %s → %s",
+  "block.golfgti.unicorn_sign": "Vanilla Unicorn Sign",
+  "block.golfgti.dance_pole": "Dance Pole",
+  "entity.golfgti.bartender": "Bartender",
+  "entity.golfgti.dancer": "Dancer",
+  "item.golfgti.bartender_spawn_egg": "Bartender Spawn Egg",
+  "item.golfgti.dancer_spawn_egg": "Dancer Spawn Egg"
 }

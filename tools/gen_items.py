@@ -83,7 +83,7 @@ write("%s/loot_table/blocks/fuel_pump.json" % DATA, {"type": "minecraft:block", 
 # Every pickaxe-mineable block of the mod, including those of the other generators and of Village.java.
 PICKAXE = ["fuel_pump", "customs_workbench", "customs_floor", "customs_sign", "timing_line", "timing_sector", "stage_start", "stage_finish",
            "dealership_sign", "price_board", "key_cabinet", "showroom_tile", "tyre_stack", "tool_chest", "oil_drum",
-           "traffic_cone", "roller_shutter"]
+           "traffic_cone", "roller_shutter", "unicorn_sign", "dance_pole"]
 write("src/main/resources/data/minecraft/tags/block/mineable/pickaxe.json",
       {"replace": False, "values": ["golfgti:" + b for b in PICKAXE]})
 write("src/main/resources/data/minecraft/tags/block/mineable/axe.json", {"replace": False, "values": ["golfgti:dealer_desk"]})

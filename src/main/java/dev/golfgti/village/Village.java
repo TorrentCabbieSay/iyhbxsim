@@ -23,6 +23,7 @@ import net.fabricmc.fabric.api.object.builder.v1.villager.VillagerProfessionBuil
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
+import net.minecraft.component.type.PotionContentsComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
@@ -32,6 +33,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.item.SpawnEggItem;
+import net.minecraft.potion.Potions;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -53,18 +55,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The car dealership and the Golf Customs workshop in the villages: the two jobs (a dealer, who sells the
- * fleet, and a mechanic, who sells workshop supplies), their workstations, and the injection of the two
- * buildings into the vanilla house pools of all five village types.
+ * The car dealership, the Golf Customs workshop and the Vanilla Unicorn club in the villages: the two jobs
+ * (a dealer, who sells the fleet, and a mechanic, who sells workshop supplies), their workstations, the club's
+ * staff, and the injection of the three buildings into the vanilla house pools of all five village types.
  */
 public final class Village {
 	static final Logger LOGGER = LoggerFactory.getLogger("golfgti/village");
 	/** The village types the buildings are made for: their directory under data/golfgti/structure/village. */
 	public static final String[] TYPES = {"plains", "desert", "savanna", "snowy", "taiga"};
-	public static final String[] BUILDINGS = {"dealership", "customs"};
+	public static final String[] BUILDINGS = {"dealership", "customs", "vanilla_unicorn"};
 	/** Weight in a house pool whose vanilla entries add up to about 70 to 90. */
 	public static final int WEIGHT = 4;
-	/** The pool elements of the two buildings, by identity, with the building each one is. Replaced whole at server start. */
+	/** The pool elements of the buildings, by identity, with the building each one is. Replaced whole at server start. */
 	private static volatile Map<StructurePoolElement, String> buildingElements = Map.of();
 
 	public static final Block DEALER_DESK = Registry.register(Registries.BLOCK, GolfGti.id("dealer_desk"),
@@ -101,19 +103,37 @@ public final class Village {
 			new VillageDecorBlock(metal(), false, new double[][] {{0, 0, 7, 16, 16, 9}}));
 	public static final Item ROLLER_SHUTTER_ITEM = Registry.register(Registries.ITEM, GolfGti.id("roller_shutter"), new BlockItem(ROLLER_SHUTTER, new Item.Settings()));
 
+	// The Vanilla Unicorn: its lit sign, three blocks wide and hung by the middle, and the pole on its stage
+	public static final Block UNICORN_SIGN = Registry.register(Registries.BLOCK, GolfGti.id("unicorn_sign"),
+			new VillageDecorBlock(metal().luminance(state -> 14), false, new double[][] {{0, 0, 13, 16, 16, 16}}));
+	public static final Item UNICORN_SIGN_ITEM = Registry.register(Registries.ITEM, GolfGti.id("unicorn_sign"), new BlockItem(UNICORN_SIGN, new Item.Settings()));
+	public static final Block DANCE_POLE = Registry.register(Registries.BLOCK, GolfGti.id("dance_pole"),
+			new VillageDecorBlock(metal(), false, new double[][] {{7, 0, 7, 9, 16, 9}}));
+	public static final Item DANCE_POLE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("dance_pole"), new BlockItem(DANCE_POLE, new Item.Settings()));
+
 	// The shopkeepers the buildings come with
 	public static final EntityType<CarDealerEntity> CAR_DEALER = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("car_dealer"),
 			EntityType.Builder.<CarDealerEntity>create(CarDealerEntity::new, SpawnGroup.MISC).dimensions(0.6f, 1.9f).eyeHeight(1.62f).maxTrackingRange(10).build("car_dealer"));
 	public static final EntityType<MechanicEntity> GARAGE_MECHANIC = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("garage_mechanic"),
 			EntityType.Builder.<MechanicEntity>create(MechanicEntity::new, SpawnGroup.MISC).dimensions(0.6f, 1.9f).eyeHeight(1.62f).maxTrackingRange(10).build("garage_mechanic"));
+	public static final EntityType<BartenderEntity> BARTENDER = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("bartender"),
+			EntityType.Builder.<BartenderEntity>create(BartenderEntity::new, SpawnGroup.MISC).dimensions(0.6f, 1.9f).eyeHeight(1.62f).maxTrackingRange(10).build("bartender"));
+	public static final EntityType<DancerEntity> DANCER = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("dancer"),
+			EntityType.Builder.<DancerEntity>create(DancerEntity::new, SpawnGroup.MISC).dimensions(0.6f, 1.8f).eyeHeight(1.55f).maxTrackingRange(10).build("dancer"));
 	public static final Item CAR_DEALER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("car_dealer_spawn_egg"),
 			new SpawnEggItem(CAR_DEALER, 0x1E2A4E, 0xB41E28, new Item.Settings()));
 	public static final Item GARAGE_MECHANIC_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("garage_mechanic_spawn_egg"),
 			new SpawnEggItem(GARAGE_MECHANIC, 0x2454A0, 0xF08C1E, new Item.Settings()));
 
+	public static final Item BARTENDER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("bartender_spawn_egg"),
+			new SpawnEggItem(BARTENDER, 0x1A1A22, 0xE84C9A, new Item.Settings()));
+	public static final Item DANCER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("dancer_spawn_egg"),
+			new SpawnEggItem(DANCER, 0xE84C9A, 0xF6D8E8, new Item.Settings()));
+
 	/** Everything of the village work that goes into the creative tab, in the order shown. */
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
-			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG);
+			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
+			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {
 		return AbstractBlock.Settings.create().strength(2.0f, 6.0f).sounds(BlockSoundGroup.METAL).nonOpaque();
@@ -139,6 +159,8 @@ public final class Village {
 		Dealership.init();
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());
+		FabricDefaultAttributeRegistry.register(BARTENDER, ShopNpc.attributes());
+		FabricDefaultAttributeRegistry.register(DANCER, ShopNpc.attributes());
 		ServerLifecycleEvents.SERVER_STARTING.register(Village::injectIntoPools);
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> VillageCommand.register(dispatcher));
 		UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
@@ -162,14 +184,14 @@ public final class Village {
 		return villager.getVillagerData().getProfession() == DEALER;
 	}
 
-	/** Adds both buildings to the vanilla house pool of each village type. A pool that is missing (another mod removed it) is skipped. */
+	/** Adds the buildings to the vanilla house pool of each village type. A pool that is missing (another mod removed it) is skipped. */
 	private static void injectIntoPools(MinecraftServer server) {
 		Registry<StructurePool> pools = server.getRegistryManager().get(RegistryKeys.TEMPLATE_POOL);
 		Map<StructurePoolElement, String> elements = new IdentityHashMap<>();
 		for (String type : TYPES) {
 			StructurePool pool = pools.get(Identifier.ofVanilla("village/" + type + "/houses"));
 			if (pool == null) {
-				LOGGER.warn("No house pool for village type {}: dealership and customs not added", type);
+				LOGGER.warn("No house pool for village type {}: the mod's buildings not added", type);
 				continue;
 			}
 			StructurePoolAccessor access = (StructurePoolAccessor) pool;
@@ -189,7 +211,7 @@ public final class Village {
 				}
 			}
 			access.golfgti$setElementCounts(counts);
-			LOGGER.info("Added the dealership and the Golf Customs workshop to village/{}/houses (weight {} each)", type, WEIGHT);
+			LOGGER.info("Added the dealership, the Golf Customs workshop and the Vanilla Unicorn to village/{}/houses (weight {} each)", type, WEIGHT);
 		}
 		buildingElements = elements;
 	}
@@ -266,5 +288,20 @@ public final class Village {
 				new Ware(24, GolfGti.FUEL_PUMP_ITEM, 1, 4, 3, 15),
 				new Ware(32, GolfGti.CUSTOMS_WORKBENCH_ITEM, 1, 4, 3, 15),
 				new Ware(16, GolfGti.CUSTOMS_SIGN_ITEM, 1, 5, 3, 30));
+	}
+
+	/** One line of the bar's list at the Vanilla Unicorn. */
+	record Drink(int emeralds, ItemStack stack) {
+	}
+
+	static List<Drink> barStock() {
+		return List.of(
+				new Drink(1, new ItemStack(Items.HONEY_BOTTLE)),
+				new Drink(2, new ItemStack(Items.MILK_BUCKET)),
+				new Drink(3, PotionContentsComponent.createStack(Items.POTION, Potions.SWIFTNESS)),
+				new Drink(4, PotionContentsComponent.createStack(Items.POTION, Potions.HEALING)),
+				new Drink(6, PotionContentsComponent.createStack(Items.POTION, Potions.STRENGTH)),
+				new Drink(4, new ItemStack(DANCE_POLE_ITEM, 3)),
+				new Drink(12, new ItemStack(UNICORN_SIGN_ITEM)));
 	}
 }
