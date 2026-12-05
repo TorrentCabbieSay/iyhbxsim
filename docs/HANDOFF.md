@@ -1058,3 +1058,16 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Routines at the pole, in order: `ROUND SPIN WAVE CLIMB TWERK LEAN FLOOR KNEEL`; `CYCLE` 1375 ticks. A pose has a
   new slot `RAISE`, added to the hips' height whatever `GROUND` is (on her knees the shins lie on the floor).
 \n
+
+## 1.57.0: models, icons, animations, particles and sounds beyond the vehicles
+
+- `tools/gen_melee.py` builds the item models of the machete, fire axe, sledgehammer and brass knuckles (and their
+  bloody variants); the `display` scales there are matched to the size of the old sprites in the hand.
+- `tools/club_art.py` and `tools/gen_village_blocks.py` build the club's furniture and the oil drum;
+  `tools/item_icons.py` the redrawn icons; `tools/gen_sounds.py` synthesizes the sounds listed in `sounds.json`.
+- `ShopNpcModel` animates the shopkeepers. It adds to the head's roll, which the game never resets, so it zeroes
+  it first each frame.
+- `UsePose` with `BipedUseMixin` and `HeldUseMixin` poses the arm in third and first person while a dressing or
+  the champagne is used.
+- `FlutterParticle` is the particle of `fizz` and `fibre`; `wisp`, `Streak`, and the redrawn blood and droplets
+  come from `tools/gen_fx.py`.
