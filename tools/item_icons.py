@@ -465,27 +465,274 @@ CLOTH = ramp((226, 222, 208), 5)
 LEATHER = ramp((92, 56, 36), 5)
 
 
-def bandage():
-    """A roll of bandage standing on its end, a length of it hanging loose."""
+PAPER = ramp((238, 236, 230), 5)
+GAUZE = ramp((236, 230, 210), 6)
+WEBBING = ramp((96, 108, 72), 5)
+ORANGE = ramp((236, 120, 28), 5)
+GREEN = ramp((44, 136, 76), 5)
+GLASS = ramp((28, 96, 58), 6)
+GOLD = ramp((236, 190, 70), 6)
+PINK = ramp((236, 70, 150), 5)
+LEAD = ramp((128, 134, 148), 5)
+COPPER = ramp((184, 104, 58), 5)
+
+
+def _tube(sp, p0, p1, width):
+    """Fields of a straight tube from p0 to p1: u runs 0..1 along it, v -1..1 across it; and d, the unit axis."""
+    x0, y0 = p0
+    x1, y1 = p1
+    length = math.hypot(x1 - x0, y1 - y0)
+    dx, dy = (x1 - x0) / length, (y1 - y0) / length
+    u = ((sp.X - x0) * dx + (sp.Y - y0) * dy) / length
+    v = ((sp.X - x0) * -dy + (sp.Y - y0) * dx) / (width / 2.0)
+    return u, v, length, (dx, dy)
+
+
+def _round_light(v, axis, light=(-0.6, -0.8)):
+    """Brightness 0..1 across a round tube, lit from the upper left, its glint a little inside the lit edge."""
+    side = 1.0 if (-axis[1] * light[0] + axis[0] * light[1]) > 0 else -1.0
+    w = v * side
+    return np.clip(0.88 - 0.78 * ((w - 0.34) / 1.34) ** 2, 0, 1)
+
+
+def _shell(sp, p0, hull, band, tip, slug=False):
+    """A 12 gauge shell lying along the up-right diagonal: a brass head with its rim and primer, the plastic hull
+    with a printed band, and the crimped mouth (or the slug showing, for a slug shell)."""
+    p1 = (p0[0] + 14, p0[1] - 14)
+    u, v, length, d = _tube(sp, p0, p1, 8.2)
+    light = _round_light(v, d)
+    tube = (u >= 0) & (u <= 1) & (np.abs(v) <= 1)
+    head = tube & (u < 0.27)
+    sp.fill(tube & ~head, hull, light)
+    sp.fill(head, BRASS, light)
+    # the rim, a little wider than the hull, and a dark groove above it
+    u2, v2, _, _ = _tube(sp, p0, p1, 9.8)
+    rim = (u2 >= 0) & (u2 <= 0.08) & (np.abs(v2) <= 1)
+    sp.fill(rim, BRASS, np.clip(_round_light(v2, d) * 0.85, 0, 1))
+    groove = tube & (u >= 0.085) & (u < 0.125)
+    sp.fill(groove, BRASS, light * 0.35)
+    # the brass ends where the plastic begins, with a bright seam
+    seam = tube & (u >= 0.27) & (u < 0.31)
+    sp.fill(seam, BRASS, light * 0.5 + 0.4)
+    # the printed band
+    stripe = tube & (u >= 0.50) & (u < 0.62)
+    sp.fill(stripe, band, light * 0.8 + 0.12)
+    edge = tube & (((u >= 0.485) & (u < 0.50)) | ((u >= 0.62) & (u < 0.635)))
+    sp.fill(edge, hull, light * 0.35)
+    # the mouth
+    mouth = tube & (u >= 0.90)
+    if slug:
+        sp.fill(mouth & (u >= 0.90) & (u < 0.94), STEEL, light * 0.7 + 0.1)
+        sp.fill(mouth & (u >= 0.94), LEAD, light * 0.9 + 0.1)
+    else:
+        sp.fill(mouth, tip, light * 0.9)
+        for k in (0.935, 0.97):
+            sp.fill(tube & (u >= k) & (u < k + 0.016), tip, light * 0.2)
+    # the end of the head, seen a little from below: brass with the primer in its middle
+    s = u * length
+    cap = (((s + 0.4) / 1.9) ** 2 + v ** 2 <= 1.0) & (s < 0.5)
+    sp.fill(cap, BRASS, light * 0.5 + 0.35)
+    primer = (((s + 0.35) / 1.0) ** 2 + (v / 0.45) ** 2 <= 1.0) & (s < 0.5)
+    sp.fill(primer, COPPER, 0.62 + 0.3 * (v < 0))
+    return tube | rim | cap
+
+
+def buckshot_shell():
+    """Two red shells with a cream band, lying side by side."""
     sp = Sprite()
-    _bar(sp, (9, 22), (21, 22), 13, CLOTH, caps=False)
-    sp.fill(ellipse_mask(S, S, (8, 11, 22, 18)), CLOTH, sphere(sp, 15, 14.5, 7) * 0.5 + 0.5)
-    sp.fill(ellipse_mask(S, S, (13, 13, 17, 16)), DARKSTEEL, sphere(sp, 15, 14.5, 2))
-    for y in range(18, 28, 3):
-        sp.hline(9, 21, y, CLOTH[1])
-    _bar(sp, (22, 20), (26, 27), 3, CLOTH)
-    sp.px(26, 28, CLOTH[1]); sp.px(25, 28, CLOTH[1])
+    _shell(sp, (13, 28), RED, PAPER, ramp((150, 26, 26), 5))
+    _shell(sp, (4, 22), RED, PAPER, ramp((150, 26, 26), 5))
+    sp.outline()
+    return sp
+
+
+def slug_shell():
+    """Two green shells with the grey of the slug in the mouth."""
+    sp = Sprite()
+    _shell(sp, (13, 28), GREEN, PAPER, GREEN, slug=True)
+    _shell(sp, (4, 22), GREEN, PAPER, GREEN, slug=True)
+    sp.outline()
+    return sp
+
+
+def _round(sp, p0, jacket=LEAD):
+    """A revolver cartridge along the up-right diagonal: a brass case with its rim, a bullet with a rounded nose."""
+    p1 = (p0[0] + 15, p0[1] - 15)
+    u, v, length, d = _tube(sp, p0, p1, 5.6)
+    light = _round_light(v, d)
+    case = (u >= 0) & (u < 0.60) & (np.abs(v) <= 1)
+    sp.fill(case, BRASS, light)
+    u2, v2, _, _ = _tube(sp, p0, p1, 7.6)
+    rim = (u2 >= 0) & (u2 < 0.085) & (np.abs(v2) <= 1)
+    sp.fill(rim, BRASS, np.clip(_round_light(v2, d) * 0.9, 0, 1))
+    sp.fill(case & (u >= 0.10) & (u < 0.135), BRASS, light * 0.3)                   # the extractor groove
+    # the bullet: a touch narrower than the case, with the nose rounded off
+    nose = np.where(u > 0.82, np.sqrt(np.clip(1 - ((u - 0.82) / 0.18) ** 2, 0, 1)), 1.0)
+    bullet = (u >= 0.60) & (u <= 1.0) & (np.abs(v) <= 0.86 * nose)
+    sp.fill(bullet, jacket, np.clip(light * 0.95 + 0.05, 0, 1))
+    sp.fill(bullet & (u >= 0.60) & (u < 0.635), BRASS, light * 0.25)                   # the crimp where the case closes on it
+    sp.fill(bullet & (u >= 0.68) & (u < 0.70), jacket, light * 0.35)                   # a cannelure
+    s = u * length
+    cap = (((s + 0.4) / 1.7) ** 2 + (v / 1.0) ** 2 <= 1.0) & (s < 0.4)
+    sp.fill(cap, BRASS, light * 0.5 + 0.35)
+    primer = (((s + 0.3) / 0.9) ** 2 + (v / 0.5) ** 2 <= 1.0) & (s < 0.4)
+    sp.fill(primer, COPPER, 0.7 + 0.2 * (v < 0))
+
+
+def revolver_round():
+    """Two .357 rounds, lead bullets in brass cases, side by side."""
+    sp = Sprite()
+    _round(sp, (11, 29))
+    _round(sp, (3, 23))
+    sp.outline()
+    return sp
+
+
+def bandage():
+    """A roll of gauze on its side with a paper wrapper printed with a red cross, the loose end hanging with its clip."""
+    sp = Sprite()
+    # the loose end, hanging from the underside of the roll
+    tail = poly_mask(S, S, [(19, 19), (25, 19), (29, 27), (23, 29)])
+    tx = np.clip((sp.X - 19) / 10.0, 0, 1)
+    sp.fill(tail, GAUZE, 0.78 - 0.4 * tx + 0.1 * ((sp.X + sp.Y) % 4 == 0), dither=0.0)
+    sp.fill(tail & ((sp.X + sp.Y) % 4 == 0), GAUZE, 0.42)
+    sp.fill(rect_mask(S, S, (24, 25, 28, 27)), STEEL, np.where(sp.Y < 26, 0.9, 0.45))              # the clip
+    sp.px(26, 26, DARKSTEEL[1])
+    # the roll: a body on its side, the end face a spiral of turns
+    body = rect_mask(S, S, (9, 7, 24, 20), 3)
+    t = np.clip(0.80 - 0.80 * (((sp.Y - 7) / 13.0 - 0.30) / 1.0) ** 2, 0.04, 1)
+    sp.fill(body, GAUZE, t)
+    sp.fill(body & ((sp.X + sp.Y) % 4 == 0) & (sp.X > 11), GAUZE, t * 0.55)                          # the weave
+    for x in (11, 12):                                                                                  # a shadow where the wrapper stops
+        sp.vline(x, 9, 18, GAUZE[1])
+    end = ellipse_mask(S, S, (3, 6, 14, 21))
+    r = np.hypot((sp.X - 8.5) / 5.5, (sp.Y - 13.5) / 7.5)
+    sp.fill(end, GAUZE, np.clip(0.9 - r * 0.25 - 0.2 * ((r * 5.5).astype(int) % 2), 0, 1))
+    sp.fill(ellipse_mask(S, S, (8, 12, 9, 15)), DARKSTEEL, 0.1)                                         # the core
+    sp.px(8, 12, STEEL[2])
+    # the wrapper: white paper round the middle with a red cross
+    band = rect_mask(S, S, (14, 7, 20, 20))
+    sp.fill(band, PAPER, np.clip(0.88 - 0.55 * (((sp.Y - 7) / 13.0 - 0.3)) ** 2 * 3, 0.1, 1))
+    sp.vline(14, 7, 20, PAPER[1])
+    sp.vline(20, 7, 20, PAPER[0])
+    for x0, x1, y0, y1 in ((16, 18, 10, 17), (15, 19, 12, 15)):
+        sp.rect(x0, y0, x1, y1, RED[2])
+    sp.rect(16, 10, 17, 17, RED[3])
+    sp.rect(15, 12, 19, 13, RED[3])
+    sp.hline(15, 19, 15, RED[1])
     sp.outline()
     return sp
 
 
 def tourniquet():
-    """A leather strap in a loop, with the stick that twists it tight through it."""
+    """A black webbing strap in a loop with a steel buckle, the windlass rod across it with its clip, and the orange pull tab."""
     sp = Sprite()
-    ring = ellipse_mask(S, S, (6, 9, 25, 26)) & ~ellipse_mask(S, S, (10, 13, 21, 22))
-    sp.fill(ring, LEATHER, sphere(sp, 15.5, 17.5, 10))
-    _bar(sp, (19, 12), (27, 6), 3, LEATHER)
-    sp.px(27, 6, BRASS[3]); sp.px(26, 7, BRASS[3])
-    _bar(sp, (4, 24), (27, 12), 2, WOOD)
+    ring = ellipse_mask(S, S, (3, 5, 28, 28)) & ~ellipse_mask(S, S, (9, 11, 22, 22))
+    r = np.hypot((sp.X - 15.5) / 12.5, (sp.Y - 16.5) / 11.5)
+    shade_ring = np.clip(0.75 - (r - 0.55) * 0.9 - 0.25 * ((sp.X + sp.Y) > 36) + 0.15 * ((sp.X + sp.Y) < 22), 0.05, 1)
+    sp.fill(ring, WEBBING, shade_ring)
+    for k in range(0, 60, 3):                                                                           # the weave and stitching
+        sp.fill(ring & ((sp.X * 2 + sp.Y) % 7 == k % 7) & (sp.X + sp.Y > 0), WEBBING, shade_ring * 0.55)
+    # the buckle at the left of the loop
+    sp.rect(2, 14, 8, 22, STEEL[2])
+    sp.rect(3, 15, 7, 21, DARKSTEEL[0])
+    sp.hline(2, 8, 14, STEEL[4]); sp.vline(2, 14, 22, STEEL[3]); sp.hline(2, 8, 22, DARKSTEEL[2])
+    sp.hline(3, 7, 18, STEEL[3])
+    # the orange tab sewn across the strap at the bottom, with its dashes of print
+    tab = rect_mask(S, S, (11, 23, 20, 27), 1)
+    sp.fill(tab, ORANGE, np.clip(0.95 - (sp.Y - 23) * 0.18, 0, 1))
+    sp.hline(12, 19, 23, ORANGE[4])
+    sp.hline(13, 16, 25, ORANGE[1]); sp.hline(18, 19, 25, ORANGE[1])
+    # the windlass: a light rod through the loop, a black clip holding its far end, a cap on its upper end
+    u, v, length, d = _tube(sp, (6, 28), (27, 5), 4.2)
+    rod = (u >= 0) & (u <= 1) & (np.abs(v) <= 1)
+    sp.fill(rod, PAPER, _round_light(v, d) * 0.9 + 0.05)
+    sp.fill(rod & (u >= 0.90), ORANGE, _round_light(v, d))
+    sp.fill(rod & (u >= 0.0) & (u < 0.07), PAPER, _round_light(v, d) * 0.5)
+    cx, cy = 22, 11
+    clip = poly_mask(S, S, [(cx - 3, cy + 3), (cx + 2, cy + 6), (cx + 6, cy + 1), (cx + 1, cy - 2)])
+    sp.fill(clip, BLACKP, np.clip(0.75 - lin(sp, cx - 3, cy + 3, cx + 6, cy + 1) * 0.5, 0, 1))
+    sp.px(cx, cy + 1, STEEL[3])
+    sp.outline()
+    return sp
+
+
+def champagne():
+    """A dark green bottle with a gold foil neck, wire cage and cork, a cream label with a pink band."""
+    sp = Sprite()
+    outline = None
+    body = rect_mask(S, S, (8, 14, 23, 30), 3)
+    shoulder = poly_mask(S, S, [(8, 16), (13, 10), (18, 10), (23, 16)])
+    neck = rect_mask(S, S, (13, 4, 18, 12))
+    glass = body | shoulder | (neck & (sp.Y > 11))
+    u = (sp.X - 8) / 15.0
+    t = np.clip(0.8 - np.abs(u - 0.28) * 1.1 - 0.2 * (u > 0.75), 0.04, 1)
+    sp.fill(glass, GLASS, t)
+    sp.hline(9, 22, 29, GLASS[0])                                                                      # the base
+    sp.hline(10, 21, 28, GLASS[1])
+    # glints on the glass
+    sp.vline(10, 18, 27, GLASS[5]); sp.vline(11, 19, 22, GLASS[4])
+    sp.vline(21, 20, 26, GLASS[3])
+    sp.px(14, 11, GLASS[5]); sp.px(14, 12, GLASS[4])
+    # the foil: gold down the neck over the shoulder
+    foil = poly_mask(S, S, [(13, 4), (18, 4), (19, 13), (21, 15), (10, 15), (12, 13)])
+    ft = np.clip(0.85 - np.abs((sp.X - 12) / 7.0) * 0.8, 0.05, 1)
+    sp.fill(foil, GOLD, ft)
+    sp.hline(11, 20, 15, GOLD[1])
+    sp.hline(10, 21, 14, GOLD[2]) if False else None
+    for y in (7, 9, 11):
+        sp.hline(14, 17, y, GOLD[1])
+    # the cork and the wire cage
+    sp.fill(rect_mask(S, S, (12, 1, 19, 5), 1), ramp((214, 178, 126), 5), np.clip(0.8 - np.abs((sp.X - 13) / 7.0) * 0.7, 0, 1))
+    sp.hline(13, 18, 5, tone((214, 178, 126), -0.5))
+    sp.hline(12, 19, 6, STEEL[3]); sp.hline(12, 19, 8, STEEL[2])
+    sp.vline(15, 6, 8, STEEL[4]); sp.vline(18, 6, 8, STEEL[1])
+    # the label
+    sp.rect(10, 19, 21, 26, PAPER[3])
+    sp.vline(10, 19, 26, PAPER[2]); sp.vline(21, 19, 26, PAPER[1]); sp.hline(10, 21, 26, PAPER[1])
+    sp.hline(10, 21, 19, PAPER[4])
+    sp.rect(10, 22, 21, 23, PINK[3])
+    sp.hline(10, 21, 22, PINK[4]); sp.hline(10, 21, 23, PINK[2])
+    sp.px(15, 20, GOLD[4]); sp.px(16, 20, GOLD[4]); sp.px(15, 21, GOLD[3]); sp.px(16, 21, GOLD[3])      # a crest above the band
+    sp.hline(12, 19, 25, tone((120, 100, 90), 0.0))
+    sp.hline(13, 18, 24, PAPER[1])
+    sp.outline()
+    return sp
+
+
+def _vip_glyphs():
+    return {"V": ("1001", "1001", "1001", "0110", "0110"), "I": ("111", "010", "010", "010", "111"), "P": ("1110", "1001", "1110", "1000", "1000")}
+
+
+def vip_pass():
+    """A laminated card in black and gold that says VIP, on a pink lanyard with a clip."""
+    sp = Sprite()
+    # the lanyard: two straps that meet in a clip
+    for (x0, y0), (x1, y1) in (((7, 0), (14, 9)), ((24, 0), (17, 9))):
+        m = line_mask(S, S, [(x0, y0), (x1, y1)], 3)
+        sp.fill(m, PINK, 0.4 + 0.3 * (sp.X < 15))
+        for k in range(0, 12, 3):
+            sp.fill(m & ((sp.X + sp.Y * 2) % 6 == k % 6), PINK, 0.85)
+    sp.rect(14, 8, 17, 11, STEEL[3])
+    sp.rect(15, 9, 16, 10, DARKSTEEL[1])
+    sp.hline(14, 17, 8, STEEL[4])
+    # the card
+    card = rect_mask(S, S, (6, 11, 25, 30), 3)
+    sp.fill(card, ramp((46, 28, 66), 5), np.clip(0.55 - lin(sp, 6, 11, 25, 30) * 0.35, 0.05, 1))
+    border = card & ~rect_mask(S, S, (8, 13, 23, 28), 1)
+    sp.fill(border, GOLD, np.clip(0.9 - lin(sp, 6, 11, 25, 30) * 0.8, 0.05, 1))
+    sp.rect(13, 12, 18, 12, ramp((20, 12, 30), 5)[0])                                                  # the slot the clip goes through
+    # VIP in pink neon, each letter five rows doubled to make it bold
+    glyphs = _vip_glyphs()
+    for ch, x0 in (("V", 9), ("I", 14), ("P", 18)):
+        for r, row in enumerate(glyphs[ch]):
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    sp.rect(x0 + c, 14 + r * 2, x0 + c, 15 + r * 2, PINK[4] if r < 2 else PINK[3])
+    sp.hline(9, 22, 25, GOLD[3])                                                                        # a gold rule under the word
+    for x in range(9, 23, 2):                                                                           # a strip of bars
+        sp.vline(x, 26, 27, GOLD[2])
+    for k in range(3):                                                                                  # the shine of the lamination
+        sp.px(22 - k, 13 + k, (206, 196, 236))
     sp.outline()
     return sp

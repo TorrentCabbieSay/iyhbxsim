@@ -15,6 +15,8 @@ import os
 import numpy as np
 from PIL import Image
 
+import item_icons
+
 ASSETS = "src/main/resources/assets/golfgti"
 SHEET = 128
 Z_MIN = -15.0
@@ -313,10 +315,8 @@ def shell(hull, hull_dark, tip):
 def main():
     os.makedirs(os.path.join(ASSETS, "textures", "item"), exist_ok=True)
     Image.fromarray(sheet(), "RGBA").save(os.path.join(ASSETS, "textures", "item", "shotgun.png"))
-    Image.fromarray(shell((176, 32, 30), (112, 16, 18), ((150, 26, 26), (120, 18, 20), (90, 12, 14))), "RGBA").save(
-        os.path.join(ASSETS, "textures", "item", "buckshot_shell.png"))
-    Image.fromarray(shell((40, 112, 62), (22, 70, 38), ((150, 152, 158), (112, 114, 120), (78, 80, 86))), "RGBA").save(
-        os.path.join(ASSETS, "textures", "item", "slug_shell.png"))
+    item_icons.buckshot_shell().image().save(os.path.join(ASSETS, "textures", "item", "buckshot_shell.png"))
+    item_icons.slug_shell().image().save(os.path.join(ASSETS, "textures", "item", "slug_shell.png"))
 
     models = os.path.join(ASSETS, "models", "item")
     for i, p in enumerate(TRAVEL):
