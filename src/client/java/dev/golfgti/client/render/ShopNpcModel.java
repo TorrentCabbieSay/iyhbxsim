@@ -117,6 +117,8 @@ public class ShopNpcModel<T extends MobEntity> extends BipedEntityModel<T> {
 		this.body.pivotZ = 0f;
 		this.head.pivotY = 0f;
 		this.head.pivotZ = 0f;
+		// The game never sets the head's roll, so what is added to it each frame would pile up
+		this.head.roll = 0f;
 		this.rightArm.pivotY = 2f;
 		this.leftArm.pivotY = 2f;
 		float lean = 0f;

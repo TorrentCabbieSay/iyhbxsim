@@ -17,7 +17,7 @@ public class FlutterParticle extends SpriteBillboardParticle {
 	}
 
 	public static final Look FIZZ = new Look(0.028f, 18, 1f, 0.94f, 0.68f, 0.004f, 0.004f, 0f);
-	public static final Look FIBRE = new Look(0.06f, 36, 1f, 1f, 1f, -0.0022f, 0.003f, 0.12f);
+	public static final Look FIBRE = new Look(0.03f, 36, 1f, 1f, 1f, -0.0022f, 0.003f, 0.12f);
 
 	private final float sway;
 	private final float spin;
