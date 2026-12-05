@@ -519,6 +519,168 @@ def shot_impact():
     return env_fade(slap + thud + grit, 0.0003, 0.06)
 
 
+# ---------------------------------------------------------------- the Vanilla Unicorn
+
+CLUB_BPM = 96          # Club.BEAT: 12.5 ticks to the beat
+CLUB_BARS = 16
+
+
+def _wrap(buf, sig, at):
+    """Adds sig into buf at `at` seconds, running round from the end to the start: the track is a loop."""
+    i = int(round(at * SR)) % len(buf)
+    idx = (i + np.arange(len(sig))) % len(buf)
+    np.add.at(buf, idx, sig)
+
+
+def _hz(semitones_from_a2):
+    return 110.0 * 2 ** (semitones_from_a2 / 12.0)
+
+
+_club = {}
+
+
+def club_music():
+    """Sixteen bars for the stage: four on the floor, claps on two and four, a sub bass, a pumping pad, an
+    electric piano off the beat and, in the second half, a lead. Every tail runs round into the start."""
+    if "music" in _club:
+        return _club["music"]
+    own = np.random.default_rng(1996)
+    beat = 60.0 / CLUB_BPM
+    n = int(round(CLUB_BARS * 4 * beat * SR))
+    drums, bass, pad, keys, lead = (np.zeros(n) for _ in range(5))
+
+    t = tt(0.32)
+    kick = np.sin(TAU * (46 * t + (118 / 26.0) * (1 - np.exp(-t * 26)))) * np.exp(-t * 6.5) + 0.25 * np.exp(-t * 900) * own.normal(size=t.size)
+    kick = env_fade(kick, 0.001, 0.03)
+    t = tt(0.3)
+    burst = sum(np.where(t >= d, np.exp(-(t - d) * 55), 0.0) for d in (0.0, 0.011, 0.023)) + 0.6 * np.where(t >= 0.03, np.exp(-(t - 0.03) * 14), 0.0)
+    clap = bandpass(fnoise(t.size, 700, 5000, 0.2, own), 900, 3800) * burst
+    t = tt(0.06)
+    hat = highpass(own.normal(size=t.size), 7000) * np.exp(-t * 85)
+    t = tt(0.3)
+    open_hat = highpass(own.normal(size=t.size), 6500) * np.exp(-t * 13)
+
+    # Two bars of A minor, one of F, one of E: the root, and the chord above it, in semitones from A2
+    bars = [(0, (12, 15, 19, 22, 26)), (0, (12, 15, 19, 22, 26)), (-4, (8, 12, 15, 19, 24)), (-5, (7, 11, 14, 17, 23))]
+    swing = 0.035
+    for bar in range(CLUB_BARS):
+        root, chord = bars[bar % 4]
+        at = bar * 4 * beat
+        last = bar % 4 == 3
+        for b in range(4):
+            _wrap(drums, kick * 1.1, at + b * beat)
+            if b % 2 == 1:
+                _wrap(drums, clap * 0.9, at + b * beat)
+            _wrap(drums, hat * 0.5, at + (b + 0.5) * beat)
+            for sixteenth in (0.25, 0.75):
+                _wrap(drums, hat * (0.24 if sixteenth < 0.5 else 0.17), at + (b + sixteenth) * beat + swing * beat)
+        _wrap(drums, open_hat * 0.34, at + 3.5 * beat)
+        if last:
+            for k in range(4):                                                   # a roll into the next four bars
+                _wrap(drums, clap * (0.3 + 0.12 * k), at + (3 + k * 0.25) * beat)
+        # bass: off the kick, the root with a lift to the octave and the fifth
+        for step, note, length in ((0.5, 0, 0.45), (1.5, 0, 0.4), (2.25, 12, 0.2), (2.75, 0, 0.6), (3.5, 7 if not last else 10, 0.4)):
+            d = length * beat
+            tn = tt(d + 0.08)
+            f = _hz(root - 12 + note)
+            tone = np.tanh(1.6 * (np.sin(TAU * f * tn) + 0.35 * np.sin(TAU * 2 * f * tn) * np.exp(-tn * 6)))
+            _wrap(bass, env_fade(tone * np.exp(-tn * 2.2), 0.006, 0.07), at + step * beat)
+        # pad: the chord held for the bar, three detuned voices a note
+        tn = tt(4 * beat + 0.5)
+        voice = np.zeros(tn.size)
+        for note in chord:
+            for cents in (-7, 0, 8):
+                f = _hz(note) * 2 ** (cents / 1200.0)
+                ph = own.uniform(0, TAU)
+                voice += sum(np.sin(TAU * f * h * tn + ph * h) / h for h in range(1, 9))
+        _wrap(pad, env_fade(lowpass(voice, 1400 + 500 * (bar >= 8)), 0.25, 0.5), at)
+        # electric piano: the chord struck off the beat
+        for step in ((0.75, 2.5) if bar % 2 == 0 else (0.75, 1.75, 3.25)):
+            tn = tt(0.9)
+            stab = np.zeros(tn.size)
+            for note in chord[1:]:
+                f = _hz(note + 12)
+                stab += np.sin(TAU * f * tn + 1.8 * np.exp(-tn * 9) * np.sin(TAU * 2 * f * tn)) * np.exp(-tn * 4.5)
+            _wrap(keys, env_fade(stab, 0.003, 0.1), at + step * beat + (swing * beat if step % 0.5 else 0))
+    # the lead, second half: a line in A minor pentatonic, the same again with a turn at the end
+    line = [(0.0, 24, 1.0), (1.5, 27, 0.5), (2.0, 29, 1.5), (4.0, 31, 1.0), (5.5, 29, 0.5), (6.0, 27, 1.0), (7.0, 24, 1.0),
+            (8.0, 20, 1.5), (10.0, 24, 1.0), (11.5, 27, 0.5), (12.0, 23, 2.5), (14.5, 19, 0.5), (15.0, 23, 1.0)]
+    for half in range(2):
+        for step, note, length in line:
+            if half == 1 and step >= 12.0:
+                note += 3 if step == 12.0 else 5
+            d = length * beat
+            tn = tt(d + 0.25)
+            f = _hz(note + 12)
+            vib = 0.004 * np.sin(TAU * 5.2 * tn) * np.minimum(1.0, tn / 0.25)
+            phase = TAU * f * np.cumsum(1 + vib) / SR
+            tone = np.sin(phase) + 0.3 * np.sin(2 * phase) + 0.12 * np.sin(3 * phase)
+            _wrap(lead, env_fade(tone * np.minimum(1.0, np.exp(-(tn - d) * 14)), 0.02, 0.2), (8 * 4 + half * 16 + step) * beat)
+
+    # the pump: everything but the drums ducks under each kick and swells back before the next
+    tb = (np.arange(n) / SR) % beat / beat
+    pump = 0.25 + 0.75 * np.minimum(1.0, tb / 0.55) ** 1.5
+    echo = lambda x, g: x + g * np.roll(x, int(round(0.75 * beat * SR))) + g * g * np.roll(x, int(round(1.5 * beat * SR)))
+    tail = np.zeros(n)
+    k = int(1.1 * SR)
+    tail[:k] = own.normal(size=k) * np.exp(-np.arange(k) / SR * 5.5)
+    room = lambda x: np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(tail), n) / np.sqrt((tail ** 2).sum())
+    norm = lambda x: x / (np.abs(x).max() + 1e-12)
+    drums = norm(drums)
+    keys = norm(echo(keys, 0.3))
+    lead = norm(echo(lead, 0.38))
+    mix = (0.8 * drums + 0.12 * highpass(room(drums), 500)
+           + 0.24 * norm(lowpass(bass, 900)) * (0.3 + 0.7 * pump)
+           + 0.4 * norm(pad) * pump
+           + 0.4 * (keys + 0.5 * room(keys)) * (0.6 + 0.4 * pump)
+           + 0.34 * (lead + 0.6 * room(lead)))
+    _club["music"] = np.tanh(1.4 * mix / np.abs(mix).max())
+    return _club["music"]
+
+
+def club_music_muffled():
+    """The same through a wall: the kick and the bass, and a trace of the rest."""
+    x = club_music()
+    return lowpass(x, 150, order=3) + 0.05 * lowpass(x, 900)
+
+
+def club_crowd():
+    """A house of people talking under the music: voices that come and go, and now and then a glass."""
+    own = np.random.default_rng(1997)
+    dur = 16.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    out = np.zeros(n)
+    for v in range(18):
+        low = own.uniform(180, 420)
+        voice = bandpass(fnoise(n, 80, 4500, 0.9, own), low, low * 2.2) + 0.5 * bandpass(fnoise(n, 600, 4500, 0.4, own), low * 3.5, low * 6)
+        # syllables, in runs of speech with pauses between
+        syllables = np.maximum(0.0, lowpass(own.normal(size=n), 6.0, order=1))
+        runs = np.maximum(0.0, lowpass(own.normal(size=n), 0.45, order=1))
+        gate = syllables / (syllables.max() + 1e-9) * (runs / (runs.max() + 1e-9)) ** 1.5
+        out += voice * gate * own.uniform(0.4, 1.0)
+    out = lowpass(out / np.abs(out).max(), 3200)
+    for _ in range(5):
+        tg = tt(0.4)
+        glass = ring(tg, [own.uniform(2400, 3600), own.uniform(4200, 5600)], [14, 22], [1.0, 0.5]) * 0.05
+        _wrap(out, env_fade(glass, 0.001, 0.05), own.uniform(0, dur))
+    return out
+
+
+def club_tip():
+    """A tip taken: coins into a glass, two bright notes going up."""
+    own = np.random.default_rng(1998)
+    out = np.zeros(int(0.7 * SR))
+    for at, f in ((0.0, 2093.0), (0.09, 2794.0)):
+        tn = tt(0.55)
+        note = ring(tn, [f, f * 2.01, f * 2.99], [9, 13, 20], [1.0, 0.4, 0.2])
+        place(out, env_fade(note, 0.001, 0.05), at)
+    for at in (0.0, 0.035, 0.085):
+        tn = tt(0.03)
+        place(out, bandpass(own.normal(size=tn.size), 3000, 9000) * np.exp(-tn * 160) * 0.5, at)
+    return out
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -544,6 +706,8 @@ def main(only=()):
         "shotgun_load": (shotgun_load, -10, 0), "shotgun_dry": (shotgun_dry, -12, 0),
         "shell_drop": (shell_drop, -14, 0), "shot_impact": (shot_impact, -6, 0),
         "revolver_fire": (revolver_fire, -0.5, 0), "dynamite_fuse": (dynamite_fuse, -12, 0),
+        "club_music": (club_music, -2, 1), "club_music_muffled": (club_music_muffled, -5, 1),
+        "club_crowd": (club_crowd, -9, 1), "club_tip": (club_tip, -8, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:

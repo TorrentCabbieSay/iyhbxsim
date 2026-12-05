@@ -1,8 +1,13 @@
 package dev.golfgti.client.render;
 
 import dev.golfgti.GolfGti;
+import dev.golfgti.client.ClubSound;
+import dev.golfgti.village.Bounce;
+import dev.golfgti.village.Club;
 import dev.golfgti.village.DancerEntity;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
@@ -13,11 +18,16 @@ import net.minecraft.client.model.TexturedModelData;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
 import net.minecraft.client.render.entity.model.SinglePartEntityModel;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * A dancer of the Vanilla Unicorn. Her figure is her own, not the player's: hips, a waist and a chest that turn
  * on one another, arms with elbows, legs with knees, heels, and the hair of all four looks, of which only her
- * own is shown. A dance is a pose worked out for every moment and laid on these joints.
+ * own is shown. A dance is a pose worked out for every moment and laid on these joints, in time with the club's
+ * music where that is heard. Her bust is not rigid: each side is a weight on a spring, carried by her chest.
  */
 public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	public static final EntityModelLayer LAYER = new EntityModelLayer(GolfGti.id("dancer"), "main");
@@ -33,10 +43,15 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 
 	// The routines at the pole, in the order danced: stepping round it, a spin, a climb, a drop to the floor
 	private static final int ROUND = 0, SPIN = 1, CLIMB = 2, FLOOR = 3, PRIVATE = 4, LAP_DANCE = 5;
-	private static final int[] LENGTH = {200, 120, 160, 200};
+	// Each lasts a whole number of sways, so that the beat runs on unbroken from one into the next
+	private static final int[] LENGTH = {200, 125, 150, 200};
 	/** Degrees a tick each one goes round the pole. */
 	private static final float[] SPEED = {2.25f, 9f, 3f, 0.8f};
-	private static final int CYCLE = 680;
+	private static final int CYCLE = 675;
+	/** A sway from side to side and back is two beats of the music, a step to each. */
+	private static final float SWAY = 2f * Club.BEAT;
+	/** She is furthest over on the beat, not passing through the middle. */
+	private static final float ON_BEAT = SWAY / 4f;
 	/** Ticks over which one routine passes into the next. */
 	private static final float BLEND = 14f;
 
@@ -61,6 +76,28 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private final float[] pose = new float[JOINTS];
 	private final float[] next = new float[JOINTS];
 
+	// The bust: where each side is set in the chest, and how it answers to being carried about
+	private static final float BUST_X = 2f, BUST_Y = -4.7f, BUST_Z = -0.7f, BUST_PITCH = -0.3f, BUST_YAW = 0.08f;
+	/** Radians of swing for each sixteenth the weight is out of place, down, back and sideways. */
+	private static final float SWING_DOWN = 0.16f, SWING_BACK = 0.1f, SWING_ASIDE = 0.1f;
+	/** How much of that is a shift of the whole and not a swing, and the most of either. */
+	private static final float SHIFT = 0.3f, MOST_SHIFT = 0.7f, MOST_SWING = 0.5f;
+	private final ModelPart bustRight;
+	private final ModelPart bustLeft;
+	private final Map<DancerEntity, Bust> busts = new WeakHashMap<>();
+	private final Matrix4f frame = new Matrix4f();
+	private final Matrix3f turned = new Matrix3f();
+	private final Vector3f point = new Vector3f();
+
+	/** The two weights of one dancer, and what they are reckoned from. */
+	private static final class Bust {
+		// A little unlike, so that the two do not move as one
+		final Bounce right = new Bounce(0.2f, 0.2f, 1.2f, 2.6f);
+		final Bounce left = new Bounce(0.19f, 0.19f, 1.2f, 2.6f);
+		Vec3d origin;
+		float age = Float.NaN;
+	}
+
 	public DancerModel(ModelPart root) {
 		this.root = root;
 		this.base = root.getChild("base");
@@ -68,6 +105,8 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.waist = this.hips.getChild("waist");
 		this.chest = this.waist.getChild("chest");
 		this.head = this.chest.getChild("head");
+		this.bustRight = this.chest.getChild("bust_right");
+		this.bustLeft = this.chest.getChild("bust_left");
 		this.rightArm = this.chest.getChild("right_arm");
 		this.rightForearm = this.rightArm.getChild("forearm");
 		this.leftArm = this.chest.getChild("left_arm");
@@ -106,9 +145,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		ModelPartData chest = waist.addChild("chest", ModelPartBuilder.create().uv(0, 16).cuboid(-4f, -6f, -1.5f, 8f, 6f, 3f), ModelTransform.pivot(0f, -3f, 0f));
 		// The bust the other way: the underside stands out further than the top
 		chest.addChild("bust_right", ModelPartBuilder.create().uv(0, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
-				ModelTransform.of(-2f, -4.7f, -0.7f, -0.3f, 0.08f, 0f));
+				ModelTransform.of(-BUST_X, BUST_Y, BUST_Z, BUST_PITCH, BUST_YAW, 0f));
 		chest.addChild("bust_left", ModelPartBuilder.create().uv(14, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
-				ModelTransform.of(2f, -4.7f, -0.7f, -0.3f, -0.08f, 0f));
+				ModelTransform.of(BUST_X, BUST_Y, BUST_Z, BUST_PITCH, -BUST_YAW, 0f));
 		ModelPartData head = chest.addChild("head", ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f), ModelTransform.pivot(0f, -6f, 0f));
 		head.addChild("hat", ModelPartBuilder.create().uv(32, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f, new Dilation(0.5f)), ModelTransform.NONE);
 		// The hair is anywhere on the foot of the sheet, which is strands all over
@@ -143,9 +182,17 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		return this.root;
 	}
 
-	/** Where in the round of routines a dancer is: each begins hers at a moment of her own. */
+	/**
+	 * Where in the round of routines a dancer is: each begins hers at a moment of her own, a whole number of
+	 * sways from the others', and all go by the music while it is heard.
+	 */
 	public static float time(DancerEntity dancer, float age) {
-		return age + Math.floorMod(dancer.getId() * 97, CYCLE);
+		return beat(age) + SWAY * Math.floorMod(dancer.getId() * 97, Math.round(CYCLE / SWAY));
+	}
+
+	/** The time a dance goes by: the music's where it is heard, and her own age where it is not. */
+	private static float beat(float age) {
+		return ClubSound.clock(age) + ON_BEAT;
 	}
 
 	/** How far round the pole she has gone by then, in degrees: the routines turn at different speeds. */
@@ -172,12 +219,58 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		float[] p = this.pose;
 		switch (dancer.mode()) {
 			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
-			case DancerEntity.PRIVATE -> routine(PRIVATE, age, p);
-			case DancerEntity.LAP -> routine(LAP_DANCE, age, p);
+			case DancerEntity.PRIVATE -> routine(PRIVATE, beat(age), p);
+			case DancerEntity.LAP -> routine(LAP_DANCE, beat(age), p);
 			default -> walk(limbAngle, limbDistance, age, p);
 		}
 		react(dancer, age, p);
 		apply(p, age, dancer.look());
+		bounce(dancer, age);
+	}
+
+	/**
+	 * Carries the two weights of her bust to where her chest now is, and turns what they lag by into the set
+	 * of each side. Where the chest is in the world is worked out as the renderer will draw it: her place, her
+	 * turn about the pole, her heading, and the joints from the hips up.
+	 */
+	private void bounce(DancerEntity dancer, float age) {
+		Bust bust = this.busts.computeIfAbsent(dancer, key -> new Bust());
+		float tickDelta = MathHelper.clamp(age - dancer.age, 0f, 1f);
+		Vec3d at = dancer.getLerpedPos(tickDelta);
+		if (bust.origin == null || bust.origin.squaredDistanceTo(at) > 64.0 * 64.0) {
+			bust.origin = at;
+			bust.age = Float.NaN;
+		}
+		float yaw = MathHelper.lerpAngleDegrees(tickDelta, dancer.prevBodyYaw, dancer.bodyYaw);
+		Matrix4f m = this.frame.identity().translate((float) (at.x - bust.origin.x) * 16f, (float) (at.y - bust.origin.y) * 16f, (float) (at.z - bust.origin.z) * 16f);
+		if (dancer.mode() == DancerEntity.ON_POLE) {
+			float heading = yaw * MathHelper.RADIANS_PER_DEGREE;
+			float x = -MathHelper.sin(heading) * DancerEntity.POLE * 16f;
+			float z = MathHelper.cos(heading) * DancerEntity.POLE * 16f;
+			m.translate(x, 0f, z).rotateY(turn(time(dancer, age)) * MathHelper.RADIANS_PER_DEGREE).translate(-x, 0f, -z);
+		}
+		m.rotateY((180f - yaw) * MathHelper.RADIANS_PER_DEGREE).scale(-1f, -1f, 1f).translate(0f, -24.016f + this.base.pivotY, 0f);
+		m.rotateZYX(this.hips.roll, this.hips.yaw, this.hips.pitch);
+		m.translate(0f, -3f, 0f).rotateZYX(this.waist.roll, this.waist.yaw, this.waist.pitch);
+		m.translate(0f, -3f, 0f).rotateZYX(this.chest.roll, this.chest.yaw, this.chest.pitch);
+		m.get3x3(this.turned).transpose();
+		float ticks = Float.isNaN(bust.age) ? Float.MAX_VALUE : age - bust.age;
+		bust.age = age;
+		for (int side = -1; side <= 1; side += 2) {
+			Bounce weight = side < 0 ? bust.right : bust.left;
+			ModelPart part = side < 0 ? this.bustRight : this.bustLeft;
+			m.transformPosition(side * BUST_X, BUST_Y + 2f, BUST_Z - 1.5f, this.point);
+			weight.follow(this.point.x, this.point.y, this.point.z, ticks);
+			// Out of place as her chest has it: across, down and back, less the hang it has standing still
+			this.turned.transform(this.point.set(weight.dx(), weight.dy(), weight.dz()));
+			float aside = this.point.x;
+			float down = this.point.y - weight.sag();
+			float back = this.point.z;
+			part.pitch = BUST_PITCH + MathHelper.clamp(SWING_DOWN * down + SWING_BACK * back, -MOST_SWING, MOST_SWING);
+			part.yaw = -side * BUST_YAW - MathHelper.clamp(SWING_ASIDE * aside, -MOST_SWING, MOST_SWING);
+			part.pivotX = side * BUST_X + MathHelper.clamp(SHIFT * aside, -MOST_SHIFT, MOST_SHIFT);
+			part.pivotY = BUST_Y + MathHelper.clamp(SHIFT * down, -MOST_SHIFT, MOST_SHIFT);
+		}
 	}
 
 	/** The pose of the routine she is in, passing into the next one over its last moments. */
@@ -206,7 +299,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	 */
 	private static void routine(int which, float t, float[] p) {
 		Arrays.fill(p, 0f);
-		float beat = t * 0.25f;
+		float beat = t * MathHelper.TAU / SWAY;
 		float s = MathHelper.sin(beat);
 		float c = MathHelper.cos(beat);
 		switch (which) {

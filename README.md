@@ -261,6 +261,27 @@ is not used up. Using the rope without a pass says where to get one.
 
 ![The VIP room](docs/village_vip_room.png)
 
+#### Lights, music and the choice of dancer (since 1.48.0)
+
+- The room is dark overhead and lit from its stage. **Stage Lights** hang from the ceiling: each throws a beam
+  of its colour that leans the way the light faces, sweeps about and flares on the beat, with motes drifting in
+  it. Using a light changes its colour (pink, cyan, violet, amber). A **Stage Curtain** of red velvet hangs
+  behind the stage and the VIP podium.
+- A **Club Speaker** plays the club's music, 96 beats to the minute, on the jukebox volume slider. With nothing
+  between you and a speaker you hear the track and the murmur of the house; through a wall or a closed door
+  only the kick and the bass come through, and from the street it fades out some 25 blocks away. Using a speaker
+  turns it off and on.
+- The dancers keep time: a step to every beat while the music is heard. A tip is answered with a sound of its
+  own.
+- In the VIP room, use the dancer with anything but an emerald in hand to **choose who dances**: the four are
+  shown dancing under their names, with the costume below (lingerie only where `vanillaUnicornAdult` is on).
+  The one asked for takes the podium at once; an emerald then buys her private dance as before.
+- The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
+  bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
+- The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.
+
+![The stage](docs/village_club_stage.png)
+
 On a superflat world there is no depth for the room: the building's test command leaves it without a floor there.
 
 The club needs a plot 17 blocks deep and 13 wide, as the other two buildings do. Plains, savanna and taiga

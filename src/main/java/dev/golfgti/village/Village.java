@@ -170,7 +170,7 @@ public final class Village {
 	/** Everything of the village work that goes into the creative tab, in the order shown. */
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
 			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
-			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE,
+			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM,
 			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {
@@ -195,6 +195,7 @@ public final class Village {
 
 	public static void init() {
 		Dealership.init();
+		Club.init();
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(BARTENDER, ShopNpc.attributes());
@@ -347,6 +348,9 @@ public final class Village {
 				new Drink(6, PotionContentsComponent.createStack(Items.POTION, Potions.STRENGTH)),
 				new Drink(4, new ItemStack(DANCE_POLE_ITEM, 3)),
 				new Drink(12, new ItemStack(UNICORN_SIGN_ITEM)),
+				new Drink(5, new ItemStack(Club.STAGE_LIGHT_ITEM, 2)),
+				new Drink(10, new ItemStack(Club.SPEAKER_ITEM)),
+				new Drink(3, new ItemStack(Club.STAGE_CURTAIN_ITEM, 6)),
 				new Drink(16, new ItemStack(VIP_PASS)));
 	}
 

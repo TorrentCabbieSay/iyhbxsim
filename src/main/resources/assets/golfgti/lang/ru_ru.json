@@ -981,5 +981,19 @@
   "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно",
   "message.golfgti.dancer_coming": "%s идёт к вам",
   "gamerule.vanillaUnicornAdult": "Vanilla Unicorn: VIP-зал для взрослых",
-  "gamerule.vanillaUnicornAdult.description": "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях"
+  "gamerule.vanillaUnicornAdult.description": "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях",
+  "block.golfgti.stage_light": "Сценический прожектор",
+  "block.golfgti.club_speaker": "Клубная колонка",
+  "block.golfgti.stage_curtain": "Сценический занавес",
+  "message.golfgti.dancer_busy": "%s сейчас занята",
+  "message.golfgti.dancer_chosen": "%s выходит на подиум",
+  "golfgti.dancer.title": "Выберите танцовщицу",
+  "golfgti.dancer.costume": "Костюм",
+  "golfgti.dancer.costume.sequins": "Пайетки",
+  "golfgti.dancer.costume.bodysuit": "Боди",
+  "golfgti.dancer.costume.bikini": "Бикини",
+  "golfgti.dancer.costume.lingerie": "Бельё",
+  "golfgti.dancer.choose": "Позвать: %s",
+  "subtitles.golfgti.club_music": "Играет клубная музыка",
+  "subtitles.golfgti.club_tip": "Чаевые приняты"
 }

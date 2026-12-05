@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "golfgti:block/club_speaker_side",
+    "side": "golfgti:block/club_speaker_side",
+    "front": "golfgti:block/club_speaker_off_front"
+  }
+}

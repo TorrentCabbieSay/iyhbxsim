@@ -55,5 +55,9 @@
   "horn_sport": {"subtitle": "subtitles.golfgti.horn", "sounds": [{"name": "golfgti:horn_sport", "attenuation_distance": 64}]},
   "horn_truck": {"subtitle": "subtitles.golfgti.horn", "sounds": [{"name": "golfgti:horn_truck", "attenuation_distance": 80}]},
   "horn_classic": {"subtitle": "subtitles.golfgti.horn", "sounds": [{"name": "golfgti:horn_classic", "attenuation_distance": 64}]},
-  "air_brake": {"subtitle": "subtitles.golfgti.air_brake", "sounds": [{"name": "golfgti:air_brake", "attenuation_distance": 40}]}
+  "air_brake": {"subtitle": "subtitles.golfgti.air_brake", "sounds": [{"name": "golfgti:air_brake", "attenuation_distance": 40}]},
+  "club_music": {"subtitle": "subtitles.golfgti.club_music", "sounds": [{"name": "golfgti:club_music", "stream": true}]},
+  "club_music_muffled": {"sounds": [{"name": "golfgti:club_music_muffled", "stream": true}]},
+  "club_crowd": {"sounds": [{"name": "golfgti:club_crowd", "stream": true}]},
+  "club_tip": {"subtitle": "subtitles.golfgti.club_tip", "sounds": [{"name": "golfgti:club_tip", "attenuation_distance": 16}]}
 }

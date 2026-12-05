@@ -1,0 +1,72 @@
+package dev.golfgti.village;
+
+import dev.golfgti.GolfGti;
+import dev.golfgti.block.ClubSpeakerBlock;
+import dev.golfgti.block.ClubSpeakerBlockEntity;
+import dev.golfgti.block.StageLightBlock;
+import dev.golfgti.block.StageLightBlockEntity;
+import dev.golfgti.block.VillageDecorBlock;
+import dev.golfgti.net.ChooseDancerPayload;
+import dev.golfgti.net.OpenDancerChoicePayload;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.sound.BlockSoundGroup;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+
+/**
+ * What makes the Vanilla Unicorn a club besides its people: the lights over the stage, the curtain behind it,
+ * the speakers and what is heard from them, and the choice of who dances in the VIP room.
+ */
+public final class Club {
+	/** The music's beat, in ticks: the track is at 96 to the minute, and the dancers keep to it. */
+	public static final float BEAT = 12.5f;
+
+	public static final Block STAGE_LIGHT = Registry.register(Registries.BLOCK, GolfGti.id("stage_light"),
+			new StageLightBlock(AbstractBlock.Settings.create().strength(1.5f, 6.0f).sounds(BlockSoundGroup.METAL).nonOpaque().luminance(state -> 9)));
+	public static final Item STAGE_LIGHT_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stage_light"), new BlockItem(STAGE_LIGHT, new Item.Settings()));
+	public static final Block SPEAKER = Registry.register(Registries.BLOCK, GolfGti.id("club_speaker"),
+			new ClubSpeakerBlock(AbstractBlock.Settings.create().strength(1.5f, 6.0f).sounds(BlockSoundGroup.WOOD)));
+	public static final Item SPEAKER_ITEM = Registry.register(Registries.ITEM, GolfGti.id("club_speaker"), new BlockItem(SPEAKER, new Item.Settings()));
+	/** A velvet drop a few pixels thick, against the wall behind it. */
+	public static final Block STAGE_CURTAIN = Registry.register(Registries.BLOCK, GolfGti.id("stage_curtain"),
+			new VillageDecorBlock(AbstractBlock.Settings.create().strength(0.8f).sounds(BlockSoundGroup.WOOL).nonOpaque(), false,
+					new double[][] {{0, 0, 14, 16, 16, 16}}));
+	public static final Item STAGE_CURTAIN_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stage_curtain"), new BlockItem(STAGE_CURTAIN, new Item.Settings()));
+
+	public static final BlockEntityType<StageLightBlockEntity> STAGE_LIGHT_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("stage_light"),
+			BlockEntityType.Builder.<StageLightBlockEntity>create(StageLightBlockEntity::new, STAGE_LIGHT).build(null));
+	public static final BlockEntityType<ClubSpeakerBlockEntity> SPEAKER_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("club_speaker"),
+			BlockEntityType.Builder.<ClubSpeakerBlockEntity>create(ClubSpeakerBlockEntity::new, SPEAKER).build(null));
+
+	/** The track as it is in the room, the same through a wall, the murmur of the house, and a tip taken. */
+	public static final SoundEvent MUSIC = sound("club_music");
+	public static final SoundEvent MUSIC_MUFFLED = sound("club_music_muffled");
+	public static final SoundEvent CROWD = sound("club_crowd");
+	public static final SoundEvent TIP = sound("club_tip");
+
+	private Club() {
+	}
+
+	private static SoundEvent sound(String name) {
+		Identifier id = GolfGti.id(name);
+		return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
+	}
+
+	public static void init() {
+		PayloadTypeRegistry.playS2C().register(OpenDancerChoicePayload.ID, OpenDancerChoicePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(ChooseDancerPayload.ID, ChooseDancerPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(ChooseDancerPayload.ID, (payload, context) -> {
+			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
+				dancer.choose(context.player(), payload.look(), payload.costume());
+			}
+		});
+	}
+}

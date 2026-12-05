@@ -948,3 +948,30 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game: the costume, both phases of the dance from the guest's place and from the side, and the rule
   switched off mid-dance (she was back in her stage costume at once). The coloured squares that may fill the view
   then are the guest's own speed and regeneration particles, not the model.
+
+## 1.48.0: the club's lights, music, choice of dancer and soft bust
+
+- `village/Club.java` registers what is new: `stage_light` and `club_speaker` (the mod's first blocks with block
+  entities), `stage_curtain`, four sound events and the two payloads of the dancer choice. `gen_village.py` puts
+  them in the template: black concrete for the ceiling in place of the froglights, three lights before the stage
+  and one over the aisle, the curtain behind the poles, a speaker on the stage and one in the VIP room.
+- Beams: `StageLightRenderer` draws two cones and a pool on `RenderLayer.getDragonRays()` (additive, no depth
+  write), each triangle in both windings. `StageLightBlockEntity.haze` (client ticker) measures how far the beam
+  falls and spawns dust in it.
+- Music: `ClubSound` (client) picks the loudest loaded speaker, casts two rays at it and crossfades two looping
+  streams started together, `club_music` and `club_music_muffled`, plus `club_crowd`. It keeps the time the track
+  has run in real time; `DancerModel.time` and the lights go by `ClubSound.clock`. The routines were made whole
+  numbers of sways (25 ticks = 2 beats): lengths 200/125/150/200.
+- The track is synthesised in `gen_sounds.py` (`club_music`, 16 bars, 40 s exactly, tails wrapped round the loop).
+- Choice: a non-emerald use of a VIP dancer sends `OpenDancerChoicePayload`; `DancerChoiceScreen` shows four
+  client-only `DancerEntity` figures; `ChooseDancerPayload` ends in `DancerEntity.choose`. The VIP dancer keeps a
+  name for each look (`LookNames`) and the costume asked for (`AskedCostume`, -1 for the default).
+- Bust: `village/Bounce.java` is the spring (tested in `BounceTest`); `DancerModel.bounce` rebuilds the chest's
+  place in the world as the renderer draws it and turns the lag into pitch, yaw and shift of `bust_right/left`.
+- Checked in-game (dev server and client under Xvfb, the club placed on a stone platform): lights, curtain and
+  beams render; the audio written by OpenAL was full-range in the room, 98% below 150 Hz outside the wall and
+  silent 54 blocks away; the choice screen opened, Ruby in a bikini was asked for and the server had her look,
+  name and costume; a tip brought the private dance. The bust's lag was logged at 0.2 to 2.5 sixteenths on the
+  pole before the gains were lowered by a fifth; the final gains were not looked at again in-game.
+- Not checked: the music by ear (no sound card here), two clients, a village-generated club, the other palettes.
+

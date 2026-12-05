@@ -981,5 +981,19 @@
   "message.golfgti.private_dance": "A private dance: you feel wonderful",
   "message.golfgti.dancer_coming": "%s is coming over to you",
   "gamerule.vanillaUnicornAdult": "Vanilla Unicorn: adult VIP room",
-  "gamerule.vanillaUnicornAdult.description": "The VIP room's dancer wears lingerie and a private dance includes a lap dance"
+  "gamerule.vanillaUnicornAdult.description": "The VIP room's dancer wears lingerie and a private dance includes a lap dance",
+  "block.golfgti.stage_light": "Stage Light",
+  "block.golfgti.club_speaker": "Club Speaker",
+  "block.golfgti.stage_curtain": "Stage Curtain",
+  "message.golfgti.dancer_busy": "%s is busy just now",
+  "message.golfgti.dancer_chosen": "%s takes the podium",
+  "golfgti.dancer.title": "Choose your dancer",
+  "golfgti.dancer.costume": "Costume",
+  "golfgti.dancer.costume.sequins": "Sequins",
+  "golfgti.dancer.costume.bodysuit": "Bodysuit",
+  "golfgti.dancer.costume.bikini": "Bikini",
+  "golfgti.dancer.costume.lingerie": "Lingerie",
+  "golfgti.dancer.choose": "Ask for %s",
+  "subtitles.golfgti.club_music": "Club music plays",
+  "subtitles.golfgti.club_tip": "Tip taken"
 }
