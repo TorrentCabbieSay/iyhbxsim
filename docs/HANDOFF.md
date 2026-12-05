@@ -975,3 +975,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   pole before the gains were lowered by a fifth; the final gains were not looked at again in-game.
 - Not checked: the music by ear (no sound card here), two clients, a village-generated club, the other palettes.
 
+## 1.49.0: a bra for the lingerie, and a topless costume
+
+- The lingerie skin had no bra, only a heart in the costume's colour with a gold tassel on each breast, which read
+  as bare breasts with pink, purple or teal nipples. `dancer_art.py` now paints it a lace bra (cups on the bust
+  boxes, straps and a back band on the chest), and has a fifth costume, `topless`: the same below the chest, the
+  bust bare, a 2x2 nipple in the new `nipple` material, which is the look's own skin darkened and reddened.
+- `DancerEntity.TOPLESS = 4`, `ALL_COSTUMES = 5`: the appearance packs the costume modulo five now. Costumes from
+  `VIP_COSTUME` up need the game rule, in `choose`, in `vipCostume` and in the choice screen.
+- Checked in-game under Xvfb: the choice screen with five costumes, both new skins on the podium.
+

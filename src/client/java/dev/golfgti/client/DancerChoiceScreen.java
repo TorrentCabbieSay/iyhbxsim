@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
  * wear. A card is picked by clicking it; the button under the costumes sends the choice.
  */
 public class DancerChoiceScreen extends Screen {
-	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie"};
+	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless"};
 	private static final int CARD_W = 68;
 	private static final int CARD_H = 116;
 	private static final int GAP = 6;
@@ -49,7 +49,7 @@ public class DancerChoiceScreen extends Screen {
 				this.figures[i].show(i, this.costume);
 			}
 		}
-		int count = this.offer.adult() ? COSTUMES.length : COSTUMES.length - 1;
+		int count = this.offer.adult() ? COSTUMES.length : DancerEntity.COSTUMES;
 		int width = (WIDTH - (count - 1) * 4) / count;
 		int y = this.top + CARD_H + 20;
 		for (int i = 0; i < count; i++) {

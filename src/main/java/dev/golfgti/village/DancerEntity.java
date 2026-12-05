@@ -44,8 +44,10 @@ public class DancerEntity extends PathAwareEntity {
 	/** How many looks there are (hair, its style, eyes, colour) and how many costumes to each. */
 	public static final int LOOKS = 4;
 	public static final int COSTUMES = 3;
-	/** One more, not among those she may have for her own: lingerie, for the VIP room where the game rule allows it. */
+	/** Two more, not among those she may have for her own, for the VIP room where the game rule allows them: lingerie, and the same without its bra. */
 	public static final int VIP_COSTUME = 3;
+	public static final int TOPLESS = 4;
+	public static final int ALL_COSTUMES = 5;
 	/** What she is doing: {@link #mode()}. */
 	public static final int ON_POLE = 0;
 	public static final int COMING = 1;
@@ -114,7 +116,7 @@ public class DancerEntity extends PathAwareEntity {
 
 	/** Which costume she wears. */
 	public int costume() {
-		return this.dataTracker.get(APPEARANCE) / LOOKS % (COSTUMES + 1);
+		return this.dataTracker.get(APPEARANCE) / LOOKS % ALL_COSTUMES;
 	}
 
 	public int mode() {
@@ -126,7 +128,7 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void setAppearance(int look, int costume) {
-		this.dataTracker.set(APPEARANCE, Math.floorMod(look, LOOKS) + LOOKS * Math.floorMod(costume, COSTUMES + 1));
+		this.dataTracker.set(APPEARANCE, Math.floorMod(look, LOOKS) + LOOKS * Math.floorMod(costume, ALL_COSTUMES));
 	}
 
 	@Override
@@ -208,13 +210,13 @@ public class DancerEntity extends PathAwareEntity {
 		if (this.askedCostume < 0) {
 			return adult() ? VIP_COSTUME : this.ownCostume;
 		}
-		return this.askedCostume == VIP_COSTUME && !adult() ? this.ownCostume : this.askedCostume;
+		return this.askedCostume >= VIP_COSTUME && !adult() ? this.ownCostume : this.askedCostume;
 	}
 
 	/** A guest of the VIP room has said who is to dance and in what: she is on the podium at once. */
 	public void choose(ServerPlayerEntity player, int look, int costume) {
 		if (!this.vip || !this.settled || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH
-				|| look < 0 || look >= LOOKS || costume < 0 || costume > VIP_COSTUME || costume == VIP_COSTUME && !adult()) {
+				|| look < 0 || look >= LOOKS || costume < 0 || costume >= ALL_COSTUMES || costume >= VIP_COSTUME && !adult()) {
 			return;
 		}
 		if (mode() != ON_POLE) {
@@ -421,7 +423,7 @@ public class DancerEntity extends PathAwareEntity {
 				this.lookNames[look] = names.getString(look);
 			}
 		}
-		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, VIP_COSTUME) : -1;
+		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, ALL_COSTUMES - 1) : -1;
 		if (nbt.contains(HOME + "X")) {
 			this.home = new Vec3d(nbt.getDouble(HOME + "X"), nbt.getDouble(HOME + "Y"), nbt.getDouble(HOME + "Z"));
 			this.homeYaw = nbt.getFloat(HOME_YAW);

@@ -16,8 +16,10 @@ LOOKS = (
     ("raven", (246, 210, 186), (40, 32, 48), (120, 96, 170), (146, 84, 214), "bob", (120, 90, 170), (170, 36, 74)),
     ("red", (242, 198, 166), (196, 74, 38), (60, 150, 110), (38, 178, 168), "tails", (90, 160, 150), (222, 80, 84)),
 )
-# In the order of DancerEntity.costume(); the last is worn only in the VIP room, and only where the game rule allows
-COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie")
+# In the order of DancerEntity.costume(); the last two are worn only in the VIP room, and only where the game rule
+# allows. Topless is the lingerie without its bra.
+COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless")
+VIP_ONLY = ("lingerie", "topless")
 
 HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
 CHEST, WAIST, HIPS = (0, 16, 8, 6, 3), (22, 16, 6, 3, 3), (40, 16, 8, 3, 4)
@@ -76,7 +78,7 @@ class Palette:
         self.costume = COSTUMES[costume]
         if self.costume == "sequins":
             self.cloth, self.accent, self.boot = colour, GOLD, (40, 24, 46)
-        elif self.costume in ("bodysuit", "lingerie"):
+        elif self.costume in ("bodysuit",) + VIP_ONLY:
             self.cloth, self.accent, self.boot = (40, 30, 52), colour, (26, 18, 32)
         else:
             self.cloth, self.accent, self.boot = (244, 240, 248), colour, colour
@@ -96,6 +98,9 @@ class Palette:
             return tone(self.boot, f + (0.38 if x == 2 and 2 < y < h - 3 else 0.0))
         if material == "sole":
             return tone(self.boot, -0.5)
+        if material == "nipple":                    # her own skin, deeper and rosier: never a colour of the costume
+            r, g, b = self.skin
+            return tone((int(r * 0.8), int(g * 0.58), int(b * 0.56)), f)
         if material == "net":
             return tone(NET, f) if (x + y) % 4 == 0 or (x - y) % 4 == 0 else tone(self.skin, f - 0.05)
         raise ValueError(material)
@@ -127,8 +132,17 @@ def chest(costume, face, x, y, w, h):
                 return "cloth" if x in (2, 3, 12, 13) else "skin"
             return "skin" if (mid / 3.4) ** 2 + ((y - 6.5) / 3.6) ** 2 < 1 else "cloth"
         return "skin" if y < 2 else "cloth"
-    if costume == "lingerie":                       # bare but for a band under the bust
-        return "accent" if face not in ("top", "bottom") and y in (10, 11) else "skin"
+    if costume in VIP_ONLY:                         # bare but for a band under the bust
+        if face not in ("top", "bottom") and y in (10, 11):
+            return "accent"
+        if costume == "lingerie":                   # the bra's straps over the shoulders and its band across the back
+            if face == "front" and y < 6 and x in (4, 11):
+                return "cloth"
+            if face == "back" and (y in (5, 6) or y < 5 and x in (4, 11)):
+                return "cloth"
+            if face in ("left", "right") and y in (5, 6):
+                return "cloth"
+        return "skin"
     # bikini: only its strings show on the chest itself, the cups are the bust boxes
     if face in ("top", "bottom"):
         return "skin"
@@ -146,7 +160,7 @@ def waist(costume, face, x, y, w, h):
         if face == "front" and x in (5, 6) and y % 2 == 0:
             return "accent"
         return "cloth"
-    if costume == "lingerie":                       # a garter belt
+    if costume in VIP_ONLY:                       # a garter belt
         return "accent" if face not in ("top", "bottom") and y >= 4 else "skin"
     if costume == "bikini" and face not in ("top", "bottom") and y == (4 if face != "front" or abs(x - 5.5) > 2 else 5):
         return "gold"
@@ -163,7 +177,7 @@ def hips(costume, face, x, y, w, h):
         if face in ("left", "right"):
             return "cloth" if y < 2 else "skin"
         return "cloth" if mid <= 7.5 - y * 0.75 else "skin"
-    if costume == "lingerie":                       # a thong, the garters' straps either side of it
+    if costume in VIP_ONLY:                       # a thong, the garters' straps either side of it
         if face in ("left", "right"):
             return "cloth" if y in (1, 2) else "skin"
         if face == "back":
@@ -190,10 +204,18 @@ def bust(costume, side, face, x, y, w, h):
         if face == "front":
             return "skin" if inner and y < 5 else ("accent" if y == 0 else "cloth")
         return "cloth"
-    if costume == "lingerie":                       # a heart on each, with a gold tassel
-        if face == "front" and x in (3, 4):
-            return "accent" if y in (3, 4) else ("gold" if y in (5, 6) and x == 3 else "skin")
-        return "skin"
+    if costume == "lingerie":                       # a lace bra: dark cups edged in her colour, a gold bead between
+        if face == "top":
+            return "skin" if y < 3 or inner else "cloth"
+        if face == "front":
+            if inner:
+                return "gold" if y == h - 2 and x == (w - 1 if side == 0 else 0) else "skin"
+            if y == 0 or (x + y) % 4 == 0 and 0 < y < h - 1:
+                return "accent"
+            return "cloth"
+        return "cloth"
+    if costume == "topless":                        # bare
+        return "nipple" if face == "front" and x in (3, 4) and y in (4, 5) else "skin"
     if face == "front":
         if abs(x - 3.5) <= y * 0.7 + 0.5:
             return "accent" if abs(x - 3.5) > y * 0.7 - 0.5 or y == h - 1 else "cloth"
@@ -206,12 +228,12 @@ def bust(costume, side, face, x, y, w, h):
 def butt(costume, side, face, x, y, w, h):
     outer = x if side == 0 else w - 1 - x          # 0 at the outer edge, on the back face
     if face != "back":
-        return "skin" if face == "bottom" or costume in ("bikini", "lingerie") else "cloth"
+        return "skin" if face == "bottom" or costume in ("bikini",) + VIP_ONLY else "cloth"
     if costume == "sequins":
         return "skin" if y >= 6 and outer < 2 else "cloth"
     if costume == "bodysuit":
         return "skin" if outer < y * 0.7 else "cloth"
-    if costume == "lingerie":                       # no more than the string between them
+    if costume in VIP_ONLY:                       # no more than the string between them
         return "cloth" if outer == w - 1 and y < 4 else "skin"
     return "cloth" if outer >= 3 + y * 0.45 else "skin"
 
@@ -225,7 +247,7 @@ def forearm(costume, face, x, y, w, h):
         return "gold" if y in (2, 3) else ("cloth" if y > 3 or face == "bottom" else "skin")
     if costume == "bodysuit":
         return "accent" if y in (7, 8) and face not in ("top", "bottom") else "skin"
-    if costume == "lingerie":                       # long gloves
+    if costume in VIP_ONLY:                       # long gloves
         return "accent" if y == 2 and face not in ("top", "bottom") else ("cloth" if y > 2 or face == "bottom" else "skin")
     return "accent" if y >= 3 or face == "bottom" else "skin"
 
@@ -237,7 +259,7 @@ def thigh(costume, face, x, y, w, h):
         return "cloth" if y < 2 or y in (6, 7) else "skin"
     if costume == "bodysuit":
         return "accent" if y in (1, 2) else ("skin" if y < 1 else "net")
-    if costume == "lingerie":                       # stockings held by the garters
+    if costume in VIP_ONLY:                       # stockings held by the garters
         if y < 5:
             return "accent" if face == "front" and x in (3, 4) else "skin"
         return "accent" if y in (5, 6) else "net"
@@ -247,7 +269,7 @@ def thigh(costume, face, x, y, w, h):
 def shin(costume, face, x, y, w, h):
     if costume == "sequins":
         return "cloth" if y < 2 and face not in ("top", "bottom") else "boot"
-    if costume in ("bodysuit", "lingerie"):
+    if costume in ("bodysuit",) + VIP_ONLY:
         if face == "top":
             return "net"
         return "boot" if y > 5 or face == "bottom" else ("accent" if y == 5 and costume == "bodysuit" else "net")
@@ -365,6 +387,8 @@ def skin(look, costume):
         def cup(face, x, y, w, h, col, side=side):
             if face == "front":
                 inner = x == (w - 1 if side == 0 else 0)
+                if bust(c, side, face, x, y, w, h) == "gold":
+                    return col
                 if bust(c, side, face, x, y, w, h) == "skin" or inner:
                     return tone(p.skin, -0.18 if inner else 0.04 - 0.02 * y)                          # cleavage
                 if y == h - 1:

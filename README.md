@@ -252,8 +252,8 @@ is not used up. Using the rope without a pass says where to get one.
 - A dancer has the room's podium to herself. An emerald handed to her buys a **private dance**: she leaves her
   pole, comes over to you and dances for you alone for twenty seconds (another emerald keeps her at it), then
   goes back. As she begins you get regeneration for twenty seconds and speed for two minutes.
-- Since 1.47.0 the VIP room is for adults: its dancer wears lingerie (stockings and garters, a thong, a heart
-  with a tassel on each breast) instead of her stage costume, and her private dance has turns of a lap dance,
+- Since 1.47.0 the VIP room is for adults: its dancer wears lingerie (a lace bra, stockings and garters, a thong;
+  until 1.49.0 a heart with a tassel on each breast in place of the bra) instead of her stage costume, and her private dance has turns of a lap dance,
   close to you with her back turned. Nothing more explicit than that. `/gamerule vanillaUnicornAdult false`
   puts her back in her stage costume and leaves the lap dance out.
 - Sofas, a low table and a red carpet. The Velvet Rope can also be crafted (gold nuggets and red wool) and works
@@ -276,6 +276,9 @@ is not used up. Using the rope without a pass says where to get one.
 - In the VIP room, use the dancer with anything but an emerald in hand to **choose who dances**: the four are
   shown dancing under their names, with the costume below (lingerie only where `vanillaUnicornAdult` is on).
   The one asked for takes the podium at once; an emerald then buys her private dance as before.
+- Since 1.49.0 there is a fifth costume in that choice, **Topless**: the lingerie without its bra, her breasts
+  bare and her nipples a deeper shade of her own skin. It is offered, like the lingerie, only where
+  `vanillaUnicornAdult` is on; with the rule off she is back in her stage costume.
 - The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
   bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
 - The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.
