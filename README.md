@@ -291,6 +291,15 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.58.0 the villagers are people. Each is a man, a woman, an old man or woman (stooped, some with a
+  stick), a boy or a girl, in one of sixteen skins; which one is told from the villager's own id, so it stays
+  the same. Its trade shows as an apron, hat or sash over its clothes. They trade, work and breed as before.
+- Point a weapon of this mod at a villager (a gun within 12 blocks, a blade or hammer within 4) and it stops
+  with its hands up; a child hides its head in its arms. After a moment a menu asks what to do with it:
+  **rob** (it drops emeralds, more the better its trade, once a day), **kill**, **strip** (an adult goes in
+  underwear from then on and leaves a leather tunic and trousers; nothing more than underwear is drawn, and a
+  child is never stripped) or **let go**. Robbing and stripping are held against you in the village as a blow
+  would be. Closing the menu lets the villager go; let go, it runs.
 - Since 1.57.0 more than the vehicles has been redone. The machete, fire axe, sledgehammer and brass knuckles
   are solid models in the hand, not flat sprites; the club's speaker, stage lights, pole, curtain, rope and the
   oil drum are remodelled; seven item icons are redrawn. Shopkeepers move as they stand, bandaging and drinking

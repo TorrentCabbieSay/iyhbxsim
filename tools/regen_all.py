@@ -38,6 +38,7 @@ STEPS = [
     ("trailer", "gen_trailer.py", True, "car trailer mesh, texture and item icon (uses gen_fleet helpers, writes its own atlas)"),
     ("customs_art", "gen_customs_art.py", True, "workshop backdrop, icons, UI, block art and data"),
     ("village_art", "gen_village_art.py", True, "dealer desk texture and villager outfits"),
+    ("citizens", "gen_citizens.py", True, "the people of the villages: their skins, the same in underwear, and what each trade wears"),
     ("village_blocks", "gen_village_blocks.py", True, "village furniture blocks, shopkeepers, lang entries"),
     ("village", "gen_village.py", True, "village structure templates (.nbt)"),
     ("proving_ground", "gen_proving_ground.py", True, "proving ground function and plan image"),

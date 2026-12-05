@@ -1073,3 +1073,19 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   come from `tools/gen_fx.py`.
 - 1.57.1 put the blood in flight back as it was in 1.56.0 (`BloodParticle`, four `blood_N` frames): the redrawn
   drops, strings and mist of 1.57.0 looked wrong in play.
+
+
+## 1.58.0: villagers as people, and held up at the point of a weapon
+
+- `CitizenRenderer` is registered for `EntityType.VILLAGER` over the game's own renderer; the entity is untouched.
+  `CitizenModel` is a biped with a bust, skirt, bun, long hair and stick that a look shows or not. `CitizenModel.look`
+  picks sex, age and skin from the villager's UUID; a baby villager is a boy or a girl (the biped halves a child itself).
+- `tools/gen_citizens.py` paints `textures/entity/citizen/<look>.png`, `<look>_bare.png` for all but the children, and
+  `job/<trade>.png`, drawn over the same model. The names of looks and trades are listed in both the script and the
+  Java (`CitizenModel.MEN` and the rest, `CitizenRenderer.TRADES`); a trade of another mod simply has no overlay.
+- `village/Holdup.java`: each tick the server casts each armed player's look (`ShotgunItem` 12 blocks, `WeaponItem` 4).
+  A villager under it gets the synced attachment `FEAR`, is rooted and turned to the player, and after 12 ticks the
+  player is sent `OpenHoldupPayload` (`HoldupScreen`); the answer is `HoldupChoicePayload`. Closing the screen sends
+  `LET_GO`. `BARE` (synced, saved) is a stripped villager; `ROBBED` (saved) the time it was last robbed.
+- Kill pulls the trigger of a gun in hand, and the villager dies 12 ticks later whether or not it fired.
+- A villager let go is not held up again for 200 ticks, or it would never get away from a player still aiming.

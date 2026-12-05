@@ -201,6 +201,7 @@ public final class Village {
 		Dealership.init();
 		Club.init();
 		Streets.init();
+		Holdup.init();
 		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());
