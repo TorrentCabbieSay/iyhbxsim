@@ -92,7 +92,8 @@ public final class Drag {
 		UUID from = pending(stack);
 		Entity holder = world.getEntityById(entity.getAttachedOrElse(ROPED_TO, 0));
 		boolean roped = holder instanceof GolfEntity;
-		boolean byHand = entity instanceof CorpseEntity && player.isSneaking() && stack.isEmpty();
+		// A stain on the road is not a body to take hold of
+		boolean byHand = entity instanceof CorpseEntity && draggable(entity) && player.isSneaking() && stack.isEmpty();
 		if (!roped && !byHand && (from == null || !draggable(entity))) {
 			return null;
 		}
