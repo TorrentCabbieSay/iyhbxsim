@@ -978,5 +978,6 @@
   "entity.golfgti.vip_host": "Хозяин VIP-зала",
   "message.golfgti.vip_only": "Только для VIP: пропуск продаёт бармен",
   "message.golfgti.vip_welcome": "Добро пожаловать в VIP-зал",
-  "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно"
+  "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно",
+  "message.golfgti.dancer_coming": "%s идёт к вам"
 }

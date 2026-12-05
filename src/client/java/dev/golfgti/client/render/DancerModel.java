@@ -2,6 +2,7 @@ package dev.golfgti.client.render;
 
 import dev.golfgti.GolfGti;
 import dev.golfgti.village.DancerEntity;
+import java.util.Arrays;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
@@ -9,24 +10,72 @@ import net.minecraft.client.model.ModelPartBuilder;
 import net.minecraft.client.model.ModelPartData;
 import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelLayer;
-import net.minecraft.client.render.entity.model.EntityModelPartNames;
+import net.minecraft.client.render.entity.model.SinglePartEntityModel;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * A dancer at her pole: one hand up on it, the other out, stepping round it with her head thrown back. Slim
- * arms, a bust, and the hair of all four looks, of which only her own is shown.
+ * A dancer of the Vanilla Unicorn. Her figure is her own, not the player's: hips, a waist and a chest that turn
+ * on one another, arms with elbows, legs with knees, heels, and the hair of all four looks, of which only her
+ * own is shown. A dance is a pose worked out for every moment and laid on these joints.
  */
-public class DancerModel extends BipedEntityModel<DancerEntity> {
+public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	public static final EntityModelLayer LAYER = new EntityModelLayer(GolfGti.id("dancer"), "main");
+
+	// The joints of a pose. LIFT is how far the hips are off their standing height, in sixteenths, up being
+	// negative; GROUND, from 0 to 1, is how far that is left to the legs instead, so that the feet stay down.
+	private static final int LIFT = 0, GROUND = 1, HIP_P = 2, HIP_R = 3, HIP_Y = 4, WAIST_P = 5, WAIST_R = 6, WAIST_Y = 7,
+			CHEST_P = 8, CHEST_R = 9, CHEST_Y = 10, HEAD_P = 11, HEAD_Y = 12, HEAD_R = 13,
+			R_ARM_P = 14, R_ARM_Y = 15, R_ARM_R = 16, R_ELBOW = 17, L_ARM_P = 18, L_ARM_Y = 19, L_ARM_R = 20, L_ELBOW = 21,
+			R_LEG_P = 22, R_LEG_Y = 23, R_LEG_R = 24, R_KNEE = 25, L_LEG_P = 26, L_LEG_Y = 27, L_LEG_R = 28, L_KNEE = 29, JOINTS = 30;
+	/** A leg from hip to sole, and the height the hips stand at. */
+	private static final float THIGH = 6f, SHIN = 7f, STANDING = 24f - THIGH - SHIN;
+
+	// The routines at the pole, in the order danced: stepping round it, a spin, a climb, a drop to the floor
+	private static final int ROUND = 0, SPIN = 1, CLIMB = 2, FLOOR = 3, PRIVATE = 4;
+	private static final int[] LENGTH = {200, 120, 160, 200};
+	/** Degrees a tick each one goes round the pole. */
+	private static final float[] SPEED = {2.25f, 9f, 3f, 0.8f};
+	private static final int CYCLE = 680;
+	/** Ticks over which one routine passes into the next. */
+	private static final float BLEND = 14f;
+
+	private final ModelPart root;
+	private final ModelPart base;
+	private final ModelPart hips;
+	private final ModelPart waist;
+	private final ModelPart chest;
+	private final ModelPart head;
+	private final ModelPart rightArm;
+	private final ModelPart rightForearm;
+	private final ModelPart leftArm;
+	private final ModelPart leftForearm;
+	private final ModelPart rightLeg;
+	private final ModelPart rightShin;
+	private final ModelPart leftLeg;
+	private final ModelPart leftShin;
 	/** The hair boxes of each look, in the order of {@link DancerEntity#look()}. */
 	private final ModelPart[][] hair;
 	/** Those that hang, and so stay upright whatever the head does. */
 	private final ModelPart[] hanging;
+	private final float[] pose = new float[JOINTS];
+	private final float[] next = new float[JOINTS];
 
 	public DancerModel(ModelPart root) {
-		super(root);
+		this.root = root;
+		this.base = root.getChild("base");
+		this.hips = this.base.getChild("hips");
+		this.waist = this.hips.getChild("waist");
+		this.chest = this.waist.getChild("chest");
+		this.head = this.chest.getChild("head");
+		this.rightArm = this.chest.getChild("right_arm");
+		this.rightForearm = this.rightArm.getChild("forearm");
+		this.leftArm = this.chest.getChild("left_arm");
+		this.leftForearm = this.leftArm.getChild("forearm");
+		this.rightLeg = this.base.getChild("right_leg");
+		this.rightShin = this.rightLeg.getChild("shin");
+		this.leftLeg = this.base.getChild("left_leg");
+		this.leftShin = this.leftLeg.getChild("shin");
 		ModelPart fall = this.head.getChild("hair_fall");
 		ModelPart ponytail = this.head.getChild("ponytail");
 		ModelPart tailRight = this.head.getChild("tail_right");
@@ -40,69 +89,338 @@ public class DancerModel extends BipedEntityModel<DancerEntity> {
 		this.hanging = new ModelPart[] {fall, ponytail, tailRight, tailLeft};
 	}
 
+	/**
+	 * The sheet is read as 64x64 though it is drawn 128x128, so every unit of the model has two pixels of it:
+	 * tools/dancer_art.py has the same boxes.
+	 */
 	public static TexturedModelData data() {
-		ModelData data = BipedEntityModel.getModelData(Dilation.NONE, 0.0f);
-		ModelPartData root = data.getRoot();
-		// Arms three wide instead of four, as on the slim player figure
-		root.addChild(EntityModelPartNames.RIGHT_ARM, ModelPartBuilder.create().uv(40, 16).cuboid(-2.0f, -2.0f, -2.0f, 3.0f, 12.0f, 4.0f),
-				ModelTransform.pivot(-5.0f, 2.0f, 0.0f));
-		root.addChild(EntityModelPartNames.LEFT_ARM, ModelPartBuilder.create().uv(40, 16).mirrored().cuboid(-1.0f, -2.0f, -2.0f, 3.0f, 12.0f, 4.0f),
-				ModelTransform.pivot(5.0f, 2.0f, 0.0f));
-		ModelPartData body = root.getChild(EntityModelPartNames.BODY);
-		// Tilted so the underside stands out further than the top, as a bust does
-		body.addChild("bust_right", ModelPartBuilder.create().uv(0, 32).cuboid(-2.0f, 0.0f, -3.0f, 4.0f, 4.0f, 3.0f, new Dilation(-0.05f)),
-				ModelTransform.of(-2.0f, 1.3f, -1.2f, -0.3f, 0.08f, 0f));
-		body.addChild("bust_left", ModelPartBuilder.create().uv(16, 32).cuboid(-2.0f, 0.0f, -3.0f, 4.0f, 4.0f, 3.0f, new Dilation(-0.05f)),
-				ModelTransform.of(2.0f, 1.3f, -1.2f, -0.3f, -0.08f, 0f));
-		// The hair is anywhere on the lower sheet, which is strands all over
-		ModelPartData head = root.getChild(EntityModelPartNames.HEAD);
-		head.addChild("hair_fall", ModelPartBuilder.create().uv(0, 40).cuboid(-4.0f, 0.0f, 0.0f, 8.0f, 9.0f, 1.0f, new Dilation(0.2f)),
-				ModelTransform.pivot(0.0f, -0.5f, 3.4f));
-		head.addChild("lock_right", ModelPartBuilder.create().uv(20, 40).cuboid(-4.7f, -0.5f, -2.0f, 1.0f, 5.0f, 3.0f), ModelTransform.NONE);
-		head.addChild("lock_left", ModelPartBuilder.create().uv(30, 40).cuboid(3.7f, -0.5f, -2.0f, 1.0f, 5.0f, 3.0f), ModelTransform.NONE);
-		head.addChild("knot", ModelPartBuilder.create().uv(40, 40).cuboid(-1.0f, -8.0f, 3.6f, 2.0f, 2.0f, 2.0f), ModelTransform.NONE);
-		head.addChild("ponytail", ModelPartBuilder.create().uv(0, 50).cuboid(-1.5f, 0.0f, 0.0f, 3.0f, 11.0f, 2.0f),
-				ModelTransform.pivot(0.0f, -7.5f, 5.0f));
-		head.addChild("bob", ModelPartBuilder.create().uv(32, 50).cuboid(-4.5f, 0.5f, 2.5f, 9.0f, 1.0f, 2.0f), ModelTransform.NONE);
-		head.addChild("tail_right", ModelPartBuilder.create().uv(12, 50).cuboid(-2.0f, 0.0f, -1.0f, 2.0f, 10.0f, 2.0f),
-				ModelTransform.pivot(-4.4f, -6.5f, 1.0f));
-		head.addChild("tail_left", ModelPartBuilder.create().uv(22, 50).cuboid(0.0f, 0.0f, -1.0f, 2.0f, 10.0f, 2.0f),
-				ModelTransform.pivot(4.4f, -6.5f, 1.0f));
+		ModelData data = new ModelData();
+		ModelPartData base = data.getRoot().addChild("base", ModelPartBuilder.create(), ModelTransform.pivot(0f, STANDING, 0f));
+		ModelPartData hips = base.addChild("hips", ModelPartBuilder.create().uv(40, 16).cuboid(-4f, -3f, -2f, 8f, 3f, 4f), ModelTransform.NONE);
+		// Buttocks: tilted so that they stand out further below than above
+		hips.addChild("butt_right", ModelPartBuilder.create().uv(28, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
+				ModelTransform.of(-2f, -3.2f, 0.2f, 0.32f, -0.1f, 0f));
+		hips.addChild("butt_left", ModelPartBuilder.create().uv(42, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
+				ModelTransform.of(2f, -3.2f, 0.2f, 0.32f, 0.1f, 0f));
+		ModelPartData waist = hips.addChild("waist", ModelPartBuilder.create().uv(22, 16).cuboid(-3f, -3f, -1.5f, 6f, 3f, 3f), ModelTransform.pivot(0f, -3f, 0f));
+		ModelPartData chest = waist.addChild("chest", ModelPartBuilder.create().uv(0, 16).cuboid(-4f, -6f, -1.5f, 8f, 6f, 3f), ModelTransform.pivot(0f, -3f, 0f));
+		// The bust the other way: the underside stands out further than the top
+		chest.addChild("bust_right", ModelPartBuilder.create().uv(0, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
+				ModelTransform.of(-2f, -4.7f, -0.7f, -0.3f, 0.08f, 0f));
+		chest.addChild("bust_left", ModelPartBuilder.create().uv(14, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
+				ModelTransform.of(2f, -4.7f, -0.7f, -0.3f, -0.08f, 0f));
+		ModelPartData head = chest.addChild("head", ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f), ModelTransform.pivot(0f, -6f, 0f));
+		head.addChild("hat", ModelPartBuilder.create().uv(32, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f, new Dilation(0.5f)), ModelTransform.NONE);
+		// The hair is anywhere on the foot of the sheet, which is strands all over
+		head.addChild("hair_fall", ModelPartBuilder.create().uv(0, 46).cuboid(-4f, 0f, 0f, 8f, 9f, 1f, new Dilation(0.2f)), ModelTransform.pivot(0f, -0.5f, 3.4f));
+		head.addChild("lock_right", ModelPartBuilder.create().uv(44, 46).cuboid(-4.7f, -0.5f, -2f, 1f, 5f, 3f), ModelTransform.NONE);
+		head.addChild("lock_left", ModelPartBuilder.create().uv(52, 46).cuboid(3.7f, -0.5f, -2f, 1f, 5f, 3f), ModelTransform.NONE);
+		head.addChild("knot", ModelPartBuilder.create().uv(44, 54).cuboid(-1f, -8f, 3.6f, 2f, 2f, 2f), ModelTransform.NONE);
+		head.addChild("ponytail", ModelPartBuilder.create().uv(18, 46).cuboid(-1.5f, 0f, 0f, 3f, 11f, 2f), ModelTransform.pivot(0f, -7.5f, 5f));
+		head.addChild("bob", ModelPartBuilder.create().uv(0, 57).cuboid(-4.5f, 0.5f, 2.5f, 9f, 1f, 2f), ModelTransform.NONE);
+		head.addChild("tail_right", ModelPartBuilder.create().uv(28, 46).cuboid(-2f, 0f, -1f, 2f, 10f, 2f), ModelTransform.pivot(-4.4f, -6.5f, 1f));
+		head.addChild("tail_left", ModelPartBuilder.create().uv(36, 46).cuboid(0f, 0f, -1f, 2f, 10f, 2f), ModelTransform.pivot(4.4f, -6.5f, 1f));
+		Dilation slim = new Dilation(-0.25f, 0f, -0.25f);
+		chest.addChild("right_arm", ModelPartBuilder.create().uv(0, 32).cuboid(-1.5f, -1.5f, -1.5f, 3f, 6f, 3f), ModelTransform.pivot(-5.5f, -4.5f, 0f))
+				.addChild("forearm", ModelPartBuilder.create().uv(12, 32).cuboid(-1.5f, 0f, -1.5f, 3f, 6f, 3f, slim), ModelTransform.pivot(0f, 4.5f, 0f));
+		chest.addChild("left_arm", ModelPartBuilder.create().uv(0, 32).mirrored().cuboid(-1.5f, -1.5f, -1.5f, 3f, 6f, 3f), ModelTransform.pivot(5.5f, -4.5f, 0f))
+				.addChild("forearm", ModelPartBuilder.create().uv(12, 32).mirrored().cuboid(-1.5f, 0f, -1.5f, 3f, 6f, 3f, slim), ModelTransform.pivot(0f, 4.5f, 0f));
+		for (int side = -1; side <= 1; side += 2) {
+			boolean left = side > 0;
+			ModelPartData shin = base.addChild(left ? "left_leg" : "right_leg",
+					ModelPartBuilder.create().uv(24, 32).mirrored(left).cuboid(-2f, 0f, -2f, 4f, 6f, 4f), ModelTransform.pivot(2f * side, 0f, 0f))
+					.addChild("shin", ModelPartBuilder.create().uv(40, 32).mirrored(left).cuboid(-2f, 0f, -2f, 4f, 6f, 4f, new Dilation(-0.35f, 0f, -0.35f)),
+							ModelTransform.pivot(0f, THIGH, 0f));
+			// A high heel: the sole under the toes and a spike under the heel, with daylight between
+			shin.addChild("toe", ModelPartBuilder.create().uv(0, 41).cuboid(-1.5f, 6f, -3f, 3f, 1f, 3f), ModelTransform.NONE);
+			shin.addChild("heel", ModelPartBuilder.create().uv(14, 41).cuboid(-0.5f, 6f, 0.7f, 1f, 1f, 1f), ModelTransform.NONE);
+		}
 		return TexturedModelData.of(data, 64, 64);
 	}
 
 	@Override
+	public ModelPart getPart() {
+		return this.root;
+	}
+
+	/** Where in the round of routines a dancer is: each begins hers at a moment of her own. */
+	public static float time(DancerEntity dancer, float age) {
+		return age + Math.floorMod(dancer.getId() * 97, CYCLE);
+	}
+
+	/** How far round the pole she has gone by then, in degrees: the routines turn at different speeds. */
+	public static float turn(float time) {
+		float full = 0f;
+		for (int i = 0; i < LENGTH.length; i++) {
+			full += LENGTH[i] * SPEED[i];
+		}
+		float rounds = MathHelper.floor(time / CYCLE);
+		float within = time - rounds * CYCLE;
+		float angle = rounds * full;
+		for (int i = 0; i < LENGTH.length; i++) {
+			if (within < LENGTH[i]) {
+				return angle + within * SPEED[i];
+			}
+			angle += LENGTH[i] * SPEED[i];
+			within -= LENGTH[i];
+		}
+		return angle;
+	}
+
+	@Override
 	public void setAngles(DancerEntity dancer, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
-		super.setAngles(dancer, 0f, 0f, age, 0f, 0f);
-		float beat = age * 0.25f;
-		float sway = MathHelper.sin(beat);
-		// The pole is straight ahead: the right hand holds it above the head
-		this.rightArm.pitch = -2.5f + 0.1f * sway;
-		this.rightArm.yaw = -0.25f;
-		this.rightArm.roll = 0f;
-		this.leftArm.pitch = 0.3f * sway;
-		this.leftArm.yaw = 0f;
-		this.leftArm.roll = -1.1f - 0.35f * MathHelper.cos(beat);
-		this.rightLeg.pitch = -0.55f * Math.max(0f, sway);
-		this.leftLeg.pitch = -0.55f * Math.max(0f, -sway);
-		this.rightLeg.roll = 0.06f;
-		this.leftLeg.roll = -0.06f;
-		this.head.pitch = -0.25f + 0.1f * MathHelper.cos(beat);
-		this.head.yaw = 0.5f * MathHelper.sin(beat * 0.5f);
-		this.hat.copyTransform(this.head);
-		int look = dancer.look();
+		float[] p = this.pose;
+		switch (dancer.mode()) {
+			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
+			case DancerEntity.PRIVATE -> routine(PRIVATE, age, p);
+			default -> walk(limbAngle, limbDistance, age, p);
+		}
+		react(dancer, age, p);
+		apply(p, age, dancer.look());
+	}
+
+	/** The pose of the routine she is in, passing into the next one over its last moments. */
+	private void atPole(float time) {
+		float within = time - MathHelper.floor(time / CYCLE) * CYCLE;
+		int which = 0;
+		while (within >= LENGTH[which]) {
+			within -= LENGTH[which];
+			which++;
+		}
+		routine(which, within, this.pose);
+		float left = LENGTH[which] - within;
+		if (left < BLEND) {
+			routine((which + 1) % LENGTH.length, -left, this.next);
+			float t = 1f - left / BLEND;
+			t = t * t * (3f - 2f * t);
+			for (int i = 0; i < JOINTS; i++) {
+				this.pose[i] = MathHelper.lerp(t, this.pose[i], this.next[i]);
+			}
+		}
+	}
+
+	/**
+	 * One routine at one moment. The pole is straight ahead of her, a little over half a block away. Arms and
+	 * legs pitch forward with negative angles; an elbow bends with a negative one and a knee with a positive.
+	 */
+	private static void routine(int which, float t, float[] p) {
+		Arrays.fill(p, 0f);
+		float beat = t * 0.25f;
+		float s = MathHelper.sin(beat);
+		float c = MathHelper.cos(beat);
+		switch (which) {
+			case ROUND -> {
+				// Stepping round it, one hand on the pole above her head, the other out
+				p[GROUND] = 1f;
+				p[R_ARM_P] = -2.5f + 0.1f * s;
+				p[R_ARM_Y] = -0.25f;
+				p[R_ELBOW] = -0.35f;
+				p[L_ARM_P] = 0.3f * s;
+				p[L_ARM_R] = -1.1f - 0.35f * c;
+				p[L_ELBOW] = -0.5f - 0.3f * s;
+				p[R_LEG_P] = -0.6f * Math.max(0f, s);
+				p[R_KNEE] = 1.0f * Math.max(0f, s);
+				p[L_LEG_P] = -0.6f * Math.max(0f, -s);
+				p[L_KNEE] = 1.0f * Math.max(0f, -s);
+				p[R_LEG_R] = 0.06f;
+				p[L_LEG_R] = -0.06f;
+				p[HIP_R] = 0.12f * s;
+				p[WAIST_R] = -0.14f * s;
+				p[CHEST_Y] = 0.12f * s;
+				p[HEAD_P] = -0.25f + 0.1f * c;
+				p[HEAD_Y] = 0.5f * MathHelper.sin(beat * 0.5f);
+			}
+			case SPIN -> {
+				// Off the floor, both hands on the pole, one knee hooked round it, flung back as she goes
+				p[LIFT] = -5f;
+				p[R_ARM_P] = -2.7f;
+				p[R_ARM_Y] = -0.3f;
+				p[R_ELBOW] = -0.3f;
+				p[L_ARM_P] = -2.15f;
+				p[L_ARM_Y] = 0.3f;
+				p[L_ELBOW] = -0.6f;
+				p[HIP_P] = -0.15f;
+				p[WAIST_P] = -0.2f;
+				p[CHEST_P] = -0.2f;
+				p[HEAD_P] = -0.5f;
+				p[R_LEG_P] = -1.35f;
+				p[R_KNEE] = 1.7f;
+				p[R_LEG_R] = -0.12f;
+				p[L_LEG_P] = 0.55f + 0.1f * s;
+				p[L_KNEE] = 0.9f + 0.15f * c;
+				p[L_LEG_R] = -0.2f;
+			}
+			case CLIMB -> {
+				// Hand over hand up the pole, knees gripping it, a moment at the top and a slide down
+				float u = MathHelper.clamp(t / LENGTH[CLIMB], 0f, 1f);
+				float up = u < 0.6f ? ease(u / 0.6f) : u < 0.75f ? 1f : 1f - ease((u - 0.75f) / 0.25f);
+				float reach = up < 1f && u < 0.6f ? MathHelper.sin(beat * 1.4f) : 0f;
+				p[LIFT] = -3f - 14f * up;
+				p[R_ARM_P] = -2.75f + 0.35f * reach;
+				p[L_ARM_P] = -2.75f - 0.35f * reach;
+				p[R_ARM_Y] = -0.3f;
+				p[L_ARM_Y] = 0.3f;
+				p[R_ELBOW] = -0.6f - 0.4f * reach;
+				p[L_ELBOW] = -0.6f + 0.4f * reach;
+				p[R_LEG_P] = -1.1f + 0.25f * reach;
+				p[L_LEG_P] = -1.1f - 0.25f * reach;
+				p[R_KNEE] = 1.5f - 0.3f * reach;
+				p[L_KNEE] = 1.5f + 0.3f * reach;
+				p[R_LEG_R] = -0.1f;
+				p[L_LEG_R] = 0.1f;
+				p[CHEST_P] = -0.1f;
+				p[HEAD_P] = -0.35f;
+				p[HEAD_Y] = u >= 0.6f ? 0.6f * MathHelper.sin(beat * 0.5f) : 0f;
+			}
+			case FLOOR -> {
+				// Down to her heels and up again, twice, knees apart, back arched, a hand in her hair
+				p[GROUND] = 1f;
+				float q = 0.5f - 0.5f * MathHelper.cos(t * MathHelper.TAU / 100f);
+				p[R_LEG_P] = -1.35f * q;
+				p[L_LEG_P] = -1.35f * q;
+				p[R_LEG_R] = 0.06f + 0.5f * q;
+				p[L_LEG_R] = -0.06f - 0.5f * q;
+				p[R_KNEE] = 2.3f * q;
+				p[L_KNEE] = 2.3f * q;
+				p[HIP_P] = 0.2f * q;
+				p[WAIST_P] = -0.3f * q;
+				p[CHEST_P] = -0.1f * q;
+				p[R_ARM_P] = -2.5f - 0.4f * q;
+				p[R_ARM_Y] = -0.25f;
+				p[R_ELBOW] = -0.35f + 0.2f * q;
+				p[L_ARM_P] = -2.9f;
+				p[L_ARM_R] = -0.35f;
+				p[L_ELBOW] = -2.1f;
+				p[HIP_R] = 0.16f * s * (1f - q);
+				p[WAIST_R] = -0.2f * s * (1f - q);
+				p[HEAD_P] = -0.2f - 0.3f * q;
+				p[HEAD_Y] = 0.4f * MathHelper.sin(beat * 0.5f);
+			}
+			default -> {
+				// For one guest, with no pole: hips from side to side, hands through her hair, sinking and rising
+				p[GROUND] = 1f;
+				float slow = MathHelper.sin(beat * 0.5f);
+				float dip = 0.5f - 0.5f * MathHelper.cos(beat * 0.5f);
+				p[HIP_R] = 0.22f * s;
+				p[HIP_Y] = 0.25f * slow;
+				p[WAIST_R] = -0.26f * s;
+				p[WAIST_P] = -0.12f * dip;
+				p[CHEST_R] = 0.1f * s;
+				p[CHEST_Y] = -0.2f * slow;
+				p[HEAD_R] = 0.1f * s;
+				p[HEAD_Y] = 0.3f * slow;
+				p[HEAD_P] = -0.1f;
+				p[R_ARM_P] = -2.8f;
+				p[R_ARM_R] = 0.35f;
+				p[R_ELBOW] = -1.7f + 0.3f * s;
+				p[L_ARM_P] = -0.4f + 0.3f * c;
+				p[L_ARM_R] = -0.7f - 0.2f * s;
+				p[L_ELBOW] = -0.8f;
+				p[R_LEG_P] = -0.5f * dip;
+				p[L_LEG_P] = -0.5f * dip;
+				p[R_LEG_R] = 0.12f + 0.2f * dip;
+				p[L_LEG_R] = -0.12f - 0.2f * dip;
+				p[R_KNEE] = 0.9f * dip;
+				p[L_KNEE] = 0.9f * dip;
+			}
+		}
+	}
+
+	private static float ease(float t) {
+		return t * t * (3f - 2f * t);
+	}
+
+	/** Going to a guest or back to her pole: a walk from the hips, on heels. */
+	private static void walk(float limbAngle, float limbDistance, float age, float[] p) {
+		Arrays.fill(p, 0f);
+		float stride = Math.min(1f, limbDistance);
+		float swing = MathHelper.cos(limbAngle * 0.6662f) * stride;
+		float lift = MathHelper.sin(limbAngle * 0.6662f) * stride;
+		p[GROUND] = 1f;
+		p[R_LEG_P] = 0.8f * swing;
+		p[L_LEG_P] = -0.8f * swing;
+		p[R_KNEE] = 0.9f * Math.max(0f, lift);
+		p[L_KNEE] = 0.9f * Math.max(0f, -lift);
+		p[R_ARM_P] = -0.55f * swing;
+		p[L_ARM_P] = 0.55f * swing;
+		p[R_ARM_R] = 0.14f;
+		p[L_ARM_R] = -0.14f;
+		p[R_ELBOW] = -0.25f;
+		p[L_ELBOW] = -0.25f;
+		p[HIP_R] = 0.14f * swing;
+		p[HIP_Y] = -0.12f * swing;
+		p[WAIST_R] = -0.12f * swing;
+		p[CHEST_Y] = 0.1f * swing;
+		p[HEAD_P] = 0.03f * MathHelper.sin(age * 0.1f);
+	}
+
+	/** A blown kiss or a wave over whatever else she is doing, with the hand that is not on the pole. */
+	private static void react(DancerEntity dancer, float age, float[] p) {
+		float t = (age - dancer.reactionAge) / DancerEntity.REACTION_TICKS;
+		if (dancer.reaction == 0 || t < 0f || t >= 1f) {
+			return;
+		}
+		float w = MathHelper.sin(t * MathHelper.PI);
+		w = Math.min(1f, w * 2.5f);
+		float pitch;
+		float roll;
+		float elbow;
+		if (dancer.reaction == DancerEntity.KISS) {
+			// The hand to the lips, then out towards him
+			float out = ease(MathHelper.clamp((t - 0.4f) / 0.3f, 0f, 1f));
+			pitch = MathHelper.lerp(out, -1.2f, -1.45f);
+			roll = MathHelper.lerp(out, 0.35f, -0.1f);
+			elbow = MathHelper.lerp(out, -2.3f, -0.25f);
+			p[HEAD_P] = MathHelper.lerp(w, p[HEAD_P], 0.05f);
+			p[HEAD_Y] = MathHelper.lerp(w, p[HEAD_Y], 0f);
+		} else {
+			pitch = 0f;
+			roll = -2.4f + 0.35f * MathHelper.sin(age * 0.9f);
+			elbow = -0.5f;
+		}
+		p[L_ARM_P] = MathHelper.lerp(w, p[L_ARM_P], pitch);
+		p[L_ARM_Y] = MathHelper.lerp(w, p[L_ARM_Y], 0f);
+		p[L_ARM_R] = MathHelper.lerp(w, p[L_ARM_R], roll);
+		p[L_ELBOW] = MathHelper.lerp(w, p[L_ELBOW], elbow);
+	}
+
+	private void apply(float[] p, float age, int look) {
+		// With the feet down, the hips are as high as the straighter leg holds them
+		float right = (THIGH * MathHelper.cos(p[R_LEG_P]) + SHIN * MathHelper.cos(p[R_LEG_P] + p[R_KNEE])) * MathHelper.cos(p[R_LEG_R]);
+		float left = (THIGH * MathHelper.cos(p[L_LEG_P]) + SHIN * MathHelper.cos(p[L_LEG_P] + p[L_KNEE])) * MathHelper.cos(p[L_LEG_R]);
+		float sunk = THIGH + SHIN - Math.max(right, left);
+		this.base.pivotY = STANDING + MathHelper.lerp(p[GROUND], p[LIFT], sunk);
+		set(this.hips, p[HIP_P], p[HIP_Y], p[HIP_R]);
+		set(this.waist, p[WAIST_P], p[WAIST_Y], p[WAIST_R]);
+		set(this.chest, p[CHEST_P], p[CHEST_Y], p[CHEST_R]);
+		set(this.head, p[HEAD_P], p[HEAD_Y], p[HEAD_R]);
+		set(this.rightArm, p[R_ARM_P], p[R_ARM_Y], p[R_ARM_R]);
+		set(this.leftArm, p[L_ARM_P], p[L_ARM_Y], p[L_ARM_R]);
+		this.rightForearm.pitch = p[R_ELBOW];
+		this.leftForearm.pitch = p[L_ELBOW];
+		set(this.rightLeg, p[R_LEG_P], p[R_LEG_Y], p[R_LEG_R]);
+		set(this.leftLeg, p[L_LEG_P], p[L_LEG_Y], p[L_LEG_R]);
+		this.rightShin.pitch = p[R_KNEE];
+		this.leftShin.pitch = p[L_KNEE];
 		for (int i = 0; i < this.hair.length; i++) {
 			for (ModelPart part : this.hair[i]) {
 				part.visible = i == look;
 			}
 		}
-		// Hanging hair undoes the head's tilt and swings a little behind the beat
-		float swing = 0.12f * MathHelper.sin(beat - 0.8f);
+		// Hanging hair undoes the lean of all that carries it and swings a little behind the beat
+		float lean = p[HIP_P] + p[WAIST_P] + p[CHEST_P] + p[HEAD_P];
+		float swing = 0.12f * MathHelper.sin(age * 0.25f - 0.8f);
 		for (ModelPart part : this.hanging) {
-			part.pitch = -this.head.pitch + 0.1f + swing;
+			part.pitch = -lean + 0.1f + swing;
 			part.roll = 0f;
 		}
 		this.hair[3][0].roll = 0.22f + 0.5f * swing;
 		this.hair[3][1].roll = -0.22f + 0.5f * swing;
+	}
+
+	private static void set(ModelPart part, float pitch, float yaw, float roll) {
+		part.pitch = pitch;
+		part.yaw = yaw;
+		part.roll = roll;
 	}
 }

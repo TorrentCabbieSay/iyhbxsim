@@ -916,3 +916,24 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   the host's list; natural plains villages as above.
 - Known: on a superflat world the cellar would go below the world, so the command leaves the room floorless
   there; test on a raised platform.
+
+## 1.46.0: the dancers reworked
+
+- `DancerModel` is no longer a biped: `base` (height only) carries `hips` -> `waist` -> `chest` -> head and arms
+  (each arm with a `forearm`), and the two legs (each with a `shin`, `toe` and `heel`). Buttocks are two tilted
+  boxes on the hips, as the bust is on the chest. A dance is a `float[]` of joint angles (`routine`), blended into
+  the next over `BLEND` ticks; with `GROUND` set the hips' height follows from the legs so the feet stay down.
+  `DancerModel.turn` is the angle round the pole, the routines turning at different speeds: the renderer uses it.
+- Skins are `tools/dancer_art.py`, 128x128, twelve of them (`LOOKS` x `COSTUMES`). The model declares the sheet as
+  64x64, so each model unit has 2x2 pixels; the boxes in that file must match `DancerModel.data()`.
+- `DancerEntity` keeps `Look`, `Costume`, `PoleHome*` and a custom name in NBT; one without a look (a template's,
+  a spawn egg's, an older save's) chooses on its first tick one the dancers within 16 blocks lack. Look and mode
+  are tracked data; a tip sends entity status 80 (kiss) or 81 (wave).
+- A VIP dancer's tip sets her `COMING` (navigation to the guest), then `PRIVATE` (faces him, `DANCE_TICKS`), then
+  `RETURNING`; she is snapped to her pole's exact spot and yaw at the end, since the renderer turns her about a
+  point `POLE` blocks in front of her.
+- Checked in-game: the four routines at a pole, the three costumes, a tip (kiss/wave), a private dance in the VIP
+  room (she crossed the room, danced, effects given, went back to the exact spot), three different looks and
+  names in one placed club. She may step onto the low table to reach a guest sitting behind it.
+- The Jenny Mod's models were asked for and not used: that mod has no open licence (its mirrored source says so),
+  so nothing of it is in the repository.

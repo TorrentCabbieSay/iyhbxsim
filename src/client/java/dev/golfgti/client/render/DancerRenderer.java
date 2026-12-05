@@ -11,10 +11,18 @@ import net.minecraft.util.math.RotationAxis;
 
 /** Draws a dancer going round her pole. She herself stays where she is: only the figure turns. */
 public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel> {
-	/** One skin a look, in the order of {@link DancerEntity#look()}: tools/skin_chars.py DANCERS. */
-	private static final Identifier[] TEXTURES = {skin("blonde"), skin("brunette"), skin("raven"), skin("red")};
-	/** Degrees a tick: once round in eight seconds. */
-	private static final float TURN = 2.25f;
+	/** One skin a look and a costume, in the orders of {@link DancerEntity#look()} and {@link DancerEntity#costume()}: tools/dancer_art.py. */
+	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red"};
+	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini"};
+	private static final Identifier[][] TEXTURES = new Identifier[LOOKS.length][COSTUMES.length];
+
+	static {
+		for (int look = 0; look < LOOKS.length; look++) {
+			for (int costume = 0; costume < COSTUMES.length; costume++) {
+				TEXTURES[look][costume] = GolfGti.id("textures/entity/npc/dancer_" + LOOKS[look] + "_" + COSTUMES[costume] + ".png");
+			}
+		}
+	}
 
 	public DancerRenderer(EntityRendererFactory.Context context) {
 		super(context, new DancerModel(context.getPart(DancerModel.LAYER)), 0.4f);
@@ -22,22 +30,20 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 
 	@Override
 	protected void setupTransforms(DancerEntity dancer, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale) {
-		// The pole is in front of her; the whole figure is turned about it, so she goes on facing it
-		float yaw = bodyYaw * MathHelper.RADIANS_PER_DEGREE;
-		float x = -MathHelper.sin(yaw) * DancerEntity.POLE;
-		float z = MathHelper.cos(yaw) * DancerEntity.POLE;
-		matrices.translate(x, 0f, z);
-		matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(animationProgress * TURN));
-		matrices.translate(-x, 0f, -z);
+		if (dancer.mode() == DancerEntity.ON_POLE) {
+			// The pole is in front of her; the whole figure is turned about it, so she goes on facing it
+			float yaw = bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+			float x = -MathHelper.sin(yaw) * DancerEntity.POLE;
+			float z = MathHelper.cos(yaw) * DancerEntity.POLE;
+			matrices.translate(x, 0f, z);
+			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(DancerModel.turn(DancerModel.time(dancer, animationProgress))));
+			matrices.translate(-x, 0f, -z);
+		}
 		super.setupTransforms(dancer, matrices, animationProgress, bodyYaw, tickDelta, scale);
 	}
 
 	@Override
 	public Identifier getTexture(DancerEntity dancer) {
-		return TEXTURES[dancer.look()];
-	}
-
-	private static Identifier skin(String name) {
-		return GolfGti.id("textures/entity/npc/dancer_" + name + ".png");
+		return TEXTURES[dancer.look() % LOOKS.length][dancer.costume() % COSTUMES.length];
 	}
 }

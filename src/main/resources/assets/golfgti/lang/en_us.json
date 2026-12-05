@@ -978,5 +978,6 @@
   "entity.golfgti.vip_host": "VIP Host",
   "message.golfgti.vip_only": "VIP only: the bartender sells passes",
   "message.golfgti.vip_welcome": "Welcome to the VIP room",
-  "message.golfgti.private_dance": "A private dance: you feel wonderful"
+  "message.golfgti.private_dance": "A private dance: you feel wonderful",
+  "message.golfgti.dancer_coming": "%s is coming over to you"
 }

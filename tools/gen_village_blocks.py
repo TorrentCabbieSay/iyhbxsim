@@ -20,6 +20,7 @@ import block_art
 import block_art2
 import block_art3
 import block_art4
+import dancer_art
 import item_icons
 import skin_chars
 
@@ -408,8 +409,9 @@ def bartender():
 
 
 def dancer():
-    for look, (name, *_) in enumerate(skin_chars.DANCERS):
-        save(skin_chars.dancer(look), "entity", "npc", "dancer_" + name + ".png")
+    for look, (name, *_) in enumerate(dancer_art.LOOKS):
+        for c, costume in enumerate(dancer_art.COSTUMES):
+            save(dancer_art.skin(look, c), "entity", "npc", "dancer_%s_%s.png" % (name, costume))
 
 
 # ---------------------------------------------------------------- names
@@ -441,6 +443,7 @@ NAMES = {
     "message.golfgti.vip_only": ("VIP only: the bartender sells passes", "Только для VIP: пропуск продаёт бармен"),
     "message.golfgti.vip_welcome": ("Welcome to the VIP room", "Добро пожаловать в VIP-зал"),
     "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
+    "message.golfgti.dancer_coming": ("%s is coming over to you", "%s идёт к вам"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),
     "entity.golfgti.car_trailer": ("Car Trailer", "Автомобильный прицеп"),
 }

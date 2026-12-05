@@ -226,7 +226,14 @@ the garage, once per village, in the village's own materials.
 - The **Bartender** sells drinks for emeralds and does not run out: a honey bottle (1), a bucket of milk (2),
   potions of swiftness (3), healing (4) and strength (6), and besides them three dance poles (4) and the club's
   sign (12).
-- Two **Dancers** turn about the poles on the stage. Hand one an emerald for a tip. Since 1.44.0 there are four of them to meet: a blonde with long hair, a brunette with a ponytail, a black bob and a redhead with two tails, each in her own colours; the two of one club always differ.
+- Two **Dancers** work the poles on the stage. There are four to meet (a blonde with long hair, a brunette with a
+  ponytail, a black bob and a redhead with two tails), each in one of three costumes and with a name of her own;
+  the dancers of one club always differ. Since 1.46.0 a dancer keeps her look, costume and name wherever she is
+  moved, and her figure bends: waist, elbows and knees, on high heels. She goes through four routines in turn
+  (stepping round the pole, a spin off the floor, a climb and slide, a drop to her heels and back), and answers
+  an emerald handed to her with a blown kiss or a wave.
+
+![The dancers](docs/village_dancer.png)
 
 Neither can be hurt, and each has a spawn egg in creative mode. The **Unicorn Sign** and the **Dance Pole** are
 craftable blocks.
@@ -242,8 +249,9 @@ is not used up. Using the rope without a pass says where to get one.
   (2 for 6) and an enchanted golden apple (48).
 - **Champagne** is drunk from the bottle: three minutes of luck, a minute of absorption, and a few seconds of a
   swimming head. The empty bottle is left.
-- A dancer has the room's podium to herself. An emerald handed to her buys a **private dance**: regeneration for
-  twenty seconds and speed for two minutes.
+- A dancer has the room's podium to herself. An emerald handed to her buys a **private dance**: she leaves her
+  pole, comes over to you and dances for you alone for twenty seconds (another emerald keeps her at it), then
+  goes back. As she begins you get regeneration for twenty seconds and speed for two minutes.
 - Sofas, a low table and a red carpet. The Velvet Rope can also be crafted (gold nuggets and red wool) and works
   the same wherever it is put.
 
@@ -838,7 +846,7 @@ page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.45.0 && git push origin v1.45.0
+git tag v1.46.0 && git push origin v1.46.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.
