@@ -28,7 +28,7 @@ import net.minecraft.world.poi.PointOfInterestStorage;
 import net.minecraft.world.poi.PointOfInterestType;
 
 /**
- * {@code /golfgti village <dealership|customs> <type>} puts a building where the player stands, street side
+ * {@code /golfgti village <dealership|customs|vanilla_unicorn> <type>} puts a building where the player stands, street side
  * towards the player, for testing; {@code /golfgti village census [radius]} counts the buildings' workstations
  * in the loaded part of the world around the player.
  */
@@ -70,6 +70,11 @@ final class VillageCommand {
 		BlockPos entrance = StructureTemplate.transform(data, new BlockPos(0, 1, 6));
 		BlockPos front = player.getBlockPos().offset(facing, 2);
 		BlockPos origin = new BlockPos(front.getX() - entrance.getX(), player.getBlockY() - 1, front.getZ() - entrance.getZ());
+		net.minecraft.util.Identifier cellar = Village.cellarOf(building, type);
+		if (cellar != null) {
+			BlockPos below = origin.down(Village.CELLAR_DEPTH);
+			world.getStructureTemplateManager().getTemplate(cellar).orElseThrow(MISSING::create).place(world, below, below, data, world.getRandom(), 2);
+		}
 		template.place(world, origin, origin, data, world.getRandom(), 2);
 		for (StructureTemplate.StructureBlockInfo info : template.getInfosForBlock(origin, data, Blocks.JIGSAW, true)) {
 			world.setBlockState(info.pos(), Blocks.AIR.getDefaultState(), 2);

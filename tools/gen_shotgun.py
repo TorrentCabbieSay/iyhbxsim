@@ -252,10 +252,11 @@ def gun(p):
     return e
 
 
-def flash():
-    """What stands at the muzzle for the instant of the shot: two tongues crossed along the bore and a star across it."""
+def flash(slid=0.0):
+    """What stands at the muzzle for the instant of the shot: two tongues crossed along the bore and a star across it.
+    slid is how far back of the shotgun's muzzle the muzzle is."""
     def plane(x0, y0, z0, x1, y1, z1, material, faces, turn=0):
-        made = box(x0, y0, z0, x1, y1, z1, material, faces=faces)
+        made = box(x0, y0, z0, x1, y1, z1, material, slid, faces=faces)
         made["shade"] = False
         _, tx, ty, tw, th = material
         for side, face in made["faces"].items():

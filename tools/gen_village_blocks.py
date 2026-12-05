@@ -20,6 +20,7 @@ import block_art
 import block_art2
 import block_art3
 import block_art4
+import dancer_art
 import item_icons
 import skin_chars
 
@@ -237,6 +238,182 @@ def garage_mechanic():
     save(skin_chars.garage_mechanic(), "entity", "npc", "garage_mechanic.png")
 
 
+# ---------------------------------------------------------------- the Vanilla Unicorn
+
+GLYPHS = {
+    "V": ["10001", "10001", "10001", "10001", "01010", "01010", "00100"],
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "N": ["10001", "11001", "10101", "10101", "10011", "10001", "10001"],
+    "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+    "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+    "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+}
+
+
+def unicorn_sign():
+    """A lit board three blocks wide and one high, hung by its middle block: VANILLA UNICORN in pink neon beside a unicorn's head.
+
+    256x256 sheet at 4 px a model unit: the board in the top left 192x64, its back below it, the casing strip at y 132..144.
+    """
+    from PIL import ImageFilter
+    night, pink, white = (22, 10, 34, 255), (255, 84, 170, 255), (255, 226, 240, 255)
+    sheet = Image.new("RGBA", (256, 256), night)
+    tubes = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(tubes)
+    for row, word in enumerate(("VANILLA", "UNICORN")):
+        for i, ch in enumerate(word):
+            for r, bits in enumerate(GLYPHS[ch]):
+                for c, b in enumerate(bits):
+                    if b == "1":
+                        x, y = 60 + i * 18 + c * 3, 8 + row * 27 + r * 3
+                        d.rectangle((x, y, x + 2, y + 2), fill=pink)
+    # the unicorn's head in outline, looking right, its horn in gold
+    d.line(((14, 56), (14, 34), (22, 22), (36, 20), (46, 30), (50, 42), (44, 46), (34, 40), (30, 56)), fill=white, width=2)
+    d.line(((22, 22), (20, 12), (28, 20)), fill=white, width=2)                                               # ear
+    d.line(((34, 20), (46, 4)), fill=(255, 214, 100, 255), width=3)                                           # horn
+    d.rectangle((36, 28, 38, 30), fill=pink)                                                                  # eye
+    d.line(((14, 34), (8, 44), (10, 56)), fill=pink, width=2)                                                 # mane
+    glow = tubes.filter(ImageFilter.GaussianBlur(3))
+    sheet.alpha_composite(glow)
+    sheet.alpha_composite(tubes)
+    core = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(core)
+    for row, word in enumerate(("VANILLA", "UNICORN")):
+        for i, ch in enumerate(word):
+            for r, bits in enumerate(GLYPHS[ch]):
+                for c, b in enumerate(bits):
+                    if b == "1":
+                        dc.point((60 + i * 18 + c * 3 + 1, 8 + row * 27 + r * 3 + 1), fill=white)
+    sheet.alpha_composite(core)
+    ImageDraw.Draw(sheet).rectangle((0, 0, 191, 63), outline=(120, 40, 110, 255))
+    # outside the board: the back and the casing, plain dark steel
+    paint = ImageDraw.Draw(sheet)
+    paint.rectangle((0, 64, 255, 255), fill=(34, 30, 44, 255))
+    paint.rectangle((192, 0, 255, 63), fill=(34, 30, 44, 255))
+    paint.rectangle((0, 64, 191, 127), outline=(58, 52, 72, 255))
+    save(sheet, "block", "unicorn_sign.png")
+    casing = ("all", [0, 8.25, 12, 9])
+    end = ("all", [0, 8.25, 0.75, 12.25])
+    model("unicorn_sign", {"all": "unicorn_sign"}, [element(
+        (-16, 0, 13, 32, 16, 16),
+        {"north": ("all", [0, 0, 12, 4]), "south": ("all", [0, 4, 12, 8]), "east": end, "west": end, "up": casing, "down": casing},
+        shade_faces=False)])
+    facing_state("unicorn_sign")
+    icon = sheet.crop((0, 0, 192, 64)).resize((32, 11), Image.LANCZOS)
+    item = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    item.paste(icon, (0, 10))
+    save(item, "item", "unicorn_sign.png")
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/unicorn_sign"}}, ASSETS, "models", "item", "unicorn_sign.json")
+    loot("unicorn_sign")
+    recipe("unicorn_sign", ["GGG", "PRM", "III"], {"G": "glass_pane", "P": "pink_dye", "R": "glowstone_dust", "M": "magenta_dye", "I": "iron_nugget"})
+
+
+def dance_pole():
+    """A polished brass pole, a block high; one is stood on another from the stage to the ceiling."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x, c in ((7, (255, 232, 150)), (8, (214, 168, 70))):
+            img.putpixel((x, y), shade(c, -14 if y in (0, 15) else 0))
+    for x in range(16):
+        for y in range(16):
+            if img.getpixel((x, y))[3] == 0:
+                img.putpixel((x, y), shade((190, 146, 58), ((x * 7 + y * 3) % 5) * 4 - 8))
+    save(img, "block", "dance_pole.png")
+    model("dance_pole", {"all": "dance_pole"}, [element((7, 0, 7, 9, 16, 9), {s: ("all", [7, 0, 9, 16]) for s in SIDES} | {"up": ("all", [7, 7, 9, 9]), "down": ("all", [7, 7, 9, 9])})])
+    facing_state("dance_pole")
+    block_item("dance_pole")
+    loot("dance_pole")
+    recipe("dance_pole", ["G", "G", "G"], {"G": "gold_ingot"}, 3)
+
+
+def velvet_rope():
+    """A red rope between two brass posts, across the way to the VIP room."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(2):
+            img.putpixel((x, y), shade((255, 232, 150) if x == 0 else (214, 168, 70), 18 if y < 2 else (-14 if y == 15 else 0)))
+    for x in range(2, 14):
+        for y in range(3):
+            img.putpixel((x, y), shade((176, 26, 44), (10, 0, -22)[y] + (8 if x % 3 == 0 else 0)))
+    for x in range(2, 16):
+        for y in range(3, 16):
+            img.putpixel((x, y), shade((190, 146, 58), ((x * 7 + y * 3) % 5) * 4 - 8))
+    save(img, "block", "velvet_rope.png")
+    brass = {s: ("all", [0, 0, 2, 14]) for s in SIDES} | {"up": ("all", [0, 0, 2, 2]), "down": ("all", [0, 14, 2, 16])}
+    cloth = {s: ("all", [2, 0, 14, 3]) for s in SIDES} | {"up": ("all", [2, 0, 14, 1]), "down": ("all", [2, 2, 14, 3])}
+    model("velvet_rope", {"all": "velvet_rope"}, [
+        element((0, 0, 7, 2, 14, 9), brass), element((14, 0, 7, 16, 14, 9), brass), element((2, 9, 7.5, 14, 12, 8.5), cloth)])
+    facing_state("velvet_rope")
+    block_item("velvet_rope")
+    loot("velvet_rope")
+    recipe("velvet_rope", ["GWG", "G G"], {"G": "gold_nugget", "W": "red_wool"}, 2)
+
+
+def flat_item(name, rows, colours):
+    """An item drawn from rows of letters, each a colour; a dot is clear."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c != ".":
+                img.putpixel((x, y), tuple(colours[c]) + (255,))
+    save(img, "item", name + ".png")
+    write_json({"parent": "minecraft:item/generated", "textures": {"layer0": "golfgti:item/" + name}}, ASSETS, "models", "item", name + ".json")
+
+
+def vip_room():
+    """What the VIP room adds for the hand: the pass that opens the rope, and the champagne poured there."""
+    flat_item("vip_pass", [
+        "................",
+        "................",
+        ".dddddddddddddd.",
+        ".dGGGGGGGGGGGGd.",
+        ".dGggggggggggGd.",
+        ".dGkgkgkkkgkkGd.",
+        ".dGkgkgkgkgkgGd.",
+        ".dGkgkgkgkgkkGd.",
+        ".dGkkkgkgkgkgGd.",
+        ".dGgkggkkkgkgGd.",
+        ".dGggggggggggGd.",
+        ".dGpppppppppgGd.",
+        ".dGGGGGGGGGGGGd.",
+        ".dddddddddddddd.",
+        "................",
+        "................",
+    ], {"d": (96, 66, 20), "G": (255, 226, 120), "g": (228, 180, 62), "k": (40, 24, 46), "p": (232, 76, 154)})
+    flat_item("champagne", [
+        "................",
+        ".......yy.......",
+        "......yYYy......",
+        "......yYYy......",
+        "......yyyy......",
+        "......dGGd......",
+        "......dGgd......",
+        ".....dGGggd.....",
+        "....dGLGgggd....",
+        "....dGLGgggd....",
+        "....dwwwwwwd....",
+        "....dwppppwd....",
+        "....dwwwwwwd....",
+        "....dGLGgggd....",
+        "....dGGggggd....",
+        ".....dddddd.....",
+    ], {"y": (214, 168, 70), "Y": (255, 232, 150), "d": (14, 44, 26), "G": (36, 110, 62), "g": (24, 78, 46), "L": (96, 176, 110),
+        "w": (236, 226, 190), "p": (232, 76, 154)})
+
+
+def bartender():
+    save(skin_chars.bartender(), "entity", "npc", "bartender.png")
+
+
+def dancer():
+    for look, (name, *_) in enumerate(dancer_art.LOOKS):
+        for c, costume in enumerate(dancer_art.COSTUMES):
+            save(dancer_art.skin(look, c), "entity", "npc", "dancer_%s_%s.png" % (name, costume))
+
+
 # ---------------------------------------------------------------- names
 
 NAMES = {
@@ -253,6 +430,23 @@ NAMES = {
     "entity.golfgti.garage_mechanic": ("Garage Mechanic", "Автомеханик"),
     "item.golfgti.car_dealer_spawn_egg": ("Car Dealer Spawn Egg", "Яйцо призыва продавца автосалона"),
     "item.golfgti.garage_mechanic_spawn_egg": ("Garage Mechanic Spawn Egg", "Яйцо призыва автомеханика"),
+    "block.golfgti.unicorn_sign": ("Vanilla Unicorn Sign", "Вывеска «Vanilla Unicorn»"),
+    "block.golfgti.dance_pole": ("Dance Pole", "Шест для танцев"),
+    "entity.golfgti.bartender": ("Bartender", "Бармен"),
+    "entity.golfgti.dancer": ("Dancer", "Танцовщица"),
+    "item.golfgti.bartender_spawn_egg": ("Bartender Spawn Egg", "Яйцо призыва бармена"),
+    "item.golfgti.dancer_spawn_egg": ("Dancer Spawn Egg", "Яйцо призыва танцовщицы"),
+    "block.golfgti.velvet_rope": ("Velvet Rope", "Бархатный канат"),
+    "item.golfgti.vip_pass": ("Vanilla Unicorn VIP Pass", "VIP-пропуск «Vanilla Unicorn»"),
+    "item.golfgti.champagne": ("Champagne", "Шампанское"),
+    "entity.golfgti.vip_host": ("VIP Host", "Хозяин VIP-зала"),
+    "message.golfgti.vip_only": ("VIP only: the bartender sells passes", "Только для VIP: пропуск продаёт бармен"),
+    "message.golfgti.vip_welcome": ("Welcome to the VIP room", "Добро пожаловать в VIP-зал"),
+    "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
+    "message.golfgti.dancer_coming": ("%s is coming over to you", "%s идёт к вам"),
+    "gamerule.vanillaUnicornAdult": ("Vanilla Unicorn: adult VIP room", "Vanilla Unicorn: VIP-зал для взрослых"),
+    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie and a private dance includes a lap dance",
+                                                 "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),
     "entity.golfgti.car_trailer": ("Car Trailer", "Автомобильный прицеп"),
 }
@@ -272,9 +466,9 @@ def names():
 
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
-                  car_dealer, garage_mechanic):
+                  unicorn_sign, dance_pole, velvet_rope, vip_room, car_dealer, garage_mechanic, bartender, dancer):
         build()
-    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg"):
+    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")
     names()
     print("village blocks and shopkeepers written")

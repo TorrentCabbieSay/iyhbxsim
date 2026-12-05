@@ -71,6 +71,14 @@ public class GolfGti implements ModInitializer {
 					.trackingTickInterval(2)
 					.build("debris"));
 
+	/** A stick of dynamite thrown, its fuse burning. */
+	public static final EntityType<dev.golfgti.entity.DynamiteEntity> DYNAMITE_STICK = Registry.register(Registries.ENTITY_TYPE, id("dynamite"),
+			EntityType.Builder.<dev.golfgti.entity.DynamiteEntity>create(dev.golfgti.entity.DynamiteEntity::new, SpawnGroup.MISC)
+					.dimensions(0.25f, 0.25f)
+					.maxTrackingRange(8)
+					.trackingTickInterval(2)
+					.build("dynamite"));
+
 	/** One cell of a long vehicle's hit area. */
 	public static final EntityType<HitPartEntity> HIT_PART = Registry.register(Registries.ENTITY_TYPE, id("hit_part"),
 			EntityType.Builder.<HitPartEntity>create(HitPartEntity::new, SpawnGroup.MISC)
@@ -109,11 +117,15 @@ public class GolfGti implements ModInitializer {
 	public static final Item MACHETE = Registry.register(Registries.ITEM, id("machete"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.MACHETE));
 	public static final Item FIRE_AXE = Registry.register(Registries.ITEM, id("fire_axe"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.FIRE_AXE));
 	public static final Item SLEDGEHAMMER = Registry.register(Registries.ITEM, id("sledgehammer"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.SLEDGEHAMMER));
+	public static final Item BRASS_KNUCKLES = Registry.register(Registries.ITEM, id("brass_knuckles"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.BRASS_KNUCKLES));
 	public static final Item BANDAGE = Registry.register(Registries.ITEM, id("bandage"), new dev.golfgti.combat.DressingItem(false, new Item.Settings().maxCount(16)));
 	public static final Item TOURNIQUET = Registry.register(Registries.ITEM, id("tourniquet"), new dev.golfgti.combat.DressingItem(true, new Item.Settings().maxCount(4)));
 	public static final Item SHOTGUN = Registry.register(Registries.ITEM, id("shotgun"), new dev.golfgti.combat.ShotgunItem());
 	public static final Item BUCKSHOT_SHELL = Registry.register(Registries.ITEM, id("buckshot_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.BUCKSHOT));
 	public static final Item SLUG_SHELL = Registry.register(Registries.ITEM, id("slug_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.SLUG));
+	public static final Item REVOLVER = Registry.register(Registries.ITEM, id("revolver"), new dev.golfgti.combat.RevolverItem());
+	public static final Item REVOLVER_ROUND = Registry.register(Registries.ITEM, id("revolver_round"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.MAGNUM));
+	public static final Item DYNAMITE = Registry.register(Registries.ITEM, id("dynamite"), new dev.golfgti.combat.DynamiteItem());
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -178,6 +190,8 @@ public class GolfGti implements ModInitializer {
 	public static final SoundEvent SHOTGUN_LOAD = sound("shotgun_load");
 	public static final SoundEvent SHOTGUN_DRY = sound("shotgun_dry");
 	public static final SoundEvent SHELL_DROP = sound("shell_drop");
+	public static final SoundEvent REVOLVER_FIRE = sound("revolver_fire");
+	public static final SoundEvent DYNAMITE_FUSE = sound("dynamite_fuse");
 	public static final SoundEvent SHOT_IMPACT = sound("shot_impact");
 	public static final SoundEvent BODY_CRUSH = sound("body_crush");
 	public static final SoundEvent GORE_SPLAT = sound("gore_splat");
@@ -266,11 +280,15 @@ public class GolfGti implements ModInitializer {
 				entries.add(MACHETE);
 				entries.add(FIRE_AXE);
 				entries.add(SLEDGEHAMMER);
+				entries.add(BRASS_KNUCKLES);
 				entries.add(BANDAGE);
 				entries.add(TOURNIQUET);
 				entries.add(SHOTGUN);
 				entries.add(BUCKSHOT_SHELL);
 				entries.add(SLUG_SHELL);
+				entries.add(REVOLVER);
+				entries.add(REVOLVER_ROUND);
+				entries.add(DYNAMITE);
 			})
 			.build());
 

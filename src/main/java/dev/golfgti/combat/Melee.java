@@ -89,7 +89,8 @@ public final class Melee {
 	 */
 	public static float pierce(WeaponItem.Kind kind, boolean thrust, boolean fromGuard, float armor) {
 		if (kind.blunt) {
-			return 1f + 0.04f * armor;
+			// A fist has no weight to crush what is under the plate, whatever is on its knuckles
+			return kind == WeaponItem.Kind.BRASS_KNUCKLES ? 1f : 1f + 0.04f * armor;
 		}
 		if (thrust && fromGuard && kind == WeaponItem.Kind.MACHETE) {
 			return 1f + 0.03f * armor;

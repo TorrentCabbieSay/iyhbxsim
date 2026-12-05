@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 ASSETS = "src/main/resources/assets/golfgti"
-WEAPONS = ("machete", "fire_axe", "sledgehammer")
+WEAPONS = ("machete", "fire_axe", "sledgehammer", "brass_knuckles")
 
 FRESH = (150, 12, 16)
 DARK = (88, 6, 10)

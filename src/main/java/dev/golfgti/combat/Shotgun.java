@@ -19,9 +19,11 @@ public final class Shotgun {
 
 	public enum Shell {
 		/** Nine 8.4 mm balls of 3.5 g at 400 m/s, spreading about 3 cm for each metre they go. */
-		BUCKSHOT('b', 9, 400.0, 140.0, 3.4f, 0.48f, 70.0),
+		BUCKSHOT('b', 9, 400.0, 140.0, 3.4f, 0.48f, 70.0, true),
 		/** One 28 g slug at 480 m/s: it goes where the bead is and keeps its weight far longer. */
-		SLUG('s', 1, 480.0, 290.0, 30f, 0.1f, 150.0);
+		SLUG('s', 1, 480.0, 290.0, 30f, 0.1f, 150.0, true),
+		/** Not a shell: the {@link Revolver}'s .357 cartridge, one 10 g bullet at 440 m/s. It goes through a limb and breaks it, but takes nothing off. */
+		MAGNUM('m', 1, 440.0, 210.0, 13f, 0.22f, 120.0, false);
 
 		public final char code;
 		public final int pellets;
@@ -35,8 +37,10 @@ public final class Shotgun {
 		public final float spread;
 		/** Past this it has not enough left to matter. */
 		public final double range;
+		/** Whether enough of it in one limb takes the limb off, or a head: a single pistol bullet does neither. */
+		public final boolean tears;
 
-		Shell(char code, int pellets, double speed, double carry, float harm, float spread, double range) {
+		Shell(char code, int pellets, double speed, double carry, float harm, float spread, double range, boolean tears) {
 			this.code = code;
 			this.pellets = pellets;
 			this.speed = speed;
@@ -44,6 +48,7 @@ public final class Shotgun {
 			this.harm = harm;
 			this.spread = spread;
 			this.range = range;
+			this.tears = tears;
 		}
 
 		public static Shell of(char code) {
@@ -75,6 +80,12 @@ public final class Shotgun {
 		public double dropAt(double distance) {
 			double t = flightTime(distance);
 			return 0.5 * GRAVITY * t * t;
+		}
+
+		/** What this much harm from one shot of it leaves of a limb: see {@link Shotgun#limb}. */
+		public Limb limb(float harm) {
+			Limb fate = Shotgun.limb(harm);
+			return !this.tears && (fate == Limb.OFF || fate == Limb.SHATTERED) ? Limb.BROKEN : fate;
 		}
 	}
 

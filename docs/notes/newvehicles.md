@@ -12,7 +12,7 @@ writes names into the lang files; those keys were moved to `docs/notes/newvehicl
 restored: **the integrator has to merge those two files** (names, tooltips, and `subtitles.golfgti.air_brake`).
 Atlas `fleet.png` is a binary that other workstreams may also regenerate: after merging, rerun `gen_fleet.py` rather than merging the PNG.
 
-Get them in game: creative tab "Golf GTI Mk2 & Fleet", or `/give @s golfgti:bus` (`golfgti:rally_car`, `golfgti:motorbike`).
+Get them in game: creative tab "Asphalt & Blood", or `/give @s golfgti:bus` (`golfgti:rally_car`, `golfgti:motorbike`).
 Recipes are shaped crafting recipes (see `data/golfgti/recipe/`).
 
 Shared changes outside the generators

@@ -447,6 +447,20 @@ def sledgehammer():
     return sp
 
 
+def brass_knuckles():
+    """Four rings in a row across the fingers, on a bar that lies in the palm."""
+    sp = Sprite()
+    _bar(sp, (6, 15), (17, 26), 3, BRASS)
+    for x, y in ((8, 13), (19, 24)):
+        _bar(sp, (x, y), (x + 3, y - 3), 2, BRASS)
+    for k in range(4):
+        cx, cy = 11.5 + k * 4.4, 7.5 + k * 4.4
+        ring = ellipse_mask(S, S, (cx - 3.6, cy - 3.6, cx + 3.6, cy + 3.6)) & ~ellipse_mask(S, S, (cx - 1.4, cy - 1.4, cx + 1.4, cy + 1.4))
+        sp.fill(ring, BRASS, sphere(sp, cx, cy, 5))
+    sp.outline()
+    return sp
+
+
 CLOTH = ramp((226, 222, 208), 5)
 LEATHER = ramp((92, 56, 36), 5)
 

@@ -62,6 +62,18 @@ class MeleeTest {
 	}
 
 	@Test
+	void brassKnucklesAreAFistWithMetalOnIt() {
+		// A straight punch is the thrust; a hook thrown with the body is harder, but the arm is short
+		assertEquals(5f, Melee.harm(Kind.BRASS_KNUCKLES, true, false, 0f, false, false, Zone.TORSO, 0f), 1.0e-6f);
+		assertTrue(Melee.swing(Kind.BRASS_KNUCKLES.reach, 15f) < Melee.swing(Kind.SLEDGEHAMMER.reach, 15f));
+		assertTrue(Melee.harm(Kind.BRASS_KNUCKLES, false, false, 40f, false, false, Zone.HEAD, 0f) > 12f);
+		// Blunt: it severs nothing and a hard hook breaks an arm, but plate is not crushed by it as by the hammer
+		assertFalse(Melee.severs(Kind.BRASS_KNUCKLES, false, 40f));
+		assertTrue(Melee.breaks(Kind.BRASS_KNUCKLES, Zone.ARM, Melee.harm(Kind.BRASS_KNUCKLES, false, false, 40f, false, false, Zone.ARM, 0f)));
+		assertEquals(1f, Melee.pierce(Kind.BRASS_KNUCKLES, false, false, 20f), 1.0e-6f);
+	}
+
+	@Test
 	void aGuardedBlowIsReckonedFromWhatItWasBeforeTheDifficulty() {
 		assertEquals(6f, Melee.unscaled(6f, Difficulty.NORMAL));
 		assertEquals(6f, Melee.unscaled(9f, Difficulty.HARD));

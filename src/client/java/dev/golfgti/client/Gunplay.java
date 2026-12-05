@@ -24,7 +24,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The shotgun in the hands of whoever plays: the attack button is sent on as the trigger, a key feeds shells, and
+ * The shotgun, or the revolver, in the hands of whoever plays: the attack button is sent on as the trigger, a key feeds shells, and
  * the gun is drawn doing what the server says was done to it: kicking, having its slide worked, being rolled over to
  * take a shell, and brought up to the eye while the use button is held. The view is thrown up by each shot.
  */
@@ -58,10 +58,12 @@ public final class Gunplay {
 			return client.world == null ? 0f : Shotgun.slide(since(ShotgunItem.rackAt(held(stack, entity)), now(client)) / Shotgun.RACK_TICKS);
 		});
 		// The flash stands at the muzzle for the instant of the shot
-		ModelPredicateProviderRegistry.register(GolfGti.SHOTGUN, GolfGti.id("flash"), (stack, world, entity, seed) -> {
-			MinecraftClient client = MinecraftClient.getInstance();
-			return client.world != null && since(ShotgunItem.firedAt(held(stack, entity)), now(client)) < 1.6f ? 1f : 0f;
-		});
+		for (net.minecraft.item.Item gun : new net.minecraft.item.Item[] {GolfGti.SHOTGUN, GolfGti.REVOLVER}) {
+			ModelPredicateProviderRegistry.register(gun, GolfGti.id("flash"), (stack, world, entity, seed) -> {
+				MinecraftClient client = MinecraftClient.getInstance();
+				return client.world != null && since(ShotgunItem.firedAt(held(stack, entity)), now(client)) < 1.6f ? 1f : 0f;
+			});
+		}
 	}
 
 	private static double now(MinecraftClient client) {
@@ -150,7 +152,9 @@ public final class Gunplay {
 		// A shot the server has just let off: the butt comes back and the muzzle goes up, and comes most of the way down
 		long fired = ShotgunItem.firedAt(stack);
 		if (seen && fired != lastFired && fired >= 0 && Math.abs(client.world.getTime() - fired) <= 8) {
-			player.setPitch(MathHelper.clamp(player.getPitch() - 3.4f - player.getRandom().nextFloat() * 1.4f, -90f, 90f));
+			// A revolver comes up less than a 12-bore
+			float rise = stack.getItem() instanceof dev.golfgti.combat.RevolverItem ? 2.2f : 3.4f;
+			player.setPitch(MathHelper.clamp(player.getPitch() - rise - player.getRandom().nextFloat() * 1.4f, -90f, 90f));
 			player.setYaw(player.getYaw() + (player.getRandom().nextFloat() - 0.5f) * 1.8f);
 			settling = 6;
 		} else if (settling > 0) {
@@ -173,6 +177,19 @@ public final class Gunplay {
 		Shotgun.State state = ShotgunItem.state(stack);
 		wasSpent = state.spent() ? state.chamber() : 0;
 		seen = true;
+	}
+
+	/** How far the gun in hand is up at the eye, 0 to 1, and how far back its fore-end is, for whoever draws the hands on it. */
+	public static float aimed(float tickDelta) {
+		return smooth(MathHelper.lerp(tickDelta, prevAim, aim));
+	}
+
+	public static float slide(ItemStack stack, float tickDelta) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client.world == null) {
+			return 0f;
+		}
+		return Shotgun.slide(since(ShotgunItem.rackAt(held(stack, client.player)), client.world.getTime() + tickDelta) / Shotgun.RACK_TICKS);
 	}
 
 	private static float smooth(float value) {

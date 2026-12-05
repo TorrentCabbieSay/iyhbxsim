@@ -422,6 +422,41 @@ def shotgun_fire():
     return env_fade(np.tanh(3.2 * y / np.abs(y).max()), 0.0002, 0.35)
 
 
+def revolver_fire():
+    """A magnum revolver: more crack than boom, shorter than the 12-bore, with the same country to roll away over."""
+    own = np.random.default_rng(1955_357)
+    t = tt(1.5)
+    n = len(t)
+    crack = fnoise(n, 500, 15000, 0.1, own) * np.exp(-t * 80) * np.clip(t / 0.0003, 0, 1)
+    blast = bandpass(fnoise(n, 150, 5000, 0.7, own), 200, 4200) * np.exp(-t * 26) * 1.1
+    boom = np.sin(TAU * (240 * np.exp(-t * 40) + 70) * t) * np.exp(-t * 19) * 0.9
+    tail = lowpass(fnoise(n, 80, 3200, 1.0, own), 2000) * np.exp(-t * 4.4) * np.clip(t / 0.03, 0, 1) * 0.4
+    y = crack * 1.9 + blast + boom + tail
+    for delay, gain, dull in ((0.10, 0.28, 2400), (0.18, 0.19, 1700), (0.31, 0.12, 1100)):
+        echo = np.zeros(n)
+        place(echo, lowpass(blast + 0.7 * crack, dull)[:n - int(delay * SR)], delay)
+        y += gain * echo
+    return env_fade(np.tanh(3.0 * y / np.abs(y).max()), 0.0002, 0.3)
+
+
+def dynamite_fuse():
+    """A safety fuse burning: a steady spitting hiss, with the grains of powder going off in it."""
+    own = np.random.default_rng(1867_05)
+    t = tt(0.5)
+    n = len(t)
+    hiss = bandpass(fnoise(n, 2500, 14000, 0.2, own), 3000, 12000)
+    flutter = 0.7 + 0.3 * np.abs(lowpass(own.standard_normal(n), 40))
+    flutter = flutter / flutter.max()
+    spit = np.zeros(n)
+    for _ in range(14):
+        at = own.uniform(0.02, 0.46)
+        k = int(at * SR)
+        m = min(n - k, int(0.012 * SR))
+        spit[k:k + m] += own.standard_normal(m) * np.exp(-np.arange(m) / (0.0025 * SR)) * own.uniform(0.5, 1.4)
+    y = hiss / np.abs(hiss).max() * flutter + 0.6 * bandpass(spit, 1500, 9000)
+    return env_fade(y / np.abs(y).max(), 0.03, 0.06)
+
+
 def _clack(own, dur, freqs, thud, bright):
     """Steel parts of the action stopping against each other."""
     t = tt(dur)
@@ -508,6 +543,7 @@ def main(only=()):
         "shotgun_fire": (shotgun_fire, -0.5, 0), "shotgun_rack": (shotgun_rack, -6, 0),
         "shotgun_load": (shotgun_load, -10, 0), "shotgun_dry": (shotgun_dry, -12, 0),
         "shell_drop": (shell_drop, -14, 0), "shot_impact": (shot_impact, -6, 0),
+        "revolver_fire": (revolver_fire, -0.5, 0), "dynamite_fuse": (dynamite_fuse, -12, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:

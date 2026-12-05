@@ -18,5 +18,7 @@ public abstract class PlayerEntityRendererMixin {
 	private void golfgti$bloodOnTheHand(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve,
 			CallbackInfo ci) {
 		BloodLayer.arm(matrices, vertexConsumers, light, player, arm, sleeve);
+		PlayerEntityRenderer self = (PlayerEntityRenderer) (Object) this;
+		dev.golfgti.client.render.KnucklesModel.onArm(matrices, vertexConsumers, light, player, arm, arm == self.getModel().rightArm ? net.minecraft.util.Arm.RIGHT : net.minecraft.util.Arm.LEFT);
 	}
 }

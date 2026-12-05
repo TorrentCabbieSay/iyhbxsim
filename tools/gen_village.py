@@ -1,6 +1,6 @@
-"""Village buildings: a car dealership and a Golf Customs workshop in the palettes of the five
+"""Village buildings: a car dealership, a Golf Customs workshop and the Vanilla Unicorn club in the palettes of the five
 vanilla village types. Writes structure templates to
-src/main/resources/data/golfgti/structure/village/<type>/{dealership,customs}.nbt.
+src/main/resources/data/golfgti/structure/village/<type>/{dealership,customs,vanilla_unicorn,vanilla_unicorn_vip}.nbt.
 
 Frame used while building: x runs away from the street (the street is at x=0, to the west),
 z runs across the plot, y=0 is the ground layer and y=1 the first walkable layer. The
@@ -19,7 +19,9 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", 
 DATA_VERSION = 3955  # 1.21.1
 
 # name of the structure template -> its size
-SIZES = {"dealership": (17, 12, 13), "customs": (16, 12, 13)}
+SIZES = {"dealership": (17, 12, 13), "customs": (16, 12, 13), "vanilla_unicorn": (17, 12, 13), "vanilla_unicorn_vip": (17, 4, 13)}
+# A cellar's template is placed this far below its building's (Village.CELLAR_DEPTH); its plan is written in the building's heights
+DEPTH = {"vanilla_unicorn_vip": 4}
 
 PALETTES = {
     "plains": dict(
@@ -72,11 +74,16 @@ class Plan:
         self.name = name
         self.pal = pal
         self.size = SIZES[name]
+        self.dy = DEPTH.get(name, 0)
+        self.below = None  # the plan of the cellar: what is put under y = 0 goes there
         self.blocks = {}
         self.entities = []
 
     def put(self, x, y, z, block, props=None, nbt=None):
+        if y < 0 and self.below:
+            return self.below.put(x, y, z, block, props, nbt)
         sx, sy, sz = self.size
+        y += self.dy
         assert 0 <= x < sx and 0 <= y < sy and 0 <= z < sz, (self.name, x, y, z, block)
         self.blocks[(x, y, z)] = (block, props or {}, nbt)
 
@@ -116,10 +123,12 @@ class Plan:
             "id": "minecraft:jigsaw", "name": "minecraft:building_entrance", "target": "minecraft:building_entrance",
             "pool": "minecraft:empty", "joint": "aligned", "final_state": "minecraft:air"})
 
-    def npc(self, kind, x, y, z, yaw):
-        """A shopkeeper of the mod's own (golfgti:car_dealer, golfgti:garage_mechanic)."""
+    def npc(self, kind, x, y, z, yaw, vip=False):
+        """One of the mod's own people (golfgti:car_dealer, golfgti:garage_mechanic, golfgti:bartender, golfgti:dancer)."""
         nbt = {"id": "golfgti:" + kind, "PersistenceRequired": Byte(1), "Rotation": nbtio.Typed(5, [Float(yaw), Float(0.0)])}
-        self.entities.append((x, y, z, nbt))
+        if vip:
+            nbt["Vip"] = Byte(1)
+        (self.below if y < 0 and self.below else self).entities.append((x, y + DEPTH.get(self.below.name, 0) if y < 0 and self.below else y + self.dy, z, nbt))
 
     def decor(self, x, y, z, name, facing="west"):
         self.put(x, y, z, "golfgti:" + name, {"facing": facing})
@@ -328,15 +337,137 @@ def customs(pal):
     return p
 
 
+def vanilla_unicorn(pal):
+    """The Vanilla Unicorn: a windowless club with a neon sign, a bar along one wall and a stage with two poles at the back."""
+    p = Plan("vanilla_unicorn", pal)
+    X0, X1, Z0, Z1 = 5, 15, 1, 11
+    forecourt(p, 4, 12)
+    # red carpet from the street to the door, between rope posts with lamps on the last pair
+    p.fill(1, 4, 1, 1, 6, 6, "minecraft:red_carpet")
+    for x in (2, 4):
+        for z in (5, 7):
+            p.post(x, 1, z)
+    for z in (5, 7):
+        p.post(4, 2, z)
+        p.lantern(4, 3, z, False)
+    # shell: no windows but a strip of pink glass high on the front
+    p.fill(X0, X1, 0, 0, Z0, Z1, pal["base"])
+    p.fill(X0 + 1, X1 - 1, 0, 0, Z0 + 1, Z1 - 1, "minecraft:polished_blackstone")
+    p.fill(X0, X1, 1, 4, Z0, Z0, pal["wall"]); p.fill(X0, X1, 1, 4, Z1, Z1, pal["wall"])
+    p.fill(X0, X0, 1, 4, Z0, Z1, pal["wall"]); p.fill(X1, X1, 1, 4, Z0, Z1, pal["wall"])
+    for x, z in ((X0, Z0), (X0, Z1), (X1, Z0), (X1, Z1)):
+        p.log(x, 1, 4, z)
+    p.clear(X0 + 1, X1 - 1, 1, 4, Z0 + 1, Z1 - 1)
+    for z in (3, 4, 8, 9):
+        p.put(X0, 3, z, "minecraft:magenta_stained_glass")
+    p.door(X0, 1, 6, "west")
+    roof(p, X0, X1, Z0, Z1, 4)
+    p.decor(X0 - 1, 4, 6, "unicorn_sign")
+    # pink light let into the ceiling
+    for x, z in ((8, 3), (8, 9), (11, 6), (13, 6)):
+        p.put(x, 5, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    # aisle from the door to the stage
+    p.fill(6, 10, 1, 1, 6, 6, "minecraft:magenta_carpet")
+    # the stage across the back, lit at its front corners, a pole from floor to ceiling at each end
+    p.fill(12, 14, 1, 1, 2, 10, "minecraft:purpur_block")
+    for z in (2, 10):
+        p.put(12, 1, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    p.stairs(11, 1, 6, "east", block="minecraft:purpur_stairs")
+    for z in (4, 8):
+        for y in (2, 3, 4):
+            p.decor(13, y, z, "dance_pole")
+        p.npc("dancer", 13.5 - 0.6, 2, z + 0.5, -90.0)
+    # the bar along the north wall: the barman is shut in behind the counter with his barrels
+    for x in range(6, 11):
+        p.put(x, 1, 4, pal["counter"])
+    for z in (2, 3):
+        p.put(11, 1, z, pal["counter"])
+    p.put(6, 1, 2, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.put(10, 1, 2, "minecraft:barrel", {"facing": "south", "open": "false"})
+    p.put(10, 2, 2, "minecraft:barrel", {"facing": "south", "open": "false"})
+    p.lantern(6, 2, 4, False); p.lantern(10, 2, 4, False)
+    for x in (7, 9):
+        p.stairs(x, 1, 5, "south", block=pal["counter_stair"])                                                # bar stools
+    p.npc("bartender", 8.5, 1, 3.5, 0.0)
+    # tables on the south side, their seats turned to the stage, and a jukebox beside them
+    for x in (9, 11):
+        p.post(x, 1, 8)
+        p.put(x, 2, 8, pal["carpet"])
+        p.stairs(x - 1, 1, 8, "west", block=pal["counter_stair"])
+    p.put(7, 1, 8, "minecraft:jukebox", {"has_record": "false"})
+    p.below = Plan("vanilla_unicorn_vip", pal)
+    vip_room(p, X0, X1, Z0, Z1)
+    p.jigsaw()
+    return p
+
+
+def vip_room(p, X0, X1, Z0, Z1):
+    """The club's VIP room, under its floor: down a stair along the south wall, past a velvet rope by the door."""
+    pal = p.pal
+    brick, sofa = "minecraft:polished_blackstone_bricks", "minecraft:crimson_stairs"
+    p.fill(X0, X1, -4, -1, Z0, Z1, brick)
+    p.fill(X0 + 1, X1 - 1, -4, -4, Z0 + 1, Z1 - 1, "minecraft:polished_blackstone")
+    p.clear(X0 + 1, X1 - 1, -3, -1, Z0 + 1, Z1 - 1)
+    # the stairwell is walled off from the club; the only way in is the corner by the door, across the rope
+    p.fill(7, 10, 1, 4, 9, 9, pal["wall"])
+    p.fill(10, 10, 1, 4, 10, 10, pal["wall"])
+    p.decor(6, 1, 9, "velvet_rope", "north")
+    p.fill(6, 6, 1, 1, 7, 8, "minecraft:red_carpet"); p.put(6, 1, 10, "minecraft:red_carpet")
+    for k in range(4):
+        x = 7 + k
+        p.stairs(x, -k, 10, "west", block="minecraft:polished_blackstone_brick_stairs")
+        for y in range(-k + 1, 1):
+            p.put(x, y, 10, "minecraft:air")
+        for y in range(-3, -k):
+            p.put(x, y, 10, brick)
+    p.lantern(8, 4, 10, True)
+    # light: froglights in the walls, and in the ceiling where the stage and the bar hide them upstairs
+    for x, z in ((X0, 4), (X0, 8), (X1, 7), (X1, 9), (8, Z0), (12, Z0), (12, Z1), (14, Z1)):
+        p.put(x, -2, z, "minecraft:ochre_froglight", {"axis": "y"})
+    for x, z in ((13, 7), (13, 9), (8, 2)):
+        p.put(x, 0, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    # a podium with a pole and a dancer of its own, sofas before it
+    p.fill(12, 14, -3, -3, 3, 5, "minecraft:purpur_block")
+    for z in (3, 5):
+        p.put(12, -3, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    for y in (-2, -1):
+        p.decor(13, y, 4, "dance_pole")
+    p.npc("dancer", 13.5 - 0.6, -2, 4.5, -90.0, vip=True)
+    for z in (3, 4, 5):
+        p.stairs(10, -3, z, "west", block=sofa)
+    # the host's bar in the corner, shut in as the barman is upstairs
+    for x in range(6, 9):
+        p.put(x, -3, 4, pal["counter"])
+    for z in (2, 3):
+        p.put(9, -3, z, pal["counter"])
+    p.put(9, -3, 4, "minecraft:gold_block")
+    p.put(6, -3, 2, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.lantern(6, -2, 4, False)
+    p.npc("bartender", 7.5, -3, 3.0, 0.0, vip=True)
+    # a lounge: sofas along two walls about a low table, on a red carpet
+    p.fill(7, 9, -3, -3, 6, 8, "minecraft:red_carpet")
+    for z in range(6, 10):
+        p.stairs(6, -3, z, "west", block=sofa)
+    for x in (7, 8, 9):
+        p.stairs(x, -3, 9, "south", block=sofa)
+    p.put(8, -3, 7, "minecraft:gold_block")
+    p.put(8, -2, 7, "minecraft:red_carpet")
+    p.fill(11, 14, -3, -3, 7, 9, "minecraft:magenta_carpet")
+
+
 def main():
     for vtype, pal in PALETTES.items():
         d = os.path.join(OUT, vtype)
         os.makedirs(d, exist_ok=True)
-        for name, build in (("dealership", dealership), ("customs", customs)):
+        for name, build in (("dealership", dealership), ("customs", customs), ("vanilla_unicorn", vanilla_unicorn)):
             plan = build(pal)
             with open(os.path.join(d, name + ".nbt"), "wb") as f:
                 f.write(nbtio.dumps(plan.to_nbt()))
             print(vtype, name, plan.size, len(plan.blocks), "blocks", len(plan.entities), "entities")
+            if plan.below:
+                with open(os.path.join(d, plan.below.name + ".nbt"), "wb") as f:
+                    f.write(nbtio.dumps(plan.below.to_nbt()))
+                print(vtype, plan.below.name, plan.below.size, len(plan.below.blocks), "blocks", len(plan.below.entities), "entities")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ import net.minecraft.entity.mob.MobEntity;
 public class ShopNpcModel<T extends MobEntity> extends BipedEntityModel<T> {
 	public static final EntityModelLayer DEALER = new EntityModelLayer(GolfGti.id("car_dealer"), "main");
 	public static final EntityModelLayer MECHANIC = new EntityModelLayer(GolfGti.id("garage_mechanic"), "main");
+	public static final EntityModelLayer BARTENDER = new EntityModelLayer(GolfGti.id("bartender"), "main");
 
 	/** @param toolHand true if he holds something in his right hand, false for the left */
 	public ShopNpcModel(ModelPart root, boolean toolHand) {
@@ -55,6 +56,15 @@ public class ShopNpcModel<T extends MobEntity> extends BipedEntityModel<T> {
 		ModelPartData arm = root.getChild(EntityModelPartNames.RIGHT_ARM);
 		arm.addChild("spanner", ModelPartBuilder.create().uv(0, 45).cuboid(-1.5f, 8.5f, -8.0f, 1.0f, 1.0f, 7.0f), ModelTransform.NONE);
 		arm.addChild("spanner_jaw", ModelPartBuilder.create().uv(18, 45).cuboid(-2.5f, 8.0f, -10.0f, 3.0f, 2.0f, 2.0f), ModelTransform.NONE);
+		return TexturedModelData.of(data, 64, 64);
+	}
+
+	/** The barman of the Vanilla Unicorn: a bottle in his hand. */
+	public static TexturedModelData bartender() {
+		ModelData data = BipedEntityModel.getModelData(Dilation.NONE, 0.0f);
+		ModelPartData arm = data.getRoot().getChild(EntityModelPartNames.RIGHT_ARM);
+		arm.addChild("bottle", ModelPartBuilder.create().uv(0, 32).cuboid(-2.0f, 8.0f, -5.0f, 2.0f, 2.0f, 5.0f), ModelTransform.NONE);
+		arm.addChild("bottle_neck", ModelPartBuilder.create().uv(14, 32).cuboid(-1.5f, 8.5f, -7.0f, 1.0f, 1.0f, 2.0f), ModelTransform.NONE);
 		return TexturedModelData.of(data, 64, 64);
 	}
 }

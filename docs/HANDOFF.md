@@ -8,7 +8,7 @@ with `README.md` (player-facing description of every feature).
 - Repository `WaspNeedle61/qltaoafr`. `main` holds only a one-line README. All of the mod lives on branch
   `hoplite/pella-2b163c21`, open as pull request #1 ("Add Golf GTI Mk2 car mod for Fabric 1.21.1").
 - Fabric mod for Minecraft 1.21.1, Yarn mappings, Java 21, Fabric Loom 1.9.2. Mod id `golfgti`.
-- Build: `./gradlew build` (JDK 21). The jar is `build/libs/golf-gti-mk2-1.1.0.jar`.
+- Build: `./gradlew build` (JDK 21). The jar is `build/libs/asphalt-and-blood-<version>.jar`.
 
 ## What the user asked for, in order
 
@@ -828,3 +828,123 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game: a zombie's legs shot from ten blocks (one leg off, crawling, legs and trunk torn), a husk's arm
   shot off at three, a husk's head burst by the shot that killed it. Not checked: slugs, four-legged creatures and
   those with one-part models, a second client.
+
+## 1.39.0: a revolver, brass knuckles, and a new name
+
+- The mod is now called **Asphalt & Blood** (`fabric.mod.json`, the creative tab, the jar: `archives_base_name`).
+  The mod id, the Java package and every `golfgti:` id are unchanged on purpose: renaming them would empty every
+  existing world of its cars and items. The tab's name is also written by `gen_fleet.py`.
+- `combat/Revolver` is the revolver apart from the game (`RevolverTest`): six chambers as a string, the one the hammer
+  falls on next first; `fired`/`clicked` turn it, `emptied` drops the fired cases, `loaded` fills the first free one.
+  `combat/RevolverItem` extends `ShotgunItem`, so everything that asks for a gun (`Gunplay`, the mixins, the
+  payload) takes it as one. `ShotgunItem.trigger`/`load` now only find the gun held and call its `pull`/`feed`,
+  which the revolver overrides; the shot itself (`ShotgunItem.fire`) is shared and takes the report and the length
+  of the barrel. The round is `Shotgun.Shell.MAGNUM`, with `tears == false`: `Shell.limb` then stops at a broken
+  limb and the head does not burst.
+- The revolver's model is `tools/gen_revolver.py` (step `revolver`, after `shotgun`): built in the shotgun's space
+  and cut from the shotgun's sheet, sights on the line of the shotgun's bead and grip at its wrist, so the poses of
+  `Gunplay` serve both. Only gui, ground and fixed are laid out afresh (`centred`). `revolver_fire` is in
+  `gen_sounds.py`; the click, the round going in and the cases falling are the shotgun's sounds at a higher pitch.
+- Brass knuckles are `WeaponItem.Kind.BRASS_KNUCKLES`: blunt, reach 1.9, punch 5, hook 6. The one exception made
+  for them is in `Melee.pierce` (armour is not crushed by a fist). Icon in `item_icons.py`, blood in `gen_gore.py`.
+- They are worn, not held. Their item model has scale 0 in every hand view, so the game draws nothing for the item;
+  `client/render/KnucklesModel` puts a band and four studs on the arm instead: as a feature on players seen from
+  outside, and from `PlayerEntityRendererMixin` (`renderArm`) on the arm seen from within, which
+  `HeldItemRendererMixin` has drawn as for an empty hand. Only players get it: a mob that picks them up shows nothing.
+  Checked in-game in first person (at rest, guarding, swinging) and from outside; not with a slim skin or left-handed.
+
+## 1.40.0: the knuckles on the hand
+
+- Only the version: the worn brass knuckles described under 1.39.0 (`KnucklesModel`) are what 1.40.0 adds to it.
+
+## 1.41.0: dynamite, and hands on the weapons
+
+- `Dynamite` holds the numbers (fuse, power, reach, what a body takes at a distance) and is what `DynamiteTest` tests;
+  `DynamiteItem` lights and throws, `DynamiteEntity` flies, burns down and goes off, `DynamiteRenderer` draws it.
+  The model, its six fuse lengths (two frames each) and texture come from `tools/gen_dynamite.py`.
+- `Hands` draws the player's arms on the held weapon from `HeldItemRendererMixin`, just before the item is drawn, so
+  they follow every pose. Each `Hold` is a position and forearm direction in the item's own space, set by eye.
+- Checked in-game in first person: each weapon at rest, revolver and shotgun aimed, dynamite lit, thrown and going off
+  among zombies and a pig. Not checked: a slim skin, a left-handed player, the off hand, multiplayer with two clients.
+
+## 1.42.0: the Vanilla Unicorn
+
+- A third village building, `vanilla_unicorn`, in `Village.BUILDINGS`: `gen_village.py` writes its template in the five
+  palettes, `gen_village_blocks.py` the `unicorn_sign` and `dance_pole` blocks, `skin_chars.py` the two skins.
+- `BartenderEntity` is a `MechanicEntity` with `Village.barStock()` for his list. `DancerEntity` does not move: the
+  turn about the pole is drawn by `DancerRenderer`/`DancerModel`. An emerald used on her is taken as a tip.
+- Checked in-game: the template placed by `/golfgti village vanilla_unicorn <type>` in all five palettes (one
+  bartender, two dancers each, the bartender's seven offers), a tip, and `/place structure` villages: the club came
+  up in plains, savanna and taiga ones.
+- Known: in desert and snowy villages (11 tried) none of the three buildings was placed, the two older ones
+  included. They are tried first at every house plot and refused each time, so it is the footprint that does not
+  fit those layouts, not the pool. A plains village can also fill its big plots with the other two and leave the
+  club out.
+
+## 1.43.0: the dancers' figure
+
+- `DancerModel.data()` adds two tilted 4x4x3 boxes, `bust_right` and `bust_left`, to the body; `skin_chars.dancer()`
+  paints them at (0,32) and (16,32) of the skin. Checked in-game from all sides as she turns
+  (`docs/village_dancer.png`).
+
+## 1.44.0: four dancers
+
+- `DancerEntity.look()` (0..3) follows from the block she stands on, so nothing is stored or sent; the two of a club
+  stand four blocks apart and so differ. `skin_chars.DANCERS` lists the looks in the same order as
+  `DancerRenderer.TEXTURES` and `DancerModel.hair`: keep the three in step.
+- `DancerModel` has slim (3-wide) arms and hair boxes for every look on the head (`hair_fall` and locks, `ponytail`
+  and `knot`, `bob`, `tail_right`/`tail_left`), shown by look. Hanging ones undo the head tilt, or they would go
+  into her back. The skin's rows 40-63 are hair strands for those boxes; the fringe is on the hat layer.
+- Checked in-game: the four side by side, from front, side and back as they turn (the picture above, retaken).
+
+## 1.45.0: the club's VIP room
+
+- The room is a second template, `village/<type>/vanilla_unicorn_vip` (17x4x13), placed `Village.CELLAR_DEPTH` (4)
+  below the club's by `PoolStructurePieceMixin` -> `Village.digCellar` as the club's piece is built, and by
+  `/golfgti village vanilla_unicorn <type>`. It must not be part of the club's own template: with the box four
+  blocks deeper the club was given no plot in 7 plains villages out of 7, against 2 of 5 at the same places
+  with the old box (why the jigsaw generator refuses it was not found). With the split it is 2 of 5 again, host
+  and third dancer four blocks under the bar.
+- `gen_village.py`: a `Plan` may have a `below` plan; whatever is put under y = 0 goes there, so `vip_room()` is
+  written in the club's own coordinates.
+- `VelvetRopeBlock`: its collision shape is empty for a player for whom `Village.isVip` holds (a `vip_pass` in the
+  inventory, or creative mode); the client decides the same from its own inventory, so there is no rubber-banding.
+- `BartenderEntity` and `DancerEntity` read a `Vip` flag from NBT (set by the template): the host sells
+  `Village.vipStock()`, the dancer answers a tip with effects. `ChampagneItem` is a drink.
+- Checked in-game: placed by command (plains, desert, the latter turned), rope shut without a pass and open with
+  one, the stair walked down, champagne drunk (effects, empty bottle), a private dance (effects, emerald taken),
+  the host's list; natural plains villages as above.
+- Known: on a superflat world the cellar would go below the world, so the command leaves the room floorless
+  there; test on a raised platform.
+
+## 1.46.0: the dancers reworked
+
+- `DancerModel` is no longer a biped: `base` (height only) carries `hips` -> `waist` -> `chest` -> head and arms
+  (each arm with a `forearm`), and the two legs (each with a `shin`, `toe` and `heel`). Buttocks are two tilted
+  boxes on the hips, as the bust is on the chest. A dance is a `float[]` of joint angles (`routine`), blended into
+  the next over `BLEND` ticks; with `GROUND` set the hips' height follows from the legs so the feet stay down.
+  `DancerModel.turn` is the angle round the pole, the routines turning at different speeds: the renderer uses it.
+- Skins are `tools/dancer_art.py`, 128x128, twelve of them (`LOOKS` x `COSTUMES`). The model declares the sheet as
+  64x64, so each model unit has 2x2 pixels; the boxes in that file must match `DancerModel.data()`.
+- `DancerEntity` keeps `Look`, `Costume`, `PoleHome*` and a custom name in NBT; one without a look (a template's,
+  a spawn egg's, an older save's) chooses on its first tick one the dancers within 16 blocks lack. Look and mode
+  are tracked data; a tip sends entity status 80 (kiss) or 81 (wave).
+- A VIP dancer's tip sets her `COMING` (navigation to the guest), then `PRIVATE` (faces him, `DANCE_TICKS`), then
+  `RETURNING`; she is snapped to her pole's exact spot and yaw at the end, since the renderer turns her about a
+  point `POLE` blocks in front of her.
+- Checked in-game: the four routines at a pole, the three costumes, a tip (kiss/wave), a private dance in the VIP
+  room (she crossed the room, danced, effects given, went back to the exact spot), three different looks and
+  names in one placed club. She may step onto the low table to reach a guest sitting behind it.
+- The Jenny Mod's models were asked for and not used: that mod has no open licence (its mirrored source says so),
+  so nothing of it is in the repository.
+
+## 1.47.0: the VIP room for adults
+
+- Game rule `vanillaUnicornAdult` (`Village.ADULT_RULE`, on by default). With it on, a dancer with the `Vip` flag
+  is shown in a fourth costume, `lingerie` (`DancerEntity.VIP_COSTUME`, never among a dancer's own three: her own
+  stays in `ownCostume` and in NBT), and her private dance alternates every `LAP_TICKS` between facing the guest
+  and mode `LAP`: her back to him, `DancerModel`'s `LAP_DANCE` pose. Off, neither happens.
+- Kept soft on purpose: lingerie and suggestive dancing, no nudity beyond that and no sex acts.
+- Checked in-game: the costume, both phases of the dance from the guest's place and from the side, and the rule
+  switched off mid-dance (she was back in her stage costume at once). The coloured squares that may fill the view
+  then are the guest's own speed and regeneration particles, not the model.
