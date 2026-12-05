@@ -89,6 +89,9 @@ public final class Trauma {
 	/** Those without a limb, whose state is seen to once a second. */
 	private static final Map<LivingEntity, Boolean> MAIMED = new WeakHashMap<>();
 
+	/** A blow from a mob that takes this much off a player opens a wound. */
+	public static final float MAULED = 4f;
+
 	private Trauma() {
 	}
 
@@ -223,6 +226,10 @@ public final class Trauma {
 
 	/** After any harm that was really done. */
 	public static void hurt(LivingEntity body, DamageSource source, float taken) {
+		if (body instanceof ServerPlayerEntity && body.isAlive() && taken >= MAULED && source.getAttacker() instanceof MobEntity) {
+			// A mob's blow or shot that goes in this far leaves a wound to be dressed
+			Wounds.open(body, taken);
+		}
 		if (!(body.getWorld() instanceof ServerWorld world) || !(body instanceof MobEntity mob) || !body.isAlive() || source.isOf(GolfGti.BLEEDING)
 				|| body instanceof WitherEntity || body instanceof EnderDragonEntity || body instanceof WardenEntity) {
 			return;
