@@ -51,6 +51,12 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
 
 ![Ruts in sand and mud](docs/ruts.png)
 
+- **Wounds that last** (since 1.34.0):
+  - **Crippled, not killed.** A hard enough cut takes an arm or a leg off a creature that lives through it: without a leg it crawls, without an arm it cannot strike, and the stump bleeds until it dies. A sledgehammer breaks the bone instead: a broken leg lames for far longer than a cut, a broken arm stops the attacks. Badly hurt creatures stagger, go down on a knee or run.
+  - **Bleeding has to be treated.** A deep wound on a player stays open and drains until it is dressed, with a **Bandage** (paper, wool, paper in a row; makes two) or a **Tourniquet** (a stick over two leather), which stops the bleeding but leaves its wearer slow and weak for a while. A heavy blow from a creature opens such a wound too.
+  - **Blood stays.** It is on the weapon and on the hands of whoever used it, and wears off with time, in rain and in water. The wounded leave a trail that can be followed.
+  - **Bodies matter.** Crouch and use an empty hand on a body to drag it; use it on a car to put it in the boot (two fit), and crouch with an empty hand at the tail to take it out. Fresh bodies draw zombies and frighten villagers, who also run from a bloodied player, remember it in their prices and will not trade with one covered in blood.
+  - **With the car.** Use the tow rope on the car and then on a creature to tie it on and drag it; running someone over can take a limb off, by the same rules as the axe.
 - **Weapons swung by hand** (since 1.32.0; the weapons of today since 1.33.0): a **Machete**, a **Fire Axe** and a **Sledgehammer**, fought with after the manner of *Half Sword*. The attack button does not strike by itself: hold it and turn the view, and the weapon goes through whoever the line of sight passes over. The faster the view turns, the harder the cut (a mark under the crosshair grows and turns red as it would land harder), and a longer weapon's end moves faster for the same turn. A short press without turning is a thrust at whoever is looked at.
   - **Where it lands matters.** The head takes 1.6 times the harm and a blow there dazes; an arm takes 0.7 and is weakened, and a creature struck hard on the arm lets go of what it held; a leg takes 0.75 and is lamed. Only creatures that stand upright have a head and arms to aim at.
   - **Three weapons, three uses.** The machete cuts (7) and stabs (6). The fire axe cuts hardest (10) and bites through some armour. The sledgehammer (8) draws little blood and severs nothing, but each point of armour adds to its blow instead of taking from it, and a full swing to the head stuns.
@@ -775,7 +781,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.33.0 && git push origin v1.33.0
+git tag v1.34.0 && git push origin v1.34.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

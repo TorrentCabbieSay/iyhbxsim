@@ -756,3 +756,15 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - The jack is gone, with its recipe and its place in the mechanic's stock: wheel and tyre work asks only that the
   car stands still and empty (`BodyWork.canWorkOnWheels`).
 - Not checked in-game: only the build and the unit tests were run. `docs/melee.png` still shows the old axe.
+
+## 1.34.0: wounds that last
+
+- `combat/Trauma` holds what a living creature has lost or broken (attachments), `entity/Wounds` the bleeding;
+  `combat/DressingItem` is the bandage and the tourniquet. A blow of 4 or more from a creature opens a wound on a player.
+- `entity/Drag` ties creatures and bodies to a car (tow rope) or to a hand, and keeps the boot (`Machinery.boot`,
+  two bodies). A stain left by a faded body cannot be taken hold of.
+- `CrashDamage` severs under the wheel through `Trauma.sever`, as the axe does. Client: `PainPose`, `BloodLayer`,
+  `DragRope`.
+- Checked in-game: a limb off a living zombie, stains on player and weapon, bleeding to death, both dressings,
+  villagers fleeing, gossiping and refusing to trade, a towed zombie hauled and hurt. Not checked: dragging a body
+  and the boot, severing under the wheel, the kneeling and crawling poses, a towed creature ending as a body.
