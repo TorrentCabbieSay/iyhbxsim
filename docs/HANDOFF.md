@@ -880,3 +880,9 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   included. They are tried first at every house plot and refused each time, so it is the footprint that does not
   fit those layouts, not the pool. A plains village can also fill its big plots with the other two and leave the
   club out.
+
+## 1.43.0: the dancers' figure
+
+- `DancerModel.data()` adds two tilted 4x4x3 boxes, `bust_right` and `bust_left`, to the body; `skin_chars.dancer()`
+  paints them at (0,32) and (16,32) of the skin. Checked in-game from all sides as she turns
+  (`docs/village_dancer.png`).

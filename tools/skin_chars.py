@@ -230,6 +230,24 @@ def dancer():
     s.band(LEG, 5, 11, boot, 0.0, "cloth")                                                                    # boots to the knee
     s.band(LEG, 5, 5, pink, 0.0)
     s.on(LEG, "bottom", 0, 0, 3, 3, (20, 12, 24), 0.0)
+    # The bust: two 4x4x3 boxes of DancerModel at (0,32) and (16,32), the right one first; the top is cut low
+    for u, inner in ((0, 3), (16, 0)):
+        for x in range(14):
+            for y in range(7):
+                top_face = y < 3 and 3 <= x < 7
+                under = y < 3 and 7 <= x < 11
+                front = y >= 3 and 3 <= x < 7
+                shade = -0.3 if under else (0.1 if top_face else (0.0 if front else -0.12))
+                c = tone(pink, shade + (0.1 if (x * 3 + y * 5) % 7 == 0 else 0.0))
+                if top_face and (y == 0 or x - 3 == inner):
+                    c = tone(skin, 0.05)                                                                      # bare above the neckline
+                if front and y == 3 and x - 3 == inner:
+                    c = tone(skin, -0.15)                                                                     # cleavage
+                if front and y == 6:
+                    c = tone(pink, -0.2)
+                s.put(u + x, 32 + y, c)
+        for (x, y) in ((4, 4), (6, 5)):
+            s.put(u + x, 32 + y, (255, 214, 236))                                                             # sequins
     return s.image()
 
 
