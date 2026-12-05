@@ -852,3 +852,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   outside, and from `PlayerEntityRendererMixin` (`renderArm`) on the arm seen from within, which
   `HeldItemRendererMixin` has drawn as for an empty hand. Only players get it: a mob that picks them up shows nothing.
   Checked in-game in first person (at rest, guarding, swinging) and from outside; not with a slim skin or left-handed.
+
+## 1.40.0: the knuckles on the hand
+
+- Only the version: the worn brass knuckles described under 1.39.0 (`KnucklesModel`) are what 1.40.0 adds to it.
