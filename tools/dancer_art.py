@@ -474,6 +474,9 @@ def body_hips(face, x, y, w, h):
             return -0.08
     if face in ("left", "right") and y >= 2 and x in (1, 2):
         return 0.05                                 # the round of the hip
+    if face == "bottom":
+        # Between the legs it is in shadow, deepest along the middle and towards the back
+        return -0.1 - (0.12 if m >= w // 2 - 1 else 0.05 if m == w // 2 - 2 else 0.0) - 0.02 * y
     return 0.0
 
 
@@ -598,6 +601,9 @@ def skin(look, costume):
                 return tone(col, round_light - (0.22 if inner else 0.0) - (0.14 if y == h - 1 else 0.0))
             if face == "bottom":
                 return tone(col, -0.12)
+            if c == "nude" and face == ("left" if side == 0 else "right"):
+                # The side that faces the other cheek: in shadow, deeper further in and lower down
+                return tone(col, -0.2 - 0.04 * (x if side == 0 else w - 1 - x) - 0.02 * y)
             return col
         part(BUTT[side], lambda cc, face, x, y, w, h, side=side: butt(cc, side, face, x, y, w, h), cheek)
     part(ARM, arm, body=body_arm)

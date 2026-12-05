@@ -291,6 +291,8 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.55.0 the cleft between a bare dancer's cheeks and the underside between her legs are in shadow,
+  deepest along the middle, where before they were flat skin.
 - Since 1.54.0 a bare dancer's body is painted in more detail: collarbones and breastbone, ribs under the
   bust, the bust rounded with an areola about each nipple, a deeper navel and the lines of the belly, hip
   bones and the creases running in from them, a trimmed patch of hair, and behind, the spine, shoulder
