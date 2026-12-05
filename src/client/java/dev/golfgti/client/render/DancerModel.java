@@ -202,7 +202,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		head.addChild("tail_right", ModelPartBuilder.create().uv(28, 46).cuboid(-2f, 0f, -1f, 2f, 10f, 2f), ModelTransform.pivot(-4.4f, -6.5f, 1f));
 		head.addChild("tail_left", ModelPartBuilder.create().uv(36, 46).cuboid(0f, 0f, -1f, 2f, 10f, 2f), ModelTransform.pivot(4.4f, -6.5f, 1f));
 		// A cloud of curls about the head and over it, and a single plait down the back
-		head.addChild("curls", ModelPartBuilder.create().uv(0, 46).cuboid(-5f, -9f, -2.5f, 10f, 9f, 7f), ModelTransform.NONE);
+		head.addChild("curls", ModelPartBuilder.create().uv(0, 46).cuboid(-4.7f, -8.8f, -1.5f, 9.4f, 8.2f, 6.2f), ModelTransform.NONE);
 		head.addChild("braid", ModelPartBuilder.create().uv(18, 46).cuboid(-1f, 0f, 0f, 2f, 12f, 2f, new Dilation(-0.15f)), ModelTransform.pivot(0f, -5.5f, 4f));
 		Dilation slim = new Dilation(-0.25f, 0f, -0.25f);
 		chest.addChild("right_arm", ModelPartBuilder.create().uv(0, 32).cuboid(-1.5f, -1.5f, -1.5f, 3f, 6f, 3f), ModelTransform.pivot(-5.5f, -4.5f, 0f))
