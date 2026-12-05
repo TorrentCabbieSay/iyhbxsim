@@ -22,12 +22,13 @@ public abstract class LivingEntityRendererMixin {
 	@Inject(method = RENDER, at = @At(value = "INVOKE", shift = At.Shift.AFTER,
 			target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"))
 	private void golfgti$sever(LivingEntity entity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
-		Dismember.apply(((LivingEntityRenderer<?, ?>) (Object) this).getModel());
+		Dismember.apply(((LivingEntityRenderer<?, ?>) (Object) this).getModel(), dev.golfgti.combat.Trauma.lost(entity));
 	}
 
 	@Inject(method = "setupTransforms", at = @At("TAIL"))
 	private void golfgti$thrown(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
 		Ragdoll.pose(entity, matrices, tickDelta);
+		dev.golfgti.client.render.PainPose.transform(entity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), matrices);
 	}
 
 	@Inject(method = RENDER, at = @At("RETURN"))

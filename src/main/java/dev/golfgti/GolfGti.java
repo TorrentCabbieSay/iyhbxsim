@@ -109,6 +109,8 @@ public class GolfGti implements ModInitializer {
 	public static final Item MACHETE = Registry.register(Registries.ITEM, id("machete"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.MACHETE));
 	public static final Item FIRE_AXE = Registry.register(Registries.ITEM, id("fire_axe"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.FIRE_AXE));
 	public static final Item SLEDGEHAMMER = Registry.register(Registries.ITEM, id("sledgehammer"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.SLEDGEHAMMER));
+	public static final Item BANDAGE = Registry.register(Registries.ITEM, id("bandage"), new dev.golfgti.combat.DressingItem(false, new Item.Settings().maxCount(16)));
+	public static final Item TOURNIQUET = Registry.register(Registries.ITEM, id("tourniquet"), new dev.golfgti.combat.DressingItem(true, new Item.Settings().maxCount(4)));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -224,6 +226,8 @@ public class GolfGti implements ModInitializer {
 	}
 
 	public static final RegistryKey<DamageType> RUN_OVER = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("run_over"));
+	public static final RegistryKey<DamageType> BLEEDING = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("bleeding"));
+	public static final RegistryKey<DamageType> DRAGGED = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("dragged"));
 
 	public static final ItemGroup GROUP = Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
 			.displayName(Text.translatable("itemGroup.golfgti.main"))
@@ -252,6 +256,8 @@ public class GolfGti implements ModInitializer {
 				entries.add(MACHETE);
 				entries.add(FIRE_AXE);
 				entries.add(SLEDGEHAMMER);
+				entries.add(BANDAGE);
+				entries.add(TOURNIQUET);
 			})
 			.build());
 
@@ -306,6 +312,18 @@ public class GolfGti implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> TrackRelay.receive(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.StrikePayload.ID, (payload, context) -> dev.golfgti.combat.Melee.strike(context.player(), payload));
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register(dev.golfgti.combat.Melee::guard);
+		dev.golfgti.combat.Trauma.register();
+		dev.golfgti.entity.Drag.register();
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> dev.golfgti.combat.Trauma.hurt(entity, source, taken));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> dev.golfgti.combat.Trauma.loaded(entity));
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+			net.minecraft.util.ActionResult refused = dev.golfgti.combat.Trauma.refuseTrade(player, entity, hand);
+			if (refused != null) {
+				return refused;
+			}
+			net.minecraft.util.ActionResult dragged = dev.golfgti.entity.Drag.use(player, world, hand, entity);
+			return dragged != null ? dragged : net.minecraft.util.ActionResult.PASS;
+		});
 		ServerTickEvents.END_SERVER_TICK.register(TrackRelay::tick);
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> TrackRelay.disconnect(handler.getPlayer().getUuid()));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrackRelay.clear());
@@ -313,6 +331,8 @@ public class GolfGti implements ModInitializer {
 		ServerTickEvents.END_WORLD_TICK.register(world -> {
 			dev.golfgti.entity.BloodTracks.tick(world);
 			dev.golfgti.entity.Wounds.tick(world);
+			dev.golfgti.combat.Trauma.tick(world);
+			dev.golfgti.entity.Drag.tick(world);
 			dev.golfgti.entity.Spray.tick(world);
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.golfgti.entity.BloodTracks.sendAll(handler.getPlayer()));

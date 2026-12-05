@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "golfgti:item/machete",
+    "layer1": "golfgti:item/machete_blood"
+  }
+}

@@ -2,6 +2,9 @@ package dev.golfgti.combat;
 
 import java.util.List;
 import net.minecraft.block.BlockState;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.NbtComponent;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
@@ -9,6 +12,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.SwordItem;
 import net.minecraft.item.ToolMaterials;
 import net.minecraft.item.tooltip.TooltipType;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
@@ -76,6 +80,46 @@ public class WeaponItem extends Item {
 	@Override
 	public int getMaxUseTime(ItemStack stack, LivingEntity user) {
 		return 72000;
+	}
+
+	private static final String BLOOD = "Blood";
+	/** Blood on a weapon dries and flakes off in five minutes, if it is not washed off sooner. */
+	static final int BLOOD_TICKS = 6000;
+
+	/** Marks the weapon with the blood of a blow struck at this time of the world. */
+	public static void stain(ItemStack stack, long time) {
+		NbtCompound data = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
+		data.putLong(BLOOD, time);
+		stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
+	}
+
+	public static boolean bloody(ItemStack stack) {
+		NbtComponent data = stack.get(DataComponentTypes.CUSTOM_DATA);
+		return data != null && data.contains(BLOOD);
+	}
+
+	@Override
+	public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+		if (world.isClient || (world.getTime() + slot) % 20 != 0 || !bloody(stack)) {
+			return;
+		}
+		NbtCompound data = stack.getOrDefault(DataComponentTypes.CUSTOM_DATA, NbtComponent.DEFAULT).copyNbt();
+		long age = world.getTime() - data.getLong(BLOOD);
+		if (age >= 0 && age < BLOOD_TICKS && !entity.isTouchingWaterOrRain()) {
+			return;
+		}
+		data.remove(BLOOD);
+		if (data.isEmpty()) {
+			stack.remove(DataComponentTypes.CUSTOM_DATA);
+		} else {
+			stack.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
+		}
+	}
+
+	/** Blood coming onto the weapon or off it is no reason to lower it and bring it up again. */
+	@Override
+	public boolean allowComponentsUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
+		return false;
 	}
 
 	@Override

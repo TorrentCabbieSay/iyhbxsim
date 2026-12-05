@@ -66,6 +66,16 @@ public class GolfGtiClient implements ClientModInitializer {
 		dev.golfgti.client.render.BloodSpots.register();
 		dev.golfgti.client.render.BloodPrints.register();
 		dev.golfgti.client.render.Ragdoll.register();
+		dev.golfgti.client.render.DragRope.register();
+		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+			if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player) {
+				helper.register(new dev.golfgti.client.render.BloodLayer(player));
+			}
+		});
+		for (net.minecraft.item.Item weapon : new net.minecraft.item.Item[] {GolfGti.MACHETE, GolfGti.FIRE_AXE, GolfGti.SLEDGEHAMMER}) {
+			net.minecraft.client.item.ModelPredicateProviderRegistry.register(weapon, GolfGti.id("bloody"),
+					(stack, world, entity, seed) -> dev.golfgti.combat.WeaponItem.bloody(stack) ? 1f : 0f);
+		}
 		net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(GolfGti.FUEL_SPILL, net.minecraft.client.render.RenderLayer.getTranslucent());
 		SkidMarks.register();
 		dev.golfgti.client.render.LampGlow.register();

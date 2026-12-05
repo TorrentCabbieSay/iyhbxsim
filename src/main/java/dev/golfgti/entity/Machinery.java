@@ -71,6 +71,8 @@ public final class Machinery {
 	private boolean bladeWasDown;
 	/** Who tows this vehicle, and for how long they have been out of reach. */
 	UUID towLeader;
+	/** The bodies in the boot, as they were saved when they were put in. */
+	final java.util.List<NbtCompound> boot = new java.util.ArrayList<>();
 	int towLost;
 	private int towedAcc;
 	private int carrierLost;
@@ -488,6 +490,9 @@ public final class Machinery {
 		if (this.towLeader != null) {
 			nbt.putUuid("TowLeader", this.towLeader);
 		}
+		if (!this.boot.isEmpty()) {
+			nbt.put("Boot", Drag.writeBoot(this.boot));
+		}
 		if (isBlade()) {
 			nbt.put("BladePile", this.pile.toNbtList(this.car.getRegistryManager()));
 		}
@@ -496,6 +501,7 @@ public final class Machinery {
 	public void read(NbtCompound nbt) {
 		this.car.setMachineBits(nbt.getInt("Machinery"));
 		this.towLeader = nbt.containsUuid("TowLeader") ? nbt.getUuid("TowLeader") : null;
+		Drag.readBoot(this.boot, nbt);
 		if (isBlade()) {
 			this.pile.readNbtList(nbt.getList("BladePile", NbtElement.COMPOUND_TYPE), this.car.getRegistryManager());
 		}

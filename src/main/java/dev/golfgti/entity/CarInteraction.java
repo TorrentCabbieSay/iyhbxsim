@@ -196,6 +196,12 @@ final class CarInteraction {
 			}
 			return ActionResult.success(world.isClient);
 		}
+		if (car.ownership.canAccess(player)) {
+			ActionResult boot = Drag.useCar(car, player, hand);
+			if (boot != null) {
+				return boot;
+			}
+		}
 		if (!car.ownership.canAccess(player) && !car.isOverturned() && !(stack.isOf(Items.WATER_BUCKET) && car.isBroken(P_FIRE))) {
 			// Locked: no doors, no tailgate, no fuel cap, no workshop, without the key
 			car.ownership.refuse(player);

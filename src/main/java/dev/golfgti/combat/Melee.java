@@ -50,6 +50,8 @@ public final class Melee {
 	public static final float MIN_CUT = 5f;
 	/** The speed of the weapon's end, in m/s, at which a cut does the harm the weapon is rated for. */
 	static final double FULL_SWING = 14.0;
+	/** The harm from which a cut hard enough to sever takes an arm or a leg off someone it does not kill. */
+	static final float SEVERS_LIVING = 4.5f;
 	/** Set while a guarded blow is being dealt at its lessened strength, so that it is not guarded twice. */
 	private static boolean guarding;
 	/** When each player last struck with a weapon, in the time of their world. */
@@ -111,6 +113,33 @@ public final class Melee {
 	/** Whether a cut this hard takes off what it lands on, if it kills. */
 	public static boolean severs(WeaponItem.Kind kind, boolean thrust, float speed) {
 		return !thrust && !kind.blunt && swing(kind.reach, speed) >= (kind == WeaponItem.Kind.FIRE_AXE ? 0.7f : 0.95f);
+	}
+
+	/** A broken bone knits in two minutes at most. */
+	static final int BONE_TICKS = 2400;
+	/** What share of its health a blow must take to put a creature on its knee, and under what share it runs. */
+	static final float KNEEL_SHARE = 0.35f;
+	static final float FLEE_SHARE = 0.3f;
+
+	/** Whether a blunt blow of this much harm to an arm or a leg breaks the bone in it. */
+	public static boolean breaks(WeaponItem.Kind kind, Zone zone, float harm) {
+		return kind.blunt && (zone == Zone.ARM || zone == Zone.LEG) && harm >= 5f;
+	}
+
+	/** How long a bone broken by a blow of this much harm keeps its owner from using the limb: half a minute to two. */
+	public static int boneTicks(float harm) {
+		return MathHelper.clamp((int) (harm * 240), 600, BONE_TICKS);
+	}
+
+	/** 0 for harm that is shrugged off, 1 for a blow that staggers, 2 for one that brings its victim to a knee. */
+	public static int reaction(float taken, float healthLeft, float maxHealth) {
+		if (taken < 1f || maxHealth <= 0f || healthLeft <= 0f) {
+			return 0;
+		}
+		if (taken >= maxHealth * KNEEL_SHARE || healthLeft < maxHealth * FLEE_SHARE && taken >= 2f) {
+			return 2;
+		}
+		return taken >= 3f ? 1 : 0;
 	}
 
 	/** What a blow was before the difficulty of the world was reckoned into it, as it is for a player who is hurt. */
@@ -197,6 +226,12 @@ public final class Melee {
 			}
 		}
 
+		if (!kind.blunt || harm >= 6f) {
+			// Some of it is on the weapon and on whoever swung it
+			Trauma.stain(player, kind.blunt ? harm * 0.4f : harm * 1.2f);
+			WeaponItem.stain(stack, now);
+		}
+
 		// Which of its own sides the blow was on, for what comes off
 		double bodyYaw = Math.toRadians(body.bodyYaw);
 		boolean rightSide = (rx * -Math.cos(bodyYaw) + rz * -Math.sin(bodyYaw)) * side > 0;
@@ -216,6 +251,7 @@ public final class Melee {
 				violence = 19.5f;
 			}
 			CorpseEntity.leave(body, body.getVelocity(), harm / 20f, violence, off);
+			Trauma.stain(player, off != 0 ? 25f : 10f);
 			return;
 		}
 		int ticks = MathHelper.clamp((int) (harm * 14), 40, 300);
@@ -245,6 +281,17 @@ public final class Melee {
 		}
 		if (!kind.blunt || harm >= 8f) {
 			Wounds.open(body, kind.blunt ? harm * 0.4f : harm);
+		}
+		if (breaks(kind, zone, harm)) {
+			Trauma.breakBone(body, zone == Zone.LEG, harm);
+		}
+		// A cut that would have taken the limb off a body takes it off the living as well
+		if (harm >= SEVERS_LIVING && (zone == Zone.ARM || zone == Zone.LEG) && severs(kind, thrust, speed)) {
+			int part = zone == Zone.ARM ? rightSide ? CorpseEntity.ARM_R : CorpseEntity.ARM_L : rightSide ? CorpseEntity.LEG_R : CorpseEntity.LEG_L;
+			double along = 1 - Math.abs(turn) * 0.6;
+			if (Trauma.sever(body, part, new Vec3d((fx * along + rx * turn) * 0.3, 0.15, (fz * along + rz * turn) * 0.3))) {
+				Trauma.stain(player, 25f);
+			}
 		}
 	}
 

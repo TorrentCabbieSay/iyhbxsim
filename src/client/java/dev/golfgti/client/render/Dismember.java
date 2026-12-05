@@ -58,6 +58,18 @@ public final class Dismember {
 		only = 0;
 	}
 
+	/** Called once the model of someone living is posed: what they have lost while they lived is left out as well. */
+	public static void apply(EntityModel<?> model, int lost) {
+		if (only != 0 || lost == 0) {
+			apply(model);
+			return;
+		}
+		int was = missing;
+		missing |= lost;
+		apply(model);
+		missing = was;
+	}
+
 	/** Called once the model is posed. */
 	public static void apply(EntityModel<?> model) {
 		if (missing == 0 && only == 0) {

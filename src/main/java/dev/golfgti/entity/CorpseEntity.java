@@ -16,6 +16,8 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.WitchEntity;
 import net.minecraft.entity.passive.MerchantEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.mob.ZombieEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -66,6 +68,8 @@ public class CorpseEntity extends Entity {
 	public static final int STAIN = 64;
 
 	private static final int LIFETIME = 12000;
+	/** For this long a body is fresh enough to draw the dead to it and to frighten the living. */
+	private static final int FRESH = 6000;
 	/** How long a splash on the road lasts, where no body lay. */
 	private static final int SPLASH_LIFETIME = 4800;
 	private static final float BLOOD_RED = 0.42f;
@@ -97,32 +101,60 @@ public class CorpseEntity extends Entity {
 	}
 
 	/** Leaves the body of someone a vehicle has just killed, moving as the blow sent them. */
-	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
-		leave(dead, velocity, blood, violence, 0);
+	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence) {
+		return leave(dead, velocity, blood, violence, 0);
+	}
+
+	/** What it takes to draw a creature, as it is saved; null for one that is not saved at all. */
+	private static NbtCompound drawn(LivingEntity body) {
+		NbtCompound saved = new NbtCompound();
+		if (!body.saveSelfNbt(saved)) {
+			return null;
+		}
+		for (String key : new String[] {"UUID", "Brain", "Attributes", "Offers", "Passengers", "Inventory", "Items", "leash", "Leash", "Gossips",
+				"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "fabric:attachments"}) {
+			saved.remove(key);
+		}
+		saved.putShort("DeathTime", (short) 0);
+		saved.putShort("HurtTime", (short) 0);
+		saved.putFloat("Health", 0f);
+		return saved;
+	}
+
+	/** A limb cut off someone who goes on living: it lies where it falls like any other piece. */
+	public static void shedFrom(LivingEntity alive, int part, Vec3d velocity) {
+		if (!(alive.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		CorpseEntity owner = new CorpseEntity(MachineryRegistry.CORPSE, world);
+		if (alive instanceof PlayerEntity player) {
+			owner.dataTracker.set(PLAYER, Optional.of(player.getUuid()));
+			owner.dataTracker.set(PLAYER_NAME, player.getGameProfile().getName());
+		} else {
+			NbtCompound saved = drawn(alive);
+			if (saved == null) {
+				return;
+			}
+			owner.dataTracker.set(BODY, saved);
+		}
+		// Never spawned itself: it only lends the piece what it is a piece of
+		owner.shed(world, alive.getPos().add(0, alive.getHeight() * ((part & (LEG_R | LEG_L)) != 0 ? 0.25 : 0.6), 0), part, velocity, 0.35);
 	}
 
 	/** The same, of someone a weapon has killed: {@code cut} is what the blow itself took off. */
-	public static void leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
+	public static CorpseEntity leave(LivingEntity dead, Vec3d velocity, float blood, float violence, int cut) {
 		if (!(dead.getWorld() instanceof ServerWorld world) || dead.getWidth() > 4f) {
-			return;
+			return null;
 		}
 		CorpseEntity corpse = new CorpseEntity(MachineryRegistry.CORPSE, world);
 		if (dead instanceof PlayerEntity player) {
 			corpse.dataTracker.set(PLAYER, Optional.of(player.getUuid()));
 			corpse.dataTracker.set(PLAYER_NAME, player.getGameProfile().getName());
 		} else {
-			NbtCompound saved = new NbtCompound();
-			if (!dead.saveSelfNbt(saved)) {
-				return;
+			NbtCompound saved = drawn(dead);
+			if (saved == null) {
+				return null;
 			}
-			// Only what it takes to draw it
-			for (String key : new String[] {"UUID", "Brain", "Attributes", "Offers", "Passengers", "Inventory", "Items", "leash", "Leash", "Gossips",
-					"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ"}) {
-				saved.remove(key);
-			}
-			saved.putShort("DeathTime", (short) 0);
-			saved.putShort("HurtTime", (short) 0);
-			saved.putFloat("Health", 0f);
 			corpse.dataTracker.set(BODY, saved);
 			// The creature itself dies unseen, so that what it drops and the experience it gives are as ever
 			dead.setInvisible(true);
@@ -141,8 +173,11 @@ public class CorpseEntity extends Entity {
 			}
 			chunks = MathHelper.clamp((int) ((violence - 14f) / 5f), 0, 4);
 		}
+		// What it had lost while it lived is missing from the body, and lies wherever it fell then
+		int gone = dev.golfgti.combat.Trauma.lost(dead) & ~HEAD;
+		torn &= ~gone;
 		corpse.weight = Impact.bodyMass(dead.getWidth(), dead.getHeight(), 0);
-		corpse.dataTracker.set(MISSING, torn);
+		corpse.dataTracker.set(MISSING, torn | gone);
 		corpse.dataTracker.set(BLOOD, MathHelper.clamp(blood + (torn != 0 ? 0.3f : 0f), 0.2f, 1f));
 		corpse.refreshPositionAndAngles(dead.getX(), dead.getY(), dead.getZ(), dead.getYaw(), 0f);
 		corpse.setVelocity(velocity);
@@ -161,6 +196,8 @@ public class CorpseEntity extends Entity {
 			bleed(world, dead.getPos().add(0, dead.getHeight() * 0.6, 0), 10);
 			world.playSound(null, dead.getX(), dead.getY(), dead.getZ(), GolfGti.GORE_SPLAT, dead.getSoundCategory(), 1f, 0.8f);
 		}
+		Drag.passOn(dead, corpse);
+		return corpse;
 	}
 
 	/** What is torn off flies on by itself, a little apart from the rest, scattered by as much as {@code scatter}. */
@@ -333,6 +370,9 @@ public class CorpseEntity extends Entity {
 		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME)) {
 			fade();
 			return;
+		}
+		if (piece() == 0 && this.age % 40 == 7 && this.age < FRESH) {
+			draw();
 		}
 		// Where something was torn off, it goes on bleeding for a while
 		if (this.age < 160 && this.age % 6 == 0 && (missing() != 0 || piece() != 0 && piece() != CHUNK)) {
@@ -693,6 +733,19 @@ public class CorpseEntity extends Entity {
 	@Override
 	public boolean isAttackable() {
 		return true;
+	}
+
+	/** A body in the open is seen and smelt: villagers who catch sight of it take fright, and zombies with nothing better to do come to it. */
+	private void draw() {
+		World world = getWorld();
+		for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class, getBoundingBox().expand(10, 4, 10), v -> v.isAlive() && v.squaredDistanceTo(this) < 100)) {
+			dev.golfgti.combat.Trauma.frighten(villager);
+		}
+		for (ZombieEntity zombie : world.getEntitiesByClass(ZombieEntity.class, getBoundingBox().expand(24, 8, 24), z -> z.isAlive() && z.getTarget() == null)) {
+			if (zombie.squaredDistanceTo(this) > 4 && (zombie.getNavigation().isIdle() || this.age % 200 == 7)) {
+				zombie.getNavigation().startMovingTo(getX(), getY(), getZ(), 1.0);
+			}
+		}
 	}
 
 	/** A blow from a player clears it away. */
