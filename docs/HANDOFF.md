@@ -937,3 +937,14 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   names in one placed club. She may step onto the low table to reach a guest sitting behind it.
 - The Jenny Mod's models were asked for and not used: that mod has no open licence (its mirrored source says so),
   so nothing of it is in the repository.
+
+## 1.47.0: the VIP room for adults
+
+- Game rule `vanillaUnicornAdult` (`Village.ADULT_RULE`, on by default). With it on, a dancer with the `Vip` flag
+  is shown in a fourth costume, `lingerie` (`DancerEntity.VIP_COSTUME`, never among a dancer's own three: her own
+  stays in `ownCostume` and in NBT), and her private dance alternates every `LAP_TICKS` between facing the guest
+  and mode `LAP`: her back to him, `DancerModel`'s `LAP_DANCE` pose. Off, neither happens.
+- Kept soft on purpose: lingerie and suggestive dancing, no nudity beyond that and no sex acts.
+- Checked in-game: the costume, both phases of the dance from the guest's place and from the side, and the rule
+  switched off mid-dance (she was back in her stage costume at once). The coloured squares that may fill the view
+  then are the guest's own speed and regeneration particles, not the model.

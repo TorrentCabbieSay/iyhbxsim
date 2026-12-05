@@ -979,5 +979,7 @@
   "message.golfgti.vip_only": "Только для VIP: пропуск продаёт бармен",
   "message.golfgti.vip_welcome": "Добро пожаловать в VIP-зал",
   "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно",
-  "message.golfgti.dancer_coming": "%s идёт к вам"
+  "message.golfgti.dancer_coming": "%s идёт к вам",
+  "gamerule.vanillaUnicornAdult": "Vanilla Unicorn: VIP-зал для взрослых",
+  "gamerule.vanillaUnicornAdult.description": "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях"
 }

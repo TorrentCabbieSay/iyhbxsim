@@ -70,6 +70,10 @@ public final class Village {
 	private static volatile Map<StructurePoolElement, String> buildingElements = Map.of();
 	/** The pool elements that have a cellar, and its template: village/&lt;type&gt;/vanilla_unicorn_vip, of the club. */
 	private static volatile Map<StructurePoolElement, Identifier> cellars = Map.of();
+	/** Off, the VIP room is as tame as the stage: no lingerie on its dancer and no lap dance. */
+	public static final net.minecraft.world.GameRules.Key<net.minecraft.world.GameRules.BooleanRule> ADULT_RULE =
+			net.fabricmc.fabric.api.gamerule.v1.GameRuleRegistry.register("vanillaUnicornAdult", net.minecraft.world.GameRules.Category.MISC,
+					net.fabricmc.fabric.api.gamerule.v1.GameRuleFactory.createBooleanRule(true));
 	/** How far below a building's template its cellar's begins. */
 	public static final int CELLAR_DEPTH = 4;
 

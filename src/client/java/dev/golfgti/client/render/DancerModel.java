@@ -32,7 +32,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private static final float THIGH = 6f, SHIN = 7f, STANDING = 24f - THIGH - SHIN;
 
 	// The routines at the pole, in the order danced: stepping round it, a spin, a climb, a drop to the floor
-	private static final int ROUND = 0, SPIN = 1, CLIMB = 2, FLOOR = 3, PRIVATE = 4;
+	private static final int ROUND = 0, SPIN = 1, CLIMB = 2, FLOOR = 3, PRIVATE = 4, LAP_DANCE = 5;
 	private static final int[] LENGTH = {200, 120, 160, 200};
 	/** Degrees a tick each one goes round the pole. */
 	private static final float[] SPEED = {2.25f, 9f, 3f, 0.8f};
@@ -173,6 +173,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		switch (dancer.mode()) {
 			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
 			case DancerEntity.PRIVATE -> routine(PRIVATE, age, p);
+			case DancerEntity.LAP -> routine(LAP_DANCE, age, p);
 			default -> walk(limbAngle, limbDistance, age, p);
 		}
 		react(dancer, age, p);
@@ -295,6 +296,31 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[WAIST_R] = -0.2f * s * (1f - q);
 				p[HEAD_P] = -0.2f - 0.3f * q;
 				p[HEAD_Y] = 0.4f * MathHelper.sin(beat * 0.5f);
+			}
+			case LAP_DANCE -> {
+				// Her back to the guest: bent forward from the hips, hands on her knees, hips working
+				p[GROUND] = 1f;
+				float fast = MathHelper.sin(beat * 2f);
+				float dip = 0.5f + 0.5f * MathHelper.sin(beat);
+				p[HIP_P] = 0.7f + 0.12f * fast;
+				p[HIP_R] = 0.22f * fast;
+				p[HIP_Y] = 0.18f * MathHelper.cos(beat * 2f);
+				p[WAIST_P] = -0.15f - 0.1f * fast;
+				p[CHEST_P] = -0.1f;
+				p[HEAD_P] = -0.35f;
+				p[HEAD_Y] = 0.9f * MathHelper.sin(beat * 0.25f);
+				p[R_ARM_P] = -0.75f;
+				p[L_ARM_P] = -0.75f;
+				p[R_ARM_R] = 0.1f;
+				p[L_ARM_R] = -0.1f;
+				p[R_ELBOW] = -0.25f;
+				p[L_ELBOW] = -0.25f;
+				p[R_LEG_P] = -0.55f - 0.25f * dip;
+				p[L_LEG_P] = -0.55f - 0.25f * dip;
+				p[R_LEG_R] = 0.28f;
+				p[L_LEG_R] = -0.28f;
+				p[R_KNEE] = 1.0f + 0.45f * dip;
+				p[L_KNEE] = 1.0f + 0.45f * dip;
 			}
 			default -> {
 				// For one guest, with no pole: hips from side to side, hands through her hair, sinking and rising

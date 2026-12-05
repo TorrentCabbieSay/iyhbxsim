@@ -444,6 +444,9 @@ NAMES = {
     "message.golfgti.vip_welcome": ("Welcome to the VIP room", "Добро пожаловать в VIP-зал"),
     "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
     "message.golfgti.dancer_coming": ("%s is coming over to you", "%s идёт к вам"),
+    "gamerule.vanillaUnicornAdult": ("Vanilla Unicorn: adult VIP room", "Vanilla Unicorn: VIP-зал для взрослых"),
+    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie and a private dance includes a lap dance",
+                                                 "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),
     "entity.golfgti.car_trailer": ("Car Trailer", "Автомобильный прицеп"),
 }
