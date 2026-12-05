@@ -42,7 +42,9 @@ public class DancerEntity extends PathAwareEntity {
 	/** How far in front of her the pole stands, in blocks: the template puts her so, and the renderer turns her about it. */
 	public static final float POLE = 0.6f;
 	/** How many looks there are (hair, its style, eyes, colour) and how many costumes to each. */
-	public static final int LOOKS = 6;
+	public static final int LOOKS = 7;
+	/** The one of them that is a man. */
+	public static final int MALE = 6;
 	public static final int COSTUMES = 3;
 	/** Two more, not among those she may have for her own, for the VIP room where the game rule allows them: lingerie, and the same without its bra. */
 	public static final int VIP_COSTUME = 3;
@@ -77,6 +79,7 @@ public class DancerEntity extends PathAwareEntity {
 	private static final TrackedData<Integer> APPEARANCE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	protected static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
+	private static final String[] MALE_NAMES = {"Rocco", "Dante", "Axel", "Blaze", "Enzo"};
 	private static final String VIP = "Vip";
 	private static final String LOOK = "Look";
 	private static final String COSTUME = "Costume";
@@ -196,12 +199,13 @@ public class DancerEntity extends PathAwareEntity {
 		}
 		if (!hasCustomName()) {
 			List<String> free = new ArrayList<>();
-			for (String name : NAMES) {
+			String[] names = look() == MALE ? MALE_NAMES : NAMES;
+			for (String name : names) {
 				if (others.stream().noneMatch(other -> other.hasCustomName() && name.equals(other.getCustomName().getString()))) {
 					free.add(name);
 				}
 			}
-			setCustomName(Text.literal(free.isEmpty() ? NAMES[this.random.nextInt(NAMES.length)] : free.get(this.random.nextInt(free.size()))));
+			setCustomName(Text.literal(free.isEmpty() ? names[this.random.nextInt(names.length)] : free.get(this.random.nextInt(free.size()))));
 		}
 		if (this.home == null) {
 			this.home = getPos();
@@ -229,7 +233,7 @@ public class DancerEntity extends PathAwareEntity {
 		}
 		for (int look = 0; look < LOOKS; look++) {
 			if (this.lookNames[look] == null) {
-				this.lookNames[look] = free.isEmpty() ? NAMES[this.random.nextInt(NAMES.length)] : free.remove(this.random.nextInt(free.size()));
+				this.lookNames[look] = look == MALE ? MALE_NAMES[this.random.nextInt(MALE_NAMES.length)] : free.isEmpty() ? NAMES[this.random.nextInt(NAMES.length)] : free.remove(this.random.nextInt(free.size()));
 			}
 		}
 	}
@@ -255,7 +259,7 @@ public class DancerEntity extends PathAwareEntity {
 		this.tips = Math.min(Tipping.ALL, this.tips + given);
 		this.sinceTip = 0;
 		if (Tipping.stripped(this.tips) != Tipping.stripped(before)) {
-			player.sendMessage(Text.translatable(this.tips >= Tipping.ALL ? "message.golfgti.dancer_strips" : "message.golfgti.dancer_top", getDisplayName()), false);
+			player.sendMessage(Text.translatable(this.tips >= Tipping.ALL ? "message.golfgti.dancer_strips" : look() == MALE ? "message.golfgti.dancer_top_m" : "message.golfgti.dancer_top", getDisplayName()), false);
 			if (getWorld() instanceof ServerWorld world) {
 				world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.2, getZ(), 12, 0.4, 0.6, 0.4, 0.0);
 			}
@@ -340,7 +344,7 @@ public class DancerEntity extends PathAwareEntity {
 				this.touchPaid = false;
 				face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
 				this.guest.swingHand(Hand.MAIN_HAND, true);
-				this.guest.sendMessage(Text.translatable("message.golfgti.dancer_touch", getDisplayName()), false);
+				this.guest.sendMessage(Text.translatable(look() == MALE ? "message.golfgti.dancer_touch_m" : "message.golfgti.dancer_touch", getDisplayName()), false);
 				if (getWorld() instanceof ServerWorld world) {
 					world.sendEntityStatus(this, TOUCH);
 					world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.4, getZ(), 8, 0.3, 0.3, 0.3, 0.0);

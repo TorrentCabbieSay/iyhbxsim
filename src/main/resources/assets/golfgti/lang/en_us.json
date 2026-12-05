@@ -1012,5 +1012,8 @@
   "message.golfgti.streetwalker_refund": "%s gives your emeralds back",
   "message.golfgti.streetwalker_done": "%s leaves you feeling wonderful",
   "golfgti.dancer.touch": "Touch her breast: %s emeralds",
-  "message.golfgti.dancer_touch": "%s lets you touch her breast"
+  "message.golfgti.dancer_touch": "%s lets you touch her breast",
+  "golfgti.dancer.touch_m": "Touch his chest: %s emeralds",
+  "message.golfgti.dancer_touch_m": "%s lets you touch his chest",
+  "message.golfgti.dancer_top_m": "%s takes his bow tie off"
 }

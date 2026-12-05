@@ -291,6 +291,10 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.57.0 one of the looks is a man: short hair, stubble, a broad flat chest, thicker arms and boots, in a
+  bow tie, cuffs and whatever the costume puts on his hips. He is a dancer like the rest: he may turn up at a
+  pole, can be asked for in the VIP room, dances the same routines, strips for the same tips (bow tie and cuffs
+  at 15, the rest at 30) and takes the same 45 emeralds to be touched. The streetwalkers are still all women.
 - Since 1.56.0 the dancers differ in more than colouring. There are six looks, the two new ones dark-skinned
   with a cloud of black curls and tanned with a silver plait; and each look has a build of its own: height,
   bust, waist, hips and legs (`village/Figure.java`). More of her moves as she does: her cheeks are weights on

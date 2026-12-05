@@ -20,7 +20,7 @@ import net.minecraft.text.Text;
 public class DancerChoiceScreen extends Screen {
 	// Those that can be asked for: she is not asked to wear nothing, but tipped
 	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless"};
-	private static final int CARD_W = 60;
+	private static final int CARD_W = 52;
 	private static final int CARD_H = 116;
 	private static final int GAP = 5;
 	private static final int ASK_W = 104;
@@ -72,7 +72,7 @@ public class DancerChoiceScreen extends Screen {
 		}, touch ? this.left : this.width / 2 - 80, y + 26, touch ? ASK_W : 160, 20));
 		if (touch) {
 			// Of her who is on the podium now, whichever card is picked
-			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.touch", Tipping.TOUCH), pressed -> {
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable(Math.floorMod(this.offer.look(), DancerEntity.LOOKS) == DancerEntity.MALE ? "golfgti.dancer.touch_m" : "golfgti.dancer.touch", Tipping.TOUCH), pressed -> {
 				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer()));
 				close();
 			}, this.left + ASK_W + 4, y + 26, WIDTH - ASK_W - 4, 20));
@@ -140,7 +140,7 @@ public class DancerChoiceScreen extends Screen {
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {
 			int x = this.left + i * (CARD_W + GAP);
 			if (this.figures[i] != null) {
-				InventoryScreen.drawEntity(context, x, this.top, x + CARD_W, this.top + CARD_H - 14, 42, 0.0625f, mouseX, mouseY, this.figures[i]);
+				InventoryScreen.drawEntity(context, x, this.top, x + CARD_W, this.top + CARD_H - 14, 38, 0.0625f, mouseX, mouseY, this.figures[i]);
 			}
 			context.drawCenteredTextWithShadow(this.textRenderer, name(i), x + CARD_W / 2, this.top + CARD_H - 12, i == this.look ? 0xFFE84C9A : 0xFFD8D0DC);
 		}

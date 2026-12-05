@@ -1012,5 +1012,8 @@
   "message.golfgti.streetwalker_refund": "%s возвращает изумруды",
   "message.golfgti.streetwalker_done": "После %s вы чувствуете себя прекрасно",
   "golfgti.dancer.touch": "Потрогать её грудь: %s изумрудов",
-  "message.golfgti.dancer_touch": "%s даёт вам потрогать свою грудь"
+  "message.golfgti.dancer_touch": "%s даёт вам потрогать свою грудь",
+  "golfgti.dancer.touch_m": "Потрогать его грудь: %s изумрудов",
+  "message.golfgti.dancer_touch_m": "%s даёт вам потрогать свою грудь",
+  "message.golfgti.dancer_top_m": "%s снимает бабочку"
 }

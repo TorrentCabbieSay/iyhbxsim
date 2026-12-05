@@ -163,6 +163,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				{tailRight, tailLeft},
 				{this.head.getChild("curls")},
 				{braid},
+				{},
 		};
 		this.hanging = new ModelPart[] {fall, ponytail, tailRight, tailLeft, braid};
 	}
@@ -850,6 +851,23 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.rightLeg.pivotX = -2f * figure.hips();
 		this.leftLeg.pivotX = 2f * figure.hips();
 		this.rightLeg.zScale = this.leftLeg.zScale = figure.limbs();
+		// The man among them: a flat chest, thicker arms, and a boot's heel where the others have a spike
+		boolean male = look == DancerEntity.MALE;
+		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
+			if (male) {
+				part.xScale = 1.05f;
+				part.yScale = 0.85f;
+				part.zScale = 0.35f;
+			}
+		}
+		for (ModelPart part : new ModelPart[] {this.rightArm, this.leftArm}) {
+			part.xScale = part.zScale = male ? 1.3f : 1f;
+		}
+		for (ModelPart shin : new ModelPart[] {this.rightShin, this.leftShin}) {
+			ModelPart heel = shin.getChild("heel");
+			heel.xScale = male ? 3f : 1f;
+			heel.zScale = male ? 1.2f : 1f;
+		}
 	}
 
 	private static void set(ModelPart part, float pitch, float yaw, float roll) {

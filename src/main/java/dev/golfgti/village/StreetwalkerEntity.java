@@ -67,7 +67,7 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		if (!this.ready) {
 			if (costume() != STREET_COSTUME) {
-				setAppearance(this.random.nextInt(LOOKS), STREET_COSTUME);
+				setAppearance(this.random.nextInt(MALE), STREET_COSTUME);
 			}
 			if (!hasCustomName()) {
 				setCustomName(Text.literal(NAMES[this.random.nextInt(NAMES.length)]));

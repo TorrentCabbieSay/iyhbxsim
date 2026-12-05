@@ -1057,4 +1057,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   and the hanging hair parts.
 - Routines at the pole, in order: `ROUND SPIN WAVE CLIMB TWERK LEAN FLOOR KNEEL`; `CYCLE` 1375 ticks. A pose has a
   new slot `RAISE`, added to the hips' height whatever `GROUND` is (on her knees the shins lie on the floor).
+
+
+## 1.57.0: a male dancer
+
+- Look 6 (`DancerEntity.MALE`, sheets `dancer_male_*`) is a man. He is the same entity and model: `Figure` gives
+  his build, `DancerModel.apply` flattens the bust boxes into a chest, thickens the arms and widens the heel
+  into a boot's; `dancer_art.py` keeps `MALE_BARE` parts bare in every costume and adds a bow tie and cuffs
+  (gone at topless and nude). Names come from `MALE_NAMES`; three messages have `_m` variants.
+- `StreetwalkerEntity` picks its look below `MALE`. Nude, he has no genital detail, as the women have none.
 \n
