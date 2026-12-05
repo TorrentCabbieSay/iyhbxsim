@@ -790,3 +790,25 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   stored. A lift in progress counts towards the two-body limit.
 - Checked in-game with a zombie's body: dragging by hand, towing behind the rope, lifting into the boot. Not
   checked: taking a body out of the boot, other creatures, a player's body.
+
+## 1.37.0: the pump-action shotgun
+
+- `combat/Shotgun` is the gun apart from the game (`ShotgunTest`): the shells (`Shell`: pellets, speed, the distance
+  over which speed falls by e, harm, spread), and the action as a state (`State`: tube, chamber, spent, cocked) with
+  what the one button does to it (`Pull`: fire, click, rack). `combat/ShotgunItem` keeps that state and the times
+  of the last shot, rack and load in the stack's custom data, and does the shot on the server: each pellet is
+  followed in 8-block pieces (`fly`), slowing and falling, through glass, into water, to a body; what one shot did
+  to one body is added up (`Hits`) and dealt once (`wound`), with the zones of `Melee.zone` and the limbs of `Trauma`.
+- The client (`client/Gunplay`) only sends `net/GunPayload` (trigger or load) and draws: the first-person pose, the
+  two-handed hold for anyone seen from outside (`BipedEntityModelMixin`), the kick of the view, the empty hull.
+  Everything drawn is driven by the times on the stack, counted from when this client first saw them (`since`).
+  The stack the game draws in a hand is stale while only its data changes: `Gunplay.held` asks the hand itself.
+- The model is `tools/gen_shotgun.py` (step `shotgun` of `regen_all.py`): one item model for each of seven places
+  of the fore-end, chosen by the `golfgti:pump` predicate, and one with the muzzle flash (`golfgti:flash`). The gun
+  is built 46 units long and shrunk to three quarters so that the flash fits inside the limits of a model.
+  The six sounds are in `gen_sounds.py`.
+- The load key is read from the keyboard directly (`Gunplay.loadPressed`): it shares R with the car's tool key.
+- Checked in-game: loading, racking, firing from the hip and aimed, the kick, the flash, the fore-end and the roll
+  for loading in first person, the hold in third person, a zombie and a husk killed, a head taken off.
+  Not checked: the sounds by ear (no audio here), slugs, glass, water, a second client watching, shooting players,
+  shooting from a vehicle. A shot does nothing to a car but stop at it.

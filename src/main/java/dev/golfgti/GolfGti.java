@@ -111,6 +111,9 @@ public class GolfGti implements ModInitializer {
 	public static final Item SLEDGEHAMMER = Registry.register(Registries.ITEM, id("sledgehammer"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.SLEDGEHAMMER));
 	public static final Item BANDAGE = Registry.register(Registries.ITEM, id("bandage"), new dev.golfgti.combat.DressingItem(false, new Item.Settings().maxCount(16)));
 	public static final Item TOURNIQUET = Registry.register(Registries.ITEM, id("tourniquet"), new dev.golfgti.combat.DressingItem(true, new Item.Settings().maxCount(4)));
+	public static final Item SHOTGUN = Registry.register(Registries.ITEM, id("shotgun"), new dev.golfgti.combat.ShotgunItem());
+	public static final Item BUCKSHOT_SHELL = Registry.register(Registries.ITEM, id("buckshot_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.BUCKSHOT));
+	public static final Item SLUG_SHELL = Registry.register(Registries.ITEM, id("slug_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.SLUG));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -170,6 +173,12 @@ public class GolfGti implements ModInitializer {
 	public static final SoundEvent SCRAPE = sound("scrape");
 	public static final SoundEvent BURST = sound("burst");
 	public static final SoundEvent BODY_HIT = sound("body_hit");
+	public static final SoundEvent SHOTGUN_FIRE = sound("shotgun_fire");
+	public static final SoundEvent SHOTGUN_RACK = sound("shotgun_rack");
+	public static final SoundEvent SHOTGUN_LOAD = sound("shotgun_load");
+	public static final SoundEvent SHOTGUN_DRY = sound("shotgun_dry");
+	public static final SoundEvent SHELL_DROP = sound("shell_drop");
+	public static final SoundEvent SHOT_IMPACT = sound("shot_impact");
 	public static final SoundEvent BODY_CRUSH = sound("body_crush");
 	public static final SoundEvent GORE_SPLAT = sound("gore_splat");
 	public static final SoundEvent WIND = sound("wind");
@@ -228,6 +237,7 @@ public class GolfGti implements ModInitializer {
 	public static final RegistryKey<DamageType> RUN_OVER = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("run_over"));
 	public static final RegistryKey<DamageType> BLEEDING = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("bleeding"));
 	public static final RegistryKey<DamageType> DRAGGED = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("dragged"));
+	public static final RegistryKey<DamageType> SHOT = RegistryKey.of(RegistryKeys.DAMAGE_TYPE, id("shot"));
 
 	public static final ItemGroup GROUP = Registry.register(Registries.ITEM_GROUP, id("main"), FabricItemGroup.builder()
 			.displayName(Text.translatable("itemGroup.golfgti.main"))
@@ -258,6 +268,9 @@ public class GolfGti implements ModInitializer {
 				entries.add(SLEDGEHAMMER);
 				entries.add(BANDAGE);
 				entries.add(TOURNIQUET);
+				entries.add(SHOTGUN);
+				entries.add(BUCKSHOT_SHELL);
+				entries.add(SLUG_SHELL);
 			})
 			.build());
 
@@ -301,6 +314,7 @@ public class GolfGti implements ModInitializer {
 		PayloadTypeRegistry.playC2S().register(RadioPayload.ID, RadioPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(SmashPayload.ID, SmashPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(dev.golfgti.net.StrikePayload.ID, dev.golfgti.net.StrikePayload.CODEC);
+		PayloadTypeRegistry.playC2S().register(dev.golfgti.net.GunPayload.ID, dev.golfgti.net.GunPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrackRequestPayload.ID, TrackRequestPayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(TrackRequestPayload.ID, TrackRequestPayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(TrackChunkPayload.ID, TrackChunkPayload.CODEC);
@@ -311,6 +325,13 @@ public class GolfGti implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(TrackRequestPayload.ID, (payload, context) -> TrackRelay.request(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> TrackRelay.receive(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.StrikePayload.ID, (payload, context) -> dev.golfgti.combat.Melee.strike(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.GunPayload.ID, (payload, context) -> {
+			if (payload.load()) {
+				dev.golfgti.combat.ShotgunItem.load(context.player());
+			} else {
+				dev.golfgti.combat.ShotgunItem.trigger(context.player());
+			}
+		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register(dev.golfgti.combat.Melee::guard);
 		dev.golfgti.combat.Trauma.register();
 		dev.golfgti.entity.Drag.register();

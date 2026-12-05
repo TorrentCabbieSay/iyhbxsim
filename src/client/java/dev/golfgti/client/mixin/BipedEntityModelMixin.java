@@ -20,5 +20,6 @@ public abstract class BipedEntityModelMixin {
 	private void golfgti$sitInCar(LivingEntity entity, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch, CallbackInfo ci) {
 		RiderPose.apply((BipedEntityModel<?>) (Object) this, entity, animationProgress);
 		dev.golfgti.client.render.PainPose.pose((BipedEntityModel<?>) (Object) this, entity, limbAngle);
+		dev.golfgti.client.Gunplay.pose((BipedEntityModel<?>) (Object) this, entity);
 	}
 }

@@ -403,6 +403,87 @@ def gore_splat():
     return env_fade(np.tanh(1.6 * y / np.abs(y).max()), 0.0005, 0.06)
 
 
+def shotgun_fire():
+    """A 12-bore going off in the open: the crack of the muzzle, the boom under it, and the report rolling away."""
+    own = np.random.default_rng(1987_12)
+    t = tt(1.9)
+    n = len(t)
+    crack = fnoise(n, 300, 14000, 0.15, own) * np.exp(-t * 55) * np.clip(t / 0.0004, 0, 1)
+    blast = bandpass(fnoise(n, 80, 3000, 0.9, own), 90, 2400) * np.exp(-t * 17) * 1.3
+    boom = np.sin(TAU * (150 * np.exp(-t * 30) + 46) * t) * np.exp(-t * 11) * 1.6
+    # What comes back off the ground and whatever stands around, later and duller each time
+    tail = lowpass(fnoise(n, 60, 2600, 1.1, own), 1500) * np.exp(-t * 3.4) * np.clip(t / 0.03, 0, 1) * 0.5
+    y = crack * 1.5 + blast + boom + tail
+    for delay, gain, dull in ((0.11, 0.30, 1800), (0.19, 0.22, 1300), (0.33, 0.15, 900), (0.52, 0.09, 700)):
+        echo = np.zeros(n)
+        place(echo, lowpass(blast + 0.6 * crack, dull)[:n - int(delay * SR)], delay)
+        y += gain * echo
+    # Driven hard into the limiter, as a shot overloads whatever hears it
+    return env_fade(np.tanh(3.2 * y / np.abs(y).max()), 0.0002, 0.35)
+
+
+def _clack(own, dur, freqs, thud, bright):
+    """Steel parts of the action stopping against each other."""
+    t = tt(dur)
+    n = len(t)
+    y = sum(a * np.sin(TAU * f * t + own.uniform(0, TAU)) * np.exp(-t * d) for f, d, a in freqs)
+    y = y + bandpass(fnoise(n, 900, 9000, 0.3, own), 1200, 8000) * np.exp(-t * 90) * bright
+    y = y + np.sin(TAU * thud * t) * np.exp(-t * 60) * 0.8
+    return y * np.clip(t / 0.0004, 0, 1)
+
+
+def shotgun_rack():
+    """The slide hauled back and run forward again: two clacks, with the bars sliding between them."""
+    own = np.random.default_rng(1987_13)
+    buf = np.zeros(int(0.62 * SR))
+    slide = bandpass(fnoise(int(0.13 * SR), 1500, 7000, 0.2, own), 1800, 6500)
+    place(buf, env_fade(slide, 0.01, 0.03) * 0.22, 0.0)
+    place(buf, _clack(own, 0.16, ((1450, 45, 0.7), (2380, 60, 0.5), (3900, 80, 0.35), (610, 38, 0.5)), 190, 1.0), 0.12)
+    place(buf, env_fade(slide[::-1].copy(), 0.01, 0.02) * 0.2, 0.25)
+    place(buf, _clack(own, 0.2, ((1180, 40, 0.8), (2050, 55, 0.55), (3300, 75, 0.4), (520, 30, 0.6)), 150, 1.2) * 1.15, 0.36)
+    return env_fade(np.tanh(1.6 * buf / np.abs(buf).max()), 0.0005, 0.05)
+
+
+def shotgun_load():
+    """A shell thumbed past the stop into the tube: the push against the spring, then the click behind the rim."""
+    own = np.random.default_rng(1987_14)
+    buf = np.zeros(int(0.3 * SR))
+    push = bandpass(fnoise(int(0.11 * SR), 500, 4000, 0.6, own), 600, 3500)
+    place(buf, env_fade(push, 0.02, 0.03) * 0.3, 0.0)
+    place(buf, _clack(own, 0.12, ((2100, 70, 0.6), (3400, 95, 0.4), (880, 55, 0.5)), 240, 0.7), 0.12)
+    return env_fade(buf, 0.0005, 0.04)
+
+
+def shotgun_dry():
+    """The hammer falling on an empty chamber."""
+    own = np.random.default_rng(1987_15)
+    return env_fade(_clack(own, 0.14, ((2600, 85, 0.6), (4100, 110, 0.4), (1300, 70, 0.45)), 320, 0.6), 0.0003, 0.04)
+
+
+def shell_drop():
+    """An empty hull on the ground: plastic and a brass head, bouncing twice."""
+    own = np.random.default_rng(1987_16)
+    buf = np.zeros(int(0.55 * SR))
+    for at, gain, pitch in ((0.0, 1.0, 1.0), (0.17, 0.55, 1.12), (0.27, 0.3, 0.94)):
+        t = tt(0.12)
+        hull = np.sin(TAU * 1700 * pitch * t) * np.exp(-t * 60) * 0.5 + np.sin(TAU * 620 * pitch * t) * np.exp(-t * 45) * 0.7
+        brass = np.sin(TAU * 5200 * pitch * t + 1.0) * np.exp(-t * 38) * 0.35
+        tick = bandpass(fnoise(len(t), 1500, 9000, 0.2, own), 1800, 8000) * np.exp(-t * 140) * 0.5
+        place(buf, (hull + brass + tick) * gain * np.clip(t / 0.0003, 0, 1), at)
+    return env_fade(buf, 0.0003, 0.05)
+
+
+def shot_impact():
+    """Shot going into something hard: a slap and grit coming off it."""
+    own = np.random.default_rng(1987_17)
+    t = tt(0.3)
+    n = len(t)
+    slap = bandpass(fnoise(n, 300, 7000, 0.4, own), 400, 6000) * np.exp(-t * 48) * np.clip(t / 0.0005, 0, 1)
+    thud = np.sin(TAU * 110 * t * (1 - 0.6 * t)) * np.exp(-t * 30) * 0.9
+    grit = bandpass(fnoise(n, 2500, 11000, 0.0, own), 3000, 10000) * np.exp(-t * 16) * 0.18 * (own.random(n) > 0.6)
+    return env_fade(slap + thud + grit, 0.0003, 0.06)
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -424,6 +505,9 @@ def main(only=()):
         "air_brake": (air_brake, -4, 0),
         "siren": (siren, -3, 1), "siren_yelp": (siren_yelp, -3, 1),
         "body_hit": (body_hit, -4, 0), "body_crush": (body_crush, -4, 0), "gore_splat": (gore_splat, -8, 0),
+        "shotgun_fire": (shotgun_fire, -0.5, 0), "shotgun_rack": (shotgun_rack, -6, 0),
+        "shotgun_load": (shotgun_load, -10, 0), "shotgun_dry": (shotgun_dry, -12, 0),
+        "shell_drop": (shell_drop, -14, 0), "shot_impact": (shot_impact, -6, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:
