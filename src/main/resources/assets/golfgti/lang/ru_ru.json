@@ -981,7 +981,7 @@
   "message.golfgti.private_dance": "Приватный танец: вы чувствуете себя прекрасно",
   "message.golfgti.dancer_coming": "%s идёт к вам",
   "gamerule.vanillaUnicornAdult": "Vanilla Unicorn: VIP-зал для взрослых",
-  "gamerule.vanillaUnicornAdult.description": "Танцовщица VIP-зала в белье или топлес, раздевается за чаевые, а приватный танец включает танец на коленях",
+  "gamerule.vanillaUnicornAdult.description": "Танцовщица VIP-зала в белье или топлес, раздевается за чаевые, а приватный танец включает танец на коленях; по ночам в деревнях выходят ночные бабочки",
   "block.golfgti.stage_light": "Сценический прожектор",
   "block.golfgti.club_speaker": "Клубная колонка",
   "block.golfgti.stage_curtain": "Сценический занавес",
@@ -999,5 +999,16 @@
   "golfgti.dancer.costume.topless": "Топлес",
   "message.golfgti.dancer_tips": "Чаевые: %s из %s изумрудов",
   "message.golfgti.dancer_top": "%s снимает лифчик",
-  "message.golfgti.dancer_strips": "%s раздевается догола"
+  "message.golfgti.dancer_strips": "%s раздевается догола",
+  "entity.golfgti.streetwalker": "Ночная бабочка",
+  "item.golfgti.streetwalker_spawn_egg": "Яйцо призыва ночной бабочки",
+  "golfgti.streetwalker.offer": "%s: %s изумрудов",
+  "golfgti.streetwalker.service.company": "Поцелуй и объятия",
+  "golfgti.streetwalker.service.quick": "По-быстрому",
+  "golfgti.streetwalker.service.night": "На всю ночь",
+  "golfgti.streetwalker.leave": "Не сегодня",
+  "message.golfgti.streetwalker_short": "%s хочет за это %s изумрудов",
+  "message.golfgti.streetwalker_coming": "%s берёт изумруды и подходит",
+  "message.golfgti.streetwalker_refund": "%s возвращает изумруды",
+  "message.golfgti.streetwalker_done": "После %s вы чувствуете себя прекрасно"
 }

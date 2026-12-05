@@ -221,6 +221,8 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
 			case DancerEntity.PRIVATE -> routine(PRIVATE, beat(age), p);
 			case DancerEntity.LAP -> routine(LAP_DANCE, beat(age), p);
+			case DancerEntity.STREET -> corner(dancer, limbAngle, limbDistance, age, p);
+			case DancerEntity.EMBRACE -> embrace(age, p);
 			default -> walk(limbAngle, limbDistance, age, p);
 		}
 		react(dancer, age, p);
@@ -471,6 +473,57 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		p[WAIST_R] = -0.12f * swing;
 		p[CHEST_Y] = 0.1f * swing;
 		p[HEAD_P] = 0.03f * MathHelper.sin(age * 0.1f);
+	}
+
+	/** On her corner: the weight on one leg, a hand on that hip, and a finger crooked at whoever comes near. */
+	private static void corner(DancerEntity walker, float limbAngle, float limbDistance, float age, float[] p) {
+		if (limbDistance > 0.08f) {
+			walk(limbAngle, limbDistance, age, p);
+			return;
+		}
+		Arrays.fill(p, 0f);
+		float s = MathHelper.sin(age * 0.08f);
+		p[GROUND] = 1f;
+		p[HIP_R] = 0.16f + 0.05f * s;
+		p[WAIST_R] = -0.12f - 0.04f * s;
+		p[CHEST_R] = -0.04f;
+		p[R_LEG_R] = 0.05f;
+		p[L_LEG_R] = -0.16f;
+		p[L_LEG_P] = -0.25f;
+		p[L_KNEE] = 0.45f;
+		p[L_ARM_P] = 0.55f;
+		p[L_ARM_R] = -0.6f;
+		p[L_ELBOW] = -1.6f;
+		p[HEAD_R] = 0.08f * s;
+		if (walker.getWorld().getClosestPlayer(walker, 6.0) != null) {
+			float curl = 0.5f + 0.5f * MathHelper.sin(age * 0.35f);
+			p[R_ARM_P] = -1.35f;
+			p[R_ARM_R] = 0.15f;
+			p[R_ELBOW] = -0.4f - 1.3f * curl;
+			p[HEAD_P] = 0.08f;
+		} else {
+			p[R_ARM_R] = 0.14f;
+			p[R_ELBOW] = -0.2f;
+		}
+	}
+
+	/** In a client's arms: hers about his neck, her head on one side, a heel kicked up behind her. */
+	private static void embrace(float age, float[] p) {
+		Arrays.fill(p, 0f);
+		float s = MathHelper.sin(age * 0.12f);
+		p[GROUND] = 1f;
+		p[R_ARM_P] = -1.8f;
+		p[R_ARM_Y] = -0.2f;
+		p[R_ELBOW] = -0.45f;
+		p[L_ARM_P] = -1.8f;
+		p[L_ARM_Y] = 0.2f;
+		p[L_ELBOW] = -0.45f;
+		p[HEAD_R] = 0.22f;
+		p[HEAD_P] = -0.15f;
+		p[HIP_R] = 0.05f * s;
+		p[WAIST_R] = -0.05f * s;
+		p[L_LEG_P] = 0.15f;
+		p[L_KNEE] = 1.3f;
 	}
 
 	/** A blown kiss or a wave over whatever else she is doing, with the hand that is not on the pole. */

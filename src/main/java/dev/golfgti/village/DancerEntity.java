@@ -49,7 +49,9 @@ public class DancerEntity extends PathAwareEntity {
 	public static final int TOPLESS = 4;
 	/** Nothing but her heels: not to be asked for, but tipped for. */
 	public static final int NUDE = 5;
-	public static final int ALL_COSTUMES = 6;
+	/** Not the club's: what {@link StreetwalkerEntity} wears. */
+	public static final int STREET_COSTUME = 6;
+	public static final int ALL_COSTUMES = 7;
 	/** Ticks after the last tip before she dresses again and the count starts over. */
 	private static final int DRESS_TICKS = 3600;
 	/** What she is doing: {@link #mode()}. */
@@ -59,6 +61,9 @@ public class DancerEntity extends PathAwareEntity {
 	public static final int RETURNING = 3;
 	/** A private dance has turns of this: close to the guest, her back to him. */
 	public static final int LAP = 4;
+	/** Those of {@link StreetwalkerEntity}: waiting on her corner, and in a client's arms. */
+	public static final int STREET = 5;
+	public static final int EMBRACE = 6;
 	/** How she answers a tip: sent to the clients as an entity status. */
 	public static final byte KISS = 80;
 	public static final byte WAVE = 81;
@@ -66,7 +71,7 @@ public class DancerEntity extends PathAwareEntity {
 
 	private static final TrackedData<Integer> APPEARANCE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
-	private static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
+	protected static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
 	private static final String VIP = "Vip";
 	private static final String LOOK = "Look";
 	private static final String COSTUME = "Costume";
@@ -132,17 +137,22 @@ public class DancerEntity extends PathAwareEntity {
 		return this.dataTracker.get(MODE);
 	}
 
-	private void setMode(int mode) {
+	protected void setMode(int mode) {
 		this.dataTracker.set(MODE, mode);
 	}
 
-	private void setAppearance(int look, int costume) {
+	protected void setAppearance(int look, int costume) {
 		this.dataTracker.set(APPEARANCE, Math.floorMod(look, LOOKS) + LOOKS * Math.floorMod(costume, ALL_COSTUMES));
 	}
 
 	@Override
 	protected void mobTick() {
 		super.mobTick();
+		live();
+	}
+
+	/** What she does each tick. */
+	protected void live() {
 		if (!this.settled) {
 			settle();
 		}
@@ -340,7 +350,7 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	/** Whether the world allows the VIP room its lingerie and lap dance. */
-	private boolean adult() {
+	protected boolean adult() {
 		return getWorld().getGameRules().getBoolean(Village.ADULT_RULE);
 	}
 
@@ -350,7 +360,7 @@ public class DancerEntity extends PathAwareEntity {
 		setMode(RETURNING);
 	}
 
-	private void face(float yaw) {
+	protected void face(float yaw) {
 		setYaw(yaw);
 		setBodyYaw(yaw);
 		setHeadYaw(yaw);

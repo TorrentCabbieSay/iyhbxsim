@@ -283,6 +283,14 @@ is not used up. Using the rope without a pass says where to get one.
   comes off, at 30 everything but her heels. One emerald goes with each use; sneaking, you hand over all she
   still wants at once. The count shows as you tip. She dresses again, and the count starts over, three minutes
   after the last tip, or when another dancer is asked for. Only where `vanillaUnicornAdult` is on.
+- Since 1.51.0 **streetwalkers** come out in the villages at night: up to two near the bell of any village a
+  player is in, gone again with the day (there is a spawn egg for one who stays). She waits on her corner and
+  beckons whoever comes near. Use her and she says what she offers: a kiss and a cuddle for 5 emeralds, a
+  quick one for 12, the whole night for 30. Paid, she comes over and puts her arms about you; the act itself
+  is not shown: the screen goes dark, the longer the dearer, and you come out of it the better: a little
+  regeneration for the first, health and speed for the second, and for the third full health and hunger,
+  absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
+  `vanillaUnicornAdult` is on; with the rule off there are none.
 - The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
   bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
 - The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.

@@ -164,6 +164,10 @@ public final class Village {
 
 	public static final Item BARTENDER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("bartender_spawn_egg"),
 			new SpawnEggItem(BARTENDER, 0x1A1A22, 0xE84C9A, new Item.Settings()));
+	public static final EntityType<StreetwalkerEntity> STREETWALKER = Registry.register(Registries.ENTITY_TYPE, GolfGti.id("streetwalker"),
+			EntityType.Builder.<StreetwalkerEntity>create(StreetwalkerEntity::new, SpawnGroup.MISC).dimensions(0.6f, 1.8f).eyeHeight(1.55f).maxTrackingRange(10).build("streetwalker"));
+	public static final Item STREETWALKER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("streetwalker_spawn_egg"),
+			new SpawnEggItem(STREETWALKER, 0x2A2030, 0xE84C9A, new Item.Settings()));
 	public static final Item DANCER_SPAWN_EGG = Registry.register(Registries.ITEM, GolfGti.id("dancer_spawn_egg"),
 			new SpawnEggItem(DANCER, 0xE84C9A, 0xF6D8E8, new Item.Settings()));
 
@@ -171,7 +175,7 @@ public final class Village {
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
 			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
 			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM,
-			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG);
+			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG, STREETWALKER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {
 		return AbstractBlock.Settings.create().strength(2.0f, 6.0f).sounds(BlockSoundGroup.METAL).nonOpaque();
@@ -196,6 +200,8 @@ public final class Village {
 	public static void init() {
 		Dealership.init();
 		Club.init();
+		Streets.init();
+		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(BARTENDER, ShopNpc.attributes());

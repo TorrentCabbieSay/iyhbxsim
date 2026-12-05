@@ -997,3 +997,21 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   a navel, a tuft in her hair's colour, the heels kept. It cannot be asked for in the choice screen or by its
   payload (`choose` refuses anything above `TOPLESS`).
 - Checked in-game under Xvfb: 30 emeralds handed over sneaking, `Tips` 30 on the server, the nude sheet drawn.
+
+## 1.51.0: streetwalkers in the villages
+
+- `StreetwalkerEntity` extends `DancerEntity` for its figure, looks and renderer, and replaces what she does:
+  `DancerEntity.mobTick` now calls `live()`, which she overrides. Two modes are hers, `STREET` (5) and `EMBRACE`
+  (6), with poses `corner` and `embrace` in `DancerModel`; `COMING` is shared. Her costume is a seventh sheet,
+  `street` (`STREET_COSTUME` 6), painted by `street()` in `dancer_art.py`.
+- `Streets` brings them out: every 200 ticks at night in the overworld, for each player within 48 blocks of a
+  bell (a `MEETING` point of interest) with fewer than two of them about it, one is put on the ground within 14
+  blocks of the bell. Those are `Passing` and are discarded by day once no player is within 24 blocks; one from
+  the egg or `/summon` stays. All are discarded while `vanillaUnicornAdult` is off.
+- `Services` holds the three offers, their prices (5, 12, 30) and how long each keeps the screen dark.
+  `OpenServicesPayload` opens `ServicesScreen`; `ChooseServicePayload` comes back and `buy` checks reach, state
+  and emeralds on the server. `InterludePayload` starts the client's `Interlude`, a black fill over the HUD
+  fading in and out. The acts are deliberately not modelled or animated: an embrace, then the dark.
+- Checked in-game under Xvfb: the list opened, 30 of 64 emeralds taken for the whole night, the embrace, the
+  dark screen, the effects after; a bell set down at night brought out two, and the rule turned off removed them.
+

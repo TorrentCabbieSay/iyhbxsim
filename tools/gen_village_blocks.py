@@ -520,6 +520,17 @@ NAMES = {
     "entity.golfgti.dancer": ("Dancer", "Танцовщица"),
     "item.golfgti.bartender_spawn_egg": ("Bartender Spawn Egg", "Яйцо призыва бармена"),
     "item.golfgti.dancer_spawn_egg": ("Dancer Spawn Egg", "Яйцо призыва танцовщицы"),
+    "entity.golfgti.streetwalker": ("Streetwalker", "Ночная бабочка"),
+    "item.golfgti.streetwalker_spawn_egg": ("Streetwalker Spawn Egg", "Яйцо призыва ночной бабочки"),
+    "golfgti.streetwalker.offer": ("%s: %s emeralds", "%s: %s изумрудов"),
+    "golfgti.streetwalker.service.company": ("A kiss and a cuddle", "Поцелуй и объятия"),
+    "golfgti.streetwalker.service.quick": ("A quick one", "По-быстрому"),
+    "golfgti.streetwalker.service.night": ("The whole night", "На всю ночь"),
+    "golfgti.streetwalker.leave": ("Not tonight", "Не сегодня"),
+    "message.golfgti.streetwalker_short": ("%s wants %s emeralds for that", "%s хочет за это %s изумрудов"),
+    "message.golfgti.streetwalker_coming": ("%s takes your emeralds and comes over", "%s берёт изумруды и подходит"),
+    "message.golfgti.streetwalker_refund": ("%s gives your emeralds back", "%s возвращает изумруды"),
+    "message.golfgti.streetwalker_done": ("%s leaves you feeling wonderful", "После %s вы чувствуете себя прекрасно"),
     "block.golfgti.velvet_rope": ("Velvet Rope", "Бархатный канат"),
     "item.golfgti.vip_pass": ("Vanilla Unicorn VIP Pass", "VIP-пропуск «Vanilla Unicorn»"),
     "item.golfgti.champagne": ("Champagne", "Шампанское"),
@@ -529,8 +540,8 @@ NAMES = {
     "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
     "message.golfgti.dancer_coming": ("%s is coming over to you", "%s идёт к вам"),
     "gamerule.vanillaUnicornAdult": ("Vanilla Unicorn: adult VIP room", "Vanilla Unicorn: VIP-зал для взрослых"),
-    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie or goes topless, strips for tips, and a private dance includes a lap dance",
-                                                 "Танцовщица VIP-зала в белье или топлес, раздевается за чаевые, а приватный танец включает танец на коленях"),
+    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie or goes topless, strips for tips, and a private dance includes a lap dance; streetwalkers come out in the villages at night",
+                                                 "Танцовщица VIP-зала в белье или топлес, раздевается за чаевые, а приватный танец включает танец на коленях; по ночам в деревнях выходят ночные бабочки"),
     "block.golfgti.stage_light": ("Stage Light", "Сценический прожектор"),
     "block.golfgti.club_speaker": ("Club Speaker", "Клубная колонка"),
     "block.golfgti.stage_curtain": ("Stage Curtain", "Сценический занавес"),
@@ -571,7 +582,7 @@ def main():
                   unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain,
                   car_dealer, garage_mechanic, bartender, dancer):
         build()
-    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg"):
+    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg", "streetwalker_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")
     names()
     print("village blocks and shopkeepers written")

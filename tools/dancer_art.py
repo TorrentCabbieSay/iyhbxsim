@@ -18,8 +18,8 @@ LOOKS = (
 )
 # In the order of DancerEntity.costume(); those from lingerie on are seen only in the VIP room, and only where the
 # game rule allows. Topless is the lingerie without its bra; nude is nothing but her heels, and is not chosen but
-# tipped for.
-COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless", "nude")
+# tipped for. The last is not the club's at all: it is what the women of the village streets wear.
+COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street")
 VIP_ONLY = ("lingerie", "topless", "nude")
 
 HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
@@ -79,7 +79,7 @@ class Palette:
         self.costume = COSTUMES[costume]
         if self.costume == "sequins":
             self.cloth, self.accent, self.boot = colour, GOLD, (40, 24, 46)
-        elif self.costume in ("bodysuit",) + VIP_ONLY:
+        elif self.costume in ("bodysuit", "street") + VIP_ONLY:
             self.cloth, self.accent, self.boot = (40, 30, 52), colour, (26, 18, 32)
         else:
             self.cloth, self.accent, self.boot = (244, 240, 248), colour, colour
@@ -110,7 +110,36 @@ class Palette:
 # ---------------------------------------------------------------- what each costume puts where
 # Each gives the material of a pixel: face is front/back/left/right/top/bottom, x and y run over that face.
 
+def street(part, side, face, x, y, w, h):
+    """What is worn on the street: a short top cut low, a skirt in her colour, fishnets and boots."""
+    if part == "chest":
+        if face in ("top", "bottom") or y >= 7:
+            return "skin"                                                   # shoulders and midriff bare
+        if y < 2:                                                           # two straps
+            return "cloth" if face in ("front", "back") and (2 <= x <= 3 or w - 4 <= x <= w - 3) else "skin"
+        if face == "front" and abs(x - (w - 1) / 2) < 4.5 - y:
+            return "skin"                                                   # the neckline
+        return "accent" if y == 6 else "cloth"
+    if part == "bust":
+        if face == "top" or face == "front" and y < 2:
+            return "skin"
+        return "accent" if face == "front" and y == 2 else "cloth"
+    if part == "hips":
+        return "gold" if y == 0 and face != "bottom" else "accent"          # a belt on the skirt
+    if part == "butt":
+        return "accent"
+    if part == "forearm":
+        return "gold" if y in (8, 9) else "skin"                            # bangles
+    if part == "thigh":
+        return "accent" if y < 4 else "net"
+    if part == "shin":
+        return "net" if y < 2 else "boot"
+    return "skin"
+
+
 def chest(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("chest", 0, face, x, y, w, h)
     mid = abs(x - (w - 1) / 2)
     if costume == "sequins":
         if face in ("top", "bottom"):
@@ -155,6 +184,8 @@ def chest(costume, face, x, y, w, h):
 
 
 def waist(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("waist", 0, face, x, y, w, h)
     if costume == "bodysuit":
         if face in ("left", "right"):
             return "skin" if 0 < x < w - 1 and y < h - 1 else "cloth"
@@ -169,6 +200,8 @@ def waist(costume, face, x, y, w, h):
 
 
 def hips(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("hips", 0, face, x, y, w, h)
     mid = abs(x - (w - 1) / 2)
     if face in ("top", "bottom"):
         return "skin"
@@ -194,6 +227,8 @@ def hips(costume, face, x, y, w, h):
 
 
 def bust(costume, side, face, x, y, w, h):
+    if costume == "street":
+        return street("bust", side, face, x, y, w, h)
     inner = x == (w - 1 if side == 0 else 0) or x == (w - 2 if side == 0 else 1)
     if costume == "sequins":
         if face == "top":
@@ -227,6 +262,8 @@ def bust(costume, side, face, x, y, w, h):
 
 
 def butt(costume, side, face, x, y, w, h):
+    if costume == "street":
+        return street("butt", side, face, x, y, w, h)
     outer = x if side == 0 else w - 1 - x          # 0 at the outer edge, on the back face
     if face != "back":
         return "skin" if face == "bottom" or costume in ("bikini",) + VIP_ONLY else "cloth"
@@ -240,10 +277,14 @@ def butt(costume, side, face, x, y, w, h):
 
 
 def arm(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("arm", 0, face, x, y, w, h)
     return "skin"
 
 
 def forearm(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("forearm", 0, face, x, y, w, h)
     if costume == "sequins":
         return "gold" if y in (2, 3) else ("cloth" if y > 3 or face == "bottom" else "skin")
     if costume == "bodysuit":
@@ -254,6 +295,8 @@ def forearm(costume, face, x, y, w, h):
 
 
 def thigh(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("thigh", 0, face, x, y, w, h)
     if face in ("top", "bottom"):
         return "skin"
     if costume == "sequins":
@@ -268,6 +311,8 @@ def thigh(costume, face, x, y, w, h):
 
 
 def shin(costume, face, x, y, w, h):
+    if costume == "street":
+        return street("shin", 0, face, x, y, w, h)
     if costume == "sequins":
         return "cloth" if y < 2 and face not in ("top", "bottom") else "boot"
     if costume in ("bodysuit",) + VIP_ONLY:
