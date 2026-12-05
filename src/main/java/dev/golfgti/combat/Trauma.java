@@ -307,7 +307,10 @@ public final class Trauma {
 			if (blood >= FRIGHTENS && !player.isSpectator()) {
 				for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class, player.getBoundingBox().expand(8, 4, 8), v -> v.isAlive() && v.canSee(player))) {
 					frighten(villager);
-					villager.getGossip().startGossip(player.getUuid(), VillageGossipType.MINOR_NEGATIVE, 1);
+					if (now % 100 == 0) {
+						// Less than two at a time is forgotten at once
+						villager.getGossip().startGossip(player.getUuid(), VillageGossipType.MINOR_NEGATIVE, 2);
+					}
 				}
 			}
 			// It wears off in ten minutes, comes off in the rain, and washes off at once in water
