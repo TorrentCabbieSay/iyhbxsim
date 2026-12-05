@@ -439,6 +439,24 @@ def revolver_fire():
     return env_fade(np.tanh(3.0 * y / np.abs(y).max()), 0.0002, 0.3)
 
 
+def dynamite_fuse():
+    """A safety fuse burning: a steady spitting hiss, with the grains of powder going off in it."""
+    own = np.random.default_rng(1867_05)
+    t = tt(0.5)
+    n = len(t)
+    hiss = bandpass(fnoise(n, 2500, 14000, 0.2, own), 3000, 12000)
+    flutter = 0.7 + 0.3 * np.abs(lowpass(own.standard_normal(n), 40))
+    flutter = flutter / flutter.max()
+    spit = np.zeros(n)
+    for _ in range(14):
+        at = own.uniform(0.02, 0.46)
+        k = int(at * SR)
+        m = min(n - k, int(0.012 * SR))
+        spit[k:k + m] += own.standard_normal(m) * np.exp(-np.arange(m) / (0.0025 * SR)) * own.uniform(0.5, 1.4)
+    y = hiss / np.abs(hiss).max() * flutter + 0.6 * bandpass(spit, 1500, 9000)
+    return env_fade(y / np.abs(y).max(), 0.03, 0.06)
+
+
 def _clack(own, dur, freqs, thud, bright):
     """Steel parts of the action stopping against each other."""
     t = tt(dur)
@@ -525,7 +543,7 @@ def main(only=()):
         "shotgun_fire": (shotgun_fire, -0.5, 0), "shotgun_rack": (shotgun_rack, -6, 0),
         "shotgun_load": (shotgun_load, -10, 0), "shotgun_dry": (shotgun_dry, -12, 0),
         "shell_drop": (shell_drop, -14, 0), "shot_impact": (shot_impact, -6, 0),
-        "revolver_fire": (revolver_fire, -0.5, 0),
+        "revolver_fire": (revolver_fire, -0.5, 0), "dynamite_fuse": (dynamite_fuse, -12, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:

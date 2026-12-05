@@ -79,6 +79,8 @@ The Golf is modelled on the 1984–1992 Volkswagen Golf Mk2 GTI 8V. The rest of 
   - **Guarding.** Hold the use button to guard: a blow from in front, struck by hand, does a third of its harm, and one shot from a bow three quarters; the guard is knocked down by each blow and has to be raised again. With the machete held so, the attack button stabs at once, a third harder and into the gaps of armour.
   - **What is left.** Edges open wounds that go on bleeding, and blood is thrown where the blade went. A cut that kills takes off what it landed on, head, arm or leg, if it was hard enough: any full swing of the axe, only the hardest of the machete. Sprinting or dropping onto someone adds to a blow.
   - Crafted from iron and a stick: the machete with the blade laid slantwise, the axe with a full row of iron, the sledgehammer with an iron block on two sticks. Brass knuckles are five copper ingots: a row of three over two. In survival they wear out like tools.
+- **Stick of Dynamite** (since 1.41.0): hold use to light it and draw the arm back, let go to throw; the longer it is held, the further it goes. The fuse burns four seconds from the match, in the hand as well as out of it, hissing and shortening as it goes, so a stick held too long goes off where you stand. The blast is a little less than a block of TNT: it digs a crater, and what stands within seven blocks and is not behind a wall is wounded, dismembered or left in pieces, the more so the nearer it stood. String over gunpowder over paper makes two.
+- **Hands on the weapon** (since 1.41.0): in first person your own arms, in your own skin, are on what you hold: one on the revolver and a second under it when it is brought up to the eye, both on the shotgun with the forward one working the fore-end, one on the haft of a machete, axe or sledgehammer, and one round a stick of dynamite.
 
 ![A zombie beheaded with the axe](docs/melee.png)
 
@@ -797,7 +799,7 @@ page, or from the `asphalt-and-blood-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.40.0 && git push origin v1.40.0
+git tag v1.41.0 && git push origin v1.41.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

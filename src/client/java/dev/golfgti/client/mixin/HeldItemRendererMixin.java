@@ -43,4 +43,14 @@ public abstract class HeldItemRendererMixin {
 			dev.golfgti.client.Gunplay.pose(matrices, tickDelta, item);
 		}
 	}
+
+	/** The hands go on a weapon where it is about to be drawn, after everything that moves it. */
+	@Inject(method = "renderFirstPersonItem", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/render/item/HeldItemRenderer;renderItem(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/item/ItemStack;Lnet/minecraft/client/render/model/json/ModelTransformationMode;ZLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"))
+	private void golfgti$hands(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swingProgress, ItemStack item, float equipProgress,
+			MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, CallbackInfo ci) {
+		if (hand == Hand.MAIN_HAND) {
+			dev.golfgti.client.render.Hands.draw(player, item, matrices, vertexConsumers, light, tickDelta);
+		}
+	}
 }

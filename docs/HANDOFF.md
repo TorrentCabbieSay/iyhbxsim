@@ -856,3 +856,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 ## 1.40.0: the knuckles on the hand
 
 - Only the version: the worn brass knuckles described under 1.39.0 (`KnucklesModel`) are what 1.40.0 adds to it.
+
+## 1.41.0: dynamite, and hands on the weapons
+
+- `Dynamite` holds the numbers (fuse, power, reach, what a body takes at a distance) and is what `DynamiteTest` tests;
+  `DynamiteItem` lights and throws, `DynamiteEntity` flies, burns down and goes off, `DynamiteRenderer` draws it.
+  The model, its six fuse lengths (two frames each) and texture come from `tools/gen_dynamite.py`.
+- `Hands` draws the player's arms on the held weapon from `HeldItemRendererMixin`, just before the item is drawn, so
+  they follow every pose. Each `Hold` is a position and forearm direction in the item's own space, set by eye.
+- Checked in-game in first person: each weapon at rest, revolver and shotgun aimed, dynamite lit, thrown and going off
+  among zombies and a pig. Not checked: a slim skin, a left-handed player, the off hand, multiplayer with two clients.

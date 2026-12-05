@@ -29,6 +29,7 @@ STEPS = [
     ("gore", "gen_gore.py", True, "blood on players and on the hand weapons (reads the weapon icons)"),
     ("shotgun", "gen_shotgun.py", True, "the shotgun: its models, one for each place of the fore-end, its sheet and the shells"),
     ("revolver", "gen_revolver.py", True, "the revolver: its models, cut from the shotgun's sheet, and its round"),
+    ("dynamite", "gen_dynamite.py", True, "the stick of dynamite: its sheet, and a model for each length of the burning fuse"),
     ("damage", "gen_damage.py", True, "crack, scratch, dirt, rain drop and blood overlay textures"),
     ("fx", "gen_fx.py", True, "particle sprites and their definitions, lamp glow, light pool and skid tread textures"),
     ("gui", "gen_gui.py", True, "instrument cluster sheet and the shared screen widgets"),

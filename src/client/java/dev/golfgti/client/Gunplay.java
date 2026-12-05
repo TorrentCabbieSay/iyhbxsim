@@ -179,6 +179,19 @@ public final class Gunplay {
 		seen = true;
 	}
 
+	/** How far the gun in hand is up at the eye, 0 to 1, and how far back its fore-end is, for whoever draws the hands on it. */
+	public static float aimed(float tickDelta) {
+		return smooth(MathHelper.lerp(tickDelta, prevAim, aim));
+	}
+
+	public static float slide(ItemStack stack, float tickDelta) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client.world == null) {
+			return 0f;
+		}
+		return Shotgun.slide(since(ShotgunItem.rackAt(held(stack, client.player)), client.world.getTime() + tickDelta) / Shotgun.RACK_TICKS);
+	}
+
 	private static float smooth(float value) {
 		return value * value * (3f - 2f * value);
 	}

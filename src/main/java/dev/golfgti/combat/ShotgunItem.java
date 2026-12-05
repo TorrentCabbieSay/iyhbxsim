@@ -590,7 +590,7 @@ public class ShotgunItem extends Item {
 	}
 
 	/** A limb, or a head, that the shot has not left in one piece: flesh, splinters of bone and a great deal of blood. */
-	private static void burst(ServerWorld world, Vec3d at, Vec3d look) {
+	public static void burst(ServerWorld world, Vec3d at, Vec3d look) {
 		spray(world, FLESH, at, look, 22, 0.55);
 		spray(world, BONE, at, look, 7, 0.45);
 		CorpseEntity.bleed(world, at, 26);
