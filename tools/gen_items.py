@@ -34,19 +34,8 @@ for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.s
                    ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant),
                    ("bandage", item_icons.bandage), ("tourniquet", item_icons.tourniquet)):
     item(name, make())
-# weapons are held like tools
-for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer),
-                   ("brass_knuckles", item_icons.brass_knuckles)):
-    item(name, make(), model=False)
-    base = {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name}}
-    if name == "brass_knuckles":
-        # Not held but worn: in a hand the game draws the hand itself with them on it (client/render/KnucklesModel)
-        gone = {"scale": [0, 0, 0]}
-        base = {"parent": "minecraft:item/generated", "textures": base["textures"],
-                "display": {view: gone for view in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand")}}
-    # With blood on it, the same weapon under a second layer that gen_gore.py draws
-    write("%s/models/item/%s.json" % (ASSETS, name), dict(base, overrides=[{"predicate": {"golfgti:bloody": 1}, "model": "golfgti:item/%s_bloody" % name}]))
-    write("%s/models/item/%s_bloody.json" % (ASSETS, name), dict(base, textures={"layer0": "golfgti:item/" + name, "layer1": "golfgti:item/%s_blood" % name}))
+# The hand weapons and the brass knuckles are models of their own (gen_melee.py); in a hand the knuckles are drawn on it
+# (client/render/KnucklesModel), from the sheet below
 
 
 def worn_knuckles(bloody):

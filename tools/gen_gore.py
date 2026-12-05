@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Draws the blood that people and weapons carry: two overlays in the layout of a player's skin (the hands; then the
-arms, the body and the face) and one for each hand weapon, laid over its icon while there is blood on it.
+"""Draws the blood that people carry: two overlays in the layout of a player's skin (the hands; then the arms, the body
+and the face) and the two wound overlays. The blood on the weapons is painted by gen_melee.py, on sheets of its own.
 
-Needs Pillow and numpy; run from the repository root, after gen_items.py (it reads the weapon icons).
+Needs Pillow and numpy; run from the repository root.
 """
 import os
 
@@ -10,7 +10,6 @@ import numpy as np
 from PIL import Image
 
 ASSETS = "src/main/resources/assets/golfgti"
-WEAPONS = ("machete", "fire_axe", "sledgehammer", "brass_knuckles")
 
 FRESH = (150, 12, 16)
 DARK = (88, 6, 10)
@@ -88,25 +87,6 @@ def body():
     return img
 
 
-def on_weapon(name):
-    """Blood on the working end of a weapon: the half of its icon that is away from the grip."""
-    icon = np.array(Image.open("%s/textures/item/%s.png" % (ASSETS, name)).convert("RGBA"))
-    size = icon.shape[0]
-    img = np.zeros_like(icon)
-    seed = 61 + WEAPONS.index(name)
-    for y in range(size):
-        for x in range(size):
-            if icon[y, x, 3] < 200:
-                continue
-            # Along the weapon from the grip (0, bottom left) to its end (1, top right)
-            along = (x + (size - 1 - y)) / (2.0 * (size - 1))
-            share = (along - 0.5) * 2.4
-            n = noise(x, y, seed)
-            if share > 0 and n < share:
-                put(img, x, y, 0.4 + 0.6 * (1 - n / share), seed)
-    return img
-
-
 def lattice(x, y, cell, seed):
     """Noise that hangs together over about a cell's width, 0 to 1."""
     gx, gy = x / cell, y / cell
@@ -168,6 +148,4 @@ if __name__ == "__main__":
     save(body(), "%s/textures/entity/blood_body.png" % ASSETS)
     save(wound_shot(), "%s/textures/entity/wound_shot.png" % ASSETS)
     save(wound_open(), "%s/textures/entity/wound_open.png" % ASSETS)
-    for weapon in WEAPONS:
-        save(on_weapon(weapon), "%s/textures/item/%s_blood.png" % (ASSETS, weapon))
     print("gore textures written")
