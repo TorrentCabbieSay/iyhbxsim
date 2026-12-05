@@ -6,25 +6,35 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleFactory;
 import net.minecraft.client.particle.ParticleTextureSheet;
 import net.minecraft.client.particle.SpriteBillboardParticle;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.SimpleParticleType;
 
-/** A thrown droplet of water or clod of earth (or clump of snow) that falls and is gone when it lands. */
+/**
+ * A thrown droplet of water or clod of earth (or clump of snow) that falls and is gone when it lands. Water is
+ * drawn as a bead when it is slow and as a drop, then a streak, as it gets faster, always tail first.
+ */
 public class DropletParticle extends SpriteBillboardParticle {
 	private final boolean clod;
+	private final FabricSpriteProvider sprites;
+	private final int bead;
+	private float facing;
 
 	private DropletParticle(ClientWorld world, double x, double y, double z, double vx, double vy, double vz,
 			FabricSpriteProvider sprites, boolean clod) {
 		super(world, x, y, z);
 		this.clod = clod;
+		this.sprites = sprites;
 		this.velocityX = vx;
 		this.velocityY = vy;
 		this.velocityZ = vz;
 		this.collidesWithWorld = true;
 		this.gravityStrength = 1f;
 		this.velocityMultiplier = 0.98f;
-		setSprite(sprites.getSprite(this.random));
+		this.bead = this.random.nextInt(2);
 		if (clod) {
+			setSprite(sprites.getSprite(this.random));
 			this.scale = 0.045f + this.random.nextFloat() * 0.05f;
 			this.maxAge = 22 + this.random.nextInt(16);
 			int rgb = SmokeParticle.groundColour(world, x, y, z);
@@ -33,11 +43,17 @@ public class DropletParticle extends SpriteBillboardParticle {
 			this.angle = this.random.nextFloat() * 6.2832f;
 			this.prevAngle = this.angle;
 		} else {
-			this.scale = 0.03f + this.random.nextFloat() * 0.03f;
+			setSprite(sprites.getSprite(frame(), 3));
+			this.scale = 0.04f + this.random.nextFloat() * 0.035f;
 			this.maxAge = 12 + this.random.nextInt(10);
 			setColor(0.85f, 0.93f, 1f);
-			this.alpha = 0.85f;
+			this.alpha = 0.9f;
 		}
+	}
+
+	private int frame() {
+		double speed = Math.sqrt(this.velocityX * this.velocityX + this.velocityY * this.velocityY + this.velocityZ * this.velocityZ);
+		return speed > 0.32 ? 3 : speed > 0.18 ? 2 : this.bead;
 	}
 
 	@Override
@@ -48,7 +64,21 @@ public class DropletParticle extends SpriteBillboardParticle {
 			markDead();
 		} else if (this.clod) {
 			this.angle += 0.3f;
+		} else {
+			setSprite(this.sprites.getSprite(frame(), 3));
+			float left = 1f - (float) this.age / this.maxAge;
+			this.alpha = 0.9f * Math.min(1f, left * 3f);
 		}
+	}
+
+	@Override
+	public void buildGeometry(VertexConsumer consumer, Camera camera, float tickDelta) {
+		if (!this.clod) {
+			this.facing = Streak.roll(camera, this.velocityX, this.velocityY, this.velocityZ, this.facing);
+			this.angle = this.facing;
+			this.prevAngle = this.facing;
+		}
+		super.buildGeometry(consumer, camera, tickDelta);
 	}
 
 	@Override

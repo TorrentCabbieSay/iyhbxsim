@@ -226,6 +226,13 @@ public final class Melee {
 		if (armoured) {
 			world.playSound(null, at.x, at.y, at.z, kind.blunt ? GolfGti.MELEE_ARMOR_THUD : GolfGti.MELEE_CLANG, SoundCategory.PLAYERS, 0.5f, 0.92f + world.random.nextFloat() * 0.16f);
 		}
+		if (armoured) {
+			world.spawnParticles(GolfGti.SPARK, at.x, at.y, at.z, 6, 0.08, 0.08, 0.08, 0.3);
+		}
+		if (kind.blunt) {
+			// What a heavy blow shakes out of clothes
+			world.spawnParticles(GolfGti.DUST, at.x, at.y, at.z, 3, 0.1, 0.1, 0.1, 0.02);
+		}
 		if (!kind.blunt || harm >= 6f) {
 			CorpseEntity.bleed(world, at, harm * (kind.blunt ? 0.4 : 0.9));
 			if (harm >= 6f && !kind.blunt) {

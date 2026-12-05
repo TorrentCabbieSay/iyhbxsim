@@ -25,6 +25,7 @@ public class SmokeParticle extends SpriteBillboardParticle {
 	public static final Look STEAM = new Look(0.26f, 20, 0.95f, 0.97f, 1f, 0.34f, 1.07f, 0.02f, 0.94f, 0.04f, false);
 	public static final Look DUST = new Look(0.34f, 22, 1f, 1f, 1f, 0.5f, 1.05f, 0.002f, 0.9f, 0.04f, true);
 	public static final Look MIST = new Look(0.4f, 16, 0.86f, 0.92f, 1f, 0.3f, 1.06f, 0.0f, 0.88f, 0.02f, false);
+	public static final Look WISP = new Look(0.2f, 38, 0.82f, 0.84f, 0.88f, 0.4f, 1.025f, 0.006f, 0.93f, 0.01f, false);
 
 	private final SpriteProvider sprites;
 	private final float startAlpha;
