@@ -55,6 +55,8 @@ final class BodyWork {
 		car.fireAge = 0;
 		car.tyreWearExact = 0f;
 		car.padWearExact = 0f;
+		car.coolantExact = 1f;
+		car.getDataTracker().set(COOLANT, 1f);
 		car.dirtExact = 0f;
 		car.tempExact = Math.min(car.tempExact, 0.4f);
 		car.getDataTracker().set(TYRE_WEAR, 0f);
@@ -121,7 +123,7 @@ final class BodyWork {
 				player.sendMessage(Text.translatable("golfgti.msg.pads_fitted"), true);
 			}
 		} else if (stack.isOf(GolfGti.COOLANT)) {
-			if (!car.isBroken(P_RADIATOR) && car.getTemp() < 0.75f) {
+			if (!car.isBroken(P_RADIATOR) && car.getTemp() < 0.75f && car.getCoolant() >= Wear.COOLANT_TOP_UP) {
 				return ActionResult.PASS;
 			}
 			done = true;
@@ -130,6 +132,8 @@ final class BodyWork {
 				car.getDataTracker().set(PARTS, car.getParts() & ~P_RADIATOR);
 				car.tempExact = Math.min(car.tempExact, 0.4f);
 				car.getDataTracker().set(TEMP, car.tempExact);
+				car.coolantExact = 1f;
+				car.getDataTracker().set(COOLANT, 1f);
 				car.playSound(SoundEvents.ITEM_BOTTLE_EMPTY, 0.8f, 1.0f);
 				player.sendMessage(Text.translatable("golfgti.msg.coolant_filled"), true);
 			}
@@ -171,7 +175,14 @@ final class BodyWork {
 		if (car.isEngineRunning()) {
 			float load = car.throttle * car.rpm / 7000f;
 			// Without coolant the temperature runs away; with it the thermostat holds it near the middle
-			car.tempExact += car.isBroken(P_RADIATOR) ? 0.0007f + load * 0.0016f : (0.5f + load * 0.14f - car.tempExact) * 0.004f;
+			// and with too little of it, or under a desert sun, it holds it higher than that
+			float hot = world.getBiome(car.getBlockPos()).value().getTemperature() >= 1.5f ? 0.05f : 0f;
+			car.tempExact += car.isBroken(P_RADIATOR) ? 0.0007f + load * 0.0016f : (0.5f + load * 0.14f + hot + Wear.shortageHeat(car.getCoolant()) - car.tempExact) * 0.004f;
+			if (!world.isClient) {
+				// It boils off with work, and runs out of a holed radiator in under a minute
+				car.coolantExact = Math.max(0f, car.coolantExact - (car.isBroken(P_RADIATOR) ? 0.001f : Wear.boilOff(load, car.tempExact)));
+				syncCoarse(COOLANT, car.coolantExact);
+			}
 		} else {
 			car.tempExact -= car.tempExact * 0.0015f;
 		}
@@ -186,8 +197,12 @@ final class BodyWork {
 		car.tyreWearExact = Math.min(1f, car.tyreWearExact + absSpeed * 2.0e-7f + (sliding ? 0.0005f : 0f));
 		syncCoarse(TYRE_WEAR, car.tyreWearExact);
 		if (car.hasDriveFlag(D_BRAKE)) {
-			car.padWearExact = Math.min(1f, car.padWearExact + absSpeed * 2.5e-6f);
+			car.padWearExact = Math.min(1f, car.padWearExact + absSpeed * Wear.PAD_RATE);
 			syncCoarse(PAD_WEAR, car.padWearExact);
+			if (!world.isClient && car.padWearExact >= Wear.PADS_GONE && absSpeed > 3f && car.age % 12 == 0) {
+				// Steel on the disc
+				car.playSound(GolfGti.GRIND, 0.5f, 0.6f + car.getRandom().nextFloat() * 0.1f);
+			}
 		}
 		if (sliding && car.tyreWearExact >= 1f && car.getRandom().nextFloat() < 0.01f) {
 			// Down to the canvas: one of them lets go

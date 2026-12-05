@@ -37,6 +37,7 @@ final class CarSave {
 		nbt.putFloat("Temp", car.tempExact);
 		nbt.putFloat("TyreWear", car.tyreWearExact);
 		nbt.putFloat("PadWear", car.padWearExact);
+		nbt.putFloat("Coolant", car.coolantExact);
 		if (car.owner != null) {
 			nbt.putUuid("Owner", car.owner);
 			if (car.ownerName != null) {
@@ -93,6 +94,9 @@ final class CarSave {
 		car.tyreWearExact = MathHelper.clamp(nbt.getFloat("TyreWear"), 0f, 1f);
 		car.padWearExact = MathHelper.clamp(nbt.getFloat("PadWear"), 0f, 1f);
 		car.getDataTracker().set(PAD_WEAR, car.padWearExact);
+		// Cars saved before coolant was used up have a full radiator
+		car.coolantExact = nbt.contains("Coolant") ? MathHelper.clamp(nbt.getFloat("Coolant"), 0f, 1f) : 1f;
+		car.getDataTracker().set(COOLANT, car.coolantExact);
 		car.owner = nbt.containsUuid("Owner") ? nbt.getUuid("Owner") : null;
 		car.ownerName = car.owner != null && nbt.contains("OwnerName") ? nbt.getString("OwnerName") : null;
 		car.keyId = nbt.containsUuid("KeyId") ? nbt.getUuid("KeyId") : null;

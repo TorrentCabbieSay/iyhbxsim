@@ -621,8 +621,8 @@ To set off: get in, press **I**, release the handbrake with **Jump**, put the le
 - **Car Key** — use a blank key on a car to claim it and have the key cut; from then on that key locks and unlocks it. A locked car cannot be entered and its boot stays shut. Only the owner can have further keys cut. Crafted from an iron nugget and an iron ingot.
 - **Spare Wheel** — use it on a standing, empty car to replace a lost wheel or a flat tyre. Leather round an iron ingot.
 - **Set of Tyres** — on a standing, empty car: new tyres all round, which clears the wear and any flats. Four leather.
-- **Brake Pads** — pads now wear with braking and worn ones lengthen the stopping distance (up to half the braking is lost); a new set restores it. Coal and iron nuggets (makes two).
-- **Coolant** — seals a burst radiator and brings the temperature down. Lapis lazuli and a water bucket.
+- **Brake Pads** — since 1.35.0 pads wear fast enough to matter: a set lasts something like a quarter of an hour of hard braking. Worn ones lengthen the stopping distance a little, the brake lamp blinks when little is left, and once they are gone steel grinds on the disc and most of the braking goes with it. A new set restores it. Coal and iron nuggets (makes two).
+- **Coolant** — since 1.35.0 it is used up: it boils off as the engine works, in about an hour flat out and far longer driven gently. With less than about half left the needle climbs, with none the engine boils and seizes; the temperature lamp is lit steadily when it is low. In a desert the engine runs a little hotter. A bottle fills it up, seals a burst radiator, which empties in under a minute, and brings the temperature down. Lapis lazuli and a water bucket.
 - **Dyes** — use on the car to respray it.
 - **Iron ingots** — use on a damaged car; each one beats out a quarter of the crush and restores a quarter of the engine.
 
@@ -781,7 +781,7 @@ page, or from the `golf-gti-mod` artifact of a GitHub Actions run.
 To cut a release, set `mod_version` in `gradle.properties`, commit, then push a tag with the same number:
 
 ```
-git tag v1.34.0 && git push origin v1.34.0
+git tag v1.35.0 && git push origin v1.35.0
 ```
 
 The release workflow refuses a tag that differs from `mod_version`, builds the mod and attaches the jar to a new GitHub Release.

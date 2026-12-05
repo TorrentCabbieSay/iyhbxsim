@@ -74,10 +74,12 @@ public final class DashHud {
 		if (car.getTyreWear() > 0.8f || (car.getParts() & (GolfEntity.P_TYRE * 15 | GolfEntity.P_WHEEL * 15)) != 0) {
 			lamp(context, 4, lampX - 14, -15, 1);
 		}
-		if (car.brakeHeat > 0.6f) {
+		// Lit for hot brakes, blinking for pads nearly gone
+		if (car.brakeHeat > 0.6f || car.getPadWear() >= dev.golfgti.entity.Wear.PADS_LOW && slow) {
 			lamp(context, 2, lampX - 28, -15, 1);
 		}
-		if (car.getTemp() > 0.85f && slow) {
+		// Blinking when it boils, lit when the coolant is low
+		if (car.getTemp() > 0.85f && slow || car.getTemp() <= 0.85f && car.getCoolant() < 0.4f) {
 			lamp(context, 1, lampX - 42, -15, 1);
 		}
 		if (car.getEngineState() == GolfEntity.ENGINE_CRANKING || car.isEngineRunning() && (car.getEngineHealth() < 0.3f || car.getRpm() < car.spec.idleRpm * 0.67f)) {

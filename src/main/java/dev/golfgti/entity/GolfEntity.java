@@ -271,6 +271,8 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	/** Coolant temperature: 0 cold, 0.5 normal, 1 boiling. */
 	static final TrackedData<Float> TEMP = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Float> PAD_WEAR = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
+	/** How much coolant is left: 1 full, 0 dry. */
+	static final TrackedData<Float> COOLANT = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Float> TYRE_WEAR = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	static final TrackedData<Float> DIRT = DataTracker.registerData(GolfEntity.class, TrackedDataHandlerRegistry.FLOAT);
 	/** Scraped paint, eight bits each: roof, left side, right side. */
@@ -400,6 +402,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	boolean vandal;
 	float tyreWearExact;
 	float padWearExact;
+	float coolantExact = 1f;
 	/** The player the car was first locked by; nobody else can have a key cut for it. */
 	UUID owner;
 	float dirtExact;
@@ -519,6 +522,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		builder.add(TEMP, 0f);
 		builder.add(TYRE_WEAR, 0f);
 		builder.add(PAD_WEAR, 0f);
+		builder.add(COOLANT, 1f);
 		builder.add(DIRT, 0f);
 		builder.add(SCRAPES, 0);
 		builder.add(BLOOD, 0);
@@ -816,6 +820,10 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	public float getTemp() {
 		return this.dataTracker.get(TEMP);
+	}
+
+	public float getCoolant() {
+		return this.dataTracker.get(COOLANT);
 	}
 
 	public float getPadWear() {

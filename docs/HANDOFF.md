@@ -768,3 +768,14 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game: a limb off a living zombie, stains on player and weapon, bleeding to death, both dressings,
   villagers fleeing, gossiping and refusing to trade, a towed zombie hauled and hurt. Not checked: dragging a body
   and the boot, severing under the wheel, the kneeling and crawling poses, a towed creature ending as a body.
+
+## 1.35.0: pads and coolant that are needed
+
+- Both were items with nothing to do: pads took hours of braking to wear and cost at most half the braking, and the
+  engine never ran hot unless the radiator was holed. The numbers are now in `entity/Wear` (`WearTest`).
+- Pads wear six times as fast; `Wear.padBite` replaces the old `1 - 0.5 * wear`, and past `PADS_GONE` the brakes
+  grind and keep 30%. The brake lamp blinks from `PADS_LOW`.
+- Coolant is a level (`GolfEntity.COOLANT`, `coolantExact`, saved as `Coolant`; absent means full). It boils off with
+  load (`Wear.boilOff`), runs out of a holed radiator, and its lack raises the temperature the thermostat holds
+  (`Wear.shortageHeat`). The bottle and the workshop fill it.
+- Not checked in-game: only the build and the unit tests were run.
