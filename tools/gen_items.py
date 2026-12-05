@@ -38,11 +38,34 @@ for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.s
 for name, make in (("machete", item_icons.machete), ("fire_axe", item_icons.fire_axe), ("sledgehammer", item_icons.sledgehammer),
                    ("brass_knuckles", item_icons.brass_knuckles)):
     item(name, make(), model=False)
+    base = {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name}}
+    if name == "brass_knuckles":
+        # Not held but worn: in a hand the game draws the hand itself with them on it (client/render/KnucklesModel)
+        gone = {"scale": [0, 0, 0]}
+        base = {"parent": "minecraft:item/generated", "textures": base["textures"],
+                "display": {view: gone for view in ("thirdperson_righthand", "thirdperson_lefthand", "firstperson_righthand", "firstperson_lefthand")}}
     # With blood on it, the same weapon under a second layer that gen_gore.py draws
-    write("%s/models/item/%s.json" % (ASSETS, name), {"parent": "minecraft:item/handheld", "textures": {"layer0": "golfgti:item/" + name},
-                                                      "overrides": [{"predicate": {"golfgti:bloody": 1}, "model": "golfgti:item/%s_bloody" % name}]})
-    write("%s/models/item/%s_bloody.json" % (ASSETS, name), {"parent": "minecraft:item/handheld",
-                                                             "textures": {"layer0": "golfgti:item/" + name, "layer1": "golfgti:item/%s_blood" % name}})
+    write("%s/models/item/%s.json" % (ASSETS, name), dict(base, overrides=[{"predicate": {"golfgti:bloody": 1}, "model": "golfgti:item/%s_bloody" % name}]))
+    write("%s/models/item/%s_bloody.json" % (ASSETS, name), dict(base, textures={"layer0": "golfgti:item/" + name, "layer1": "golfgti:item/%s_blood" % name}))
+
+
+def worn_knuckles(bloody):
+    """The sheet the knuckles on a hand are cut from: cast brass, pitted, bright on its edges; and the same after use."""
+    from PIL import Image
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            n = ((x * 374761393 + y * 668265263) ^ 0x5bd1e995) * 1274126177 & 0xFFFF
+            b = 0.78 + 0.3 * n / 65535.0 + (0.12 if x % 6 == 0 or y % 8 == 0 else 0.0)
+            rgb = (min(255, int(206 * b)), min(255, int(164 * b)), int(64 * b))
+            if bloody and (n >> 3) % 5 < 3 and y > 3:
+                rgb = (int(120 + 40 * n / 65535.0), 10, 14)
+            img.putpixel((x, y), rgb + (255,))
+    return img
+
+
+save(worn_knuckles(False), "%s/textures/entity/brass_knuckles.png" % ASSETS)
+save(worn_knuckles(True), "%s/textures/entity/brass_knuckles_bloody.png" % ASSETS)
 # icons whose models are written elsewhere (or committed by hand)
 item("fuel_canister", item_icons.fuel_canister(), model=False)
 item("owners_manual", item_icons.owners_manual(), model=False)

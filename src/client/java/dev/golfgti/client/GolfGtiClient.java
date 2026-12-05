@@ -71,6 +71,7 @@ public class GolfGtiClient implements ClientModInitializer {
 			helper.register(woundLayer(renderer));
 			if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player) {
 				helper.register(new dev.golfgti.client.render.BloodLayer(player));
+				helper.register(new dev.golfgti.client.render.KnucklesModel(player));
 			}
 		});
 		for (net.minecraft.item.Item weapon : new net.minecraft.item.Item[] {GolfGti.MACHETE, GolfGti.FIRE_AXE, GolfGti.SLEDGEHAMMER, GolfGti.BRASS_KNUCKLES}) {

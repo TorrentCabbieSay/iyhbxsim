@@ -847,3 +847,8 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `gen_sounds.py`; the click, the round going in and the cases falling are the shotgun's sounds at a higher pitch.
 - Brass knuckles are `WeaponItem.Kind.BRASS_KNUCKLES`: blunt, reach 1.9, punch 5, hook 6. The one exception made
   for them is in `Melee.pierce` (armour is not crushed by a fist). Icon in `item_icons.py`, blood in `gen_gore.py`.
+- They are worn, not held. Their item model has scale 0 in every hand view, so the game draws nothing for the item;
+  `client/render/KnucklesModel` puts a band and four studs on the arm instead: as a feature on players seen from
+  outside, and from `PlayerEntityRendererMixin` (`renderArm`) on the arm seen from within, which
+  `HeldItemRendererMixin` has drawn as for an empty hand. Only players get it: a mob that picks them up shows nothing.
+  Checked in-game in first person (at rest, guarding, swinging) and from outside; not with a slim skin or left-handed.
