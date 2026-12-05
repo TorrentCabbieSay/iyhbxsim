@@ -114,6 +114,8 @@ public class GolfGti implements ModInitializer {
 	public static final Item SHOTGUN = Registry.register(Registries.ITEM, id("shotgun"), new dev.golfgti.combat.ShotgunItem());
 	public static final Item BUCKSHOT_SHELL = Registry.register(Registries.ITEM, id("buckshot_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.BUCKSHOT));
 	public static final Item SLUG_SHELL = Registry.register(Registries.ITEM, id("slug_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.SLUG));
+	public static final Item REVOLVER = Registry.register(Registries.ITEM, id("revolver"), new dev.golfgti.combat.RevolverItem());
+	public static final Item MAGNUM_ROUND = Registry.register(Registries.ITEM, id("magnum_round"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.MAGNUM));
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item CAR_KEY = Registry.register(Registries.ITEM, id("car_key"), new Item(new Item.Settings().maxCount(1)));
 	public static final Item OWNERS_MANUAL = Registry.register(Registries.ITEM, id("owners_manual"), new dev.golfgti.item.ManualItem(new Item.Settings().maxCount(1)));
@@ -179,6 +181,12 @@ public class GolfGti implements ModInitializer {
 	public static final SoundEvent SHOTGUN_DRY = sound("shotgun_dry");
 	public static final SoundEvent SHELL_DROP = sound("shell_drop");
 	public static final SoundEvent SHOT_IMPACT = sound("shot_impact");
+	public static final SoundEvent REVOLVER_FIRE = sound("revolver_fire");
+	public static final SoundEvent REVOLVER_COCK = sound("revolver_cock");
+	public static final SoundEvent REVOLVER_OPEN = sound("revolver_open");
+	public static final SoundEvent REVOLVER_EJECT = sound("revolver_eject");
+	public static final SoundEvent REVOLVER_LOAD = sound("revolver_load");
+	public static final SoundEvent REVOLVER_CLOSE = sound("revolver_close");
 	public static final SoundEvent BODY_CRUSH = sound("body_crush");
 	public static final SoundEvent GORE_SPLAT = sound("gore_splat");
 	public static final SoundEvent WIND = sound("wind");
@@ -271,6 +279,8 @@ public class GolfGti implements ModInitializer {
 				entries.add(SHOTGUN);
 				entries.add(BUCKSHOT_SHELL);
 				entries.add(SLUG_SHELL);
+				entries.add(REVOLVER);
+				entries.add(MAGNUM_ROUND);
 			})
 			.build());
 
@@ -325,13 +335,7 @@ public class GolfGti implements ModInitializer {
 		ServerPlayNetworking.registerGlobalReceiver(TrackRequestPayload.ID, (payload, context) -> TrackRelay.request(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(TrackChunkPayload.ID, (payload, context) -> TrackRelay.receive(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.StrikePayload.ID, (payload, context) -> dev.golfgti.combat.Melee.strike(context.player(), payload));
-		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.GunPayload.ID, (payload, context) -> {
-			if (payload.load()) {
-				dev.golfgti.combat.ShotgunItem.load(context.player());
-			} else {
-				dev.golfgti.combat.ShotgunItem.trigger(context.player());
-			}
-		});
+		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.GunPayload.ID, (payload, context) -> dev.golfgti.combat.ShotgunItem.act(context.player(), payload.action()));
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register(dev.golfgti.combat.Melee::guard);
 		dev.golfgti.combat.Trauma.register();
 		dev.golfgti.entity.Drag.register();
