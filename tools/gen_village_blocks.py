@@ -352,6 +352,90 @@ def velvet_rope():
     recipe("velvet_rope", ["GWG", "G G"], {"G": "gold_nugget", "W": "red_wool"}, 2)
 
 
+STAGE_LIGHT_COLOURS = ((255, 79, 176), (79, 216, 255), (160, 96, 255), (255, 176, 64))  # StageLightBlock.COLOURS
+
+
+def stage_light():
+    """A spotlight hung from the ceiling: a stem, a dark can and a lens of the beam's colour, one model a colour."""
+    variants = {}
+    for i, colour in enumerate(STAGE_LIGHT_COLOURS):
+        name = "stage_light_%d" % i
+        img = canvas((38, 36, 46), 5, 61 + i)
+        # the can's sides: a rim above and below, cooling slots between
+        rect(img, 0, 0, 15, 0, (70, 66, 82))
+        rect(img, 0, 6, 15, 6, (22, 20, 28))
+        for x in range(1, 16, 3):
+            rect(img, x, 2, x, 4, (16, 14, 20))
+        # the lens, bright in the middle
+        rect(img, 8, 8, 15, 15, shade(colour, -70))
+        rect(img, 9, 9, 14, 14, shade(colour, -10))
+        rect(img, 10, 10, 13, 13, shade(colour, 60))
+        rect(img, 11, 11, 12, 12, (255, 255, 255))
+        save(img, "block", name + ".png")
+        can = {s: ("all", [0, 0, 6, 7]) for s in SIDES} | {"up": ("all", [0, 8, 6, 14]), "down": ("all", [0, 8, 6, 14])}
+        stem = {s: ("all", [6, 8, 8, 10]) for s in SIDES}
+        model(name, {"all": name}, [
+            element((7, 14, 7, 9, 16, 9), stem),
+            element((5, 7, 5, 11, 14, 11), can),
+            element((6, 6, 6, 10, 7, 10), {s: ("all", [8, 8, 12, 9]) for s in SIDES} | {"down": ("all", [8, 8, 16, 16])}, shade_faces=False)])
+        for side in SIDES:
+            variants["colour=%d,facing=%s" % (i, side)] = {"model": "golfgti:block/" + name}
+    write_json({"variants": variants}, ASSETS, "blockstates", "stage_light.json")
+    write_json({"parent": "golfgti:block/stage_light_0"}, ASSETS, "models", "item", "stage_light.json")
+    loot("stage_light")
+    recipe("stage_light", ["III", "IGI", " P "], {"I": "iron_nugget", "G": "glowstone_dust", "P": "glass_pane"}, 2)
+
+
+def club_speaker():
+    """A loudspeaker cabinet: black vinyl, a bass cone and a tweeter behind cloth, a lamp that is lit while it plays."""
+    side = canvas((30, 28, 34), 4, 71)
+    for x, y in ((0, 0), (15, 0), (0, 15), (15, 15)):
+        side.putpixel((x, y), (92, 88, 100, 255))
+    rect(side, 5, 7, 10, 8, (14, 12, 16))                                       # a carrying grip
+    save(side, "block", "club_speaker_side.png")
+    states = {}
+    for on in (True, False):
+        name = "club_speaker" if on else "club_speaker_off"
+        front = canvas((24, 22, 28), 3, 72)
+        rect(front, 0, 0, 15, 0, (60, 56, 68)); rect(front, 0, 15, 15, 15, (60, 56, 68))
+        rect(front, 0, 0, 0, 15, (60, 56, 68)); rect(front, 15, 0, 15, 15, (60, 56, 68))
+        for cx, cy, radius in ((7.5, 9.5, 4.6), (7.5, 3.0, 1.6)):
+            for x in range(16):
+                for y in range(16):
+                    d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                    if d <= radius:
+                        ring = d / radius
+                        front.putpixel((x, y), shade((70, 68, 78), int(-46 * (1 - ring)) + (18 if ring > 0.8 else 0)))
+        front.putpixel((13, 2), (255, 79, 176, 255) if on else (70, 30, 54, 255))
+        save(front, "block", name + "_front.png")
+        write_json({"parent": "minecraft:block/orientable", "textures": {
+            "top": "golfgti:block/club_speaker_side", "side": "golfgti:block/club_speaker_side", "front": "golfgti:block/%s_front" % name}},
+            ASSETS, "models", "block", name + ".json")
+        for facing, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+            states["facing=%s,on=%s" % (facing, "true" if on else "false")] = dict({"model": "golfgti:block/" + name}, **({"y": y} if y else {}))
+    write_json({"variants": states}, ASSETS, "blockstates", "club_speaker.json")
+    block_item("club_speaker")
+    loot("club_speaker")
+    recipe("club_speaker", ["WWW", "WNW", "WWW"], {"W": "black_wool", "N": "note_block"})
+
+
+def stage_curtain():
+    """A drop of red velvet in folds, a few pixels thick, hung against the wall behind a stage."""
+    img = Image.new("RGBA", (16, 16))
+    folds = (-34, -12, 10, 22, 6, -18, -40, -16, 8, 24, 10, -14, -36, -10, 12, 0)
+    for x in range(16):
+        for y in range(16):
+            img.putpixel((x, y), shade((150, 20, 44), folds[x] + (-10 if y == 15 else 0) + ((x * 5 + y * 3) % 4) * 2))
+    save(img, "block", "stage_curtain.png")
+    edge = ("all", [0, 0, 2, 16])
+    model("stage_curtain", {"all": "stage_curtain"}, [element(
+        (0, 0, 14, 16, 16, 16), {"north": "all", "south": "all", "east": edge, "west": edge, "up": ("all", [0, 0, 16, 2]), "down": ("all", [0, 14, 16, 16])})])
+    facing_state("stage_curtain")
+    block_item("stage_curtain")
+    loot("stage_curtain")
+    recipe("stage_curtain", ["WWW", "WWW"], {"W": "red_wool"}, 6)
+
+
 def flat_item(name, rows, colours):
     """An item drawn from rows of letters, each a colour; a dot is clear."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -436,6 +520,17 @@ NAMES = {
     "entity.golfgti.dancer": ("Dancer", "Танцовщица"),
     "item.golfgti.bartender_spawn_egg": ("Bartender Spawn Egg", "Яйцо призыва бармена"),
     "item.golfgti.dancer_spawn_egg": ("Dancer Spawn Egg", "Яйцо призыва танцовщицы"),
+    "entity.golfgti.streetwalker": ("Streetwalker", "Ночная бабочка"),
+    "item.golfgti.streetwalker_spawn_egg": ("Streetwalker Spawn Egg", "Яйцо призыва ночной бабочки"),
+    "golfgti.streetwalker.offer": ("%s: %s emeralds", "%s: %s изумрудов"),
+    "golfgti.streetwalker.service.company": ("A kiss and a cuddle", "Поцелуй и объятия"),
+    "golfgti.streetwalker.service.quick": ("A quick one", "По-быстрому"),
+    "golfgti.streetwalker.service.night": ("The whole night", "На всю ночь"),
+    "golfgti.streetwalker.leave": ("Not tonight", "Не сегодня"),
+    "message.golfgti.streetwalker_short": ("%s wants %s emeralds for that", "%s хочет за это %s изумрудов"),
+    "message.golfgti.streetwalker_coming": ("%s takes your emeralds and comes over", "%s берёт изумруды и подходит"),
+    "message.golfgti.streetwalker_refund": ("%s gives your emeralds back", "%s возвращает изумруды"),
+    "message.golfgti.streetwalker_done": ("%s leaves you feeling wonderful", "После %s вы чувствуете себя прекрасно"),
     "block.golfgti.velvet_rope": ("Velvet Rope", "Бархатный канат"),
     "item.golfgti.vip_pass": ("Vanilla Unicorn VIP Pass", "VIP-пропуск «Vanilla Unicorn»"),
     "item.golfgti.champagne": ("Champagne", "Шампанское"),
@@ -445,8 +540,28 @@ NAMES = {
     "message.golfgti.private_dance": ("A private dance: you feel wonderful", "Приватный танец: вы чувствуете себя прекрасно"),
     "message.golfgti.dancer_coming": ("%s is coming over to you", "%s идёт к вам"),
     "gamerule.vanillaUnicornAdult": ("Vanilla Unicorn: adult VIP room", "Vanilla Unicorn: VIP-зал для взрослых"),
-    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie and a private dance includes a lap dance",
-                                                 "Танцовщица VIP-зала в белье, а приватный танец включает танец на коленях"),
+    "gamerule.vanillaUnicornAdult.description": ("The VIP room's dancer wears lingerie or goes topless, strips for tips, and a private dance includes a lap dance; streetwalkers come out in the villages at night",
+                                                 "Танцовщица VIP-зала в белье или топлес, раздевается за чаевые, а приватный танец включает танец на коленях; по ночам в деревнях выходят ночные бабочки"),
+    "block.golfgti.stage_light": ("Stage Light", "Сценический прожектор"),
+    "block.golfgti.club_speaker": ("Club Speaker", "Клубная колонка"),
+    "block.golfgti.stage_curtain": ("Stage Curtain", "Сценический занавес"),
+    "message.golfgti.dancer_busy": ("%s is busy just now", "%s сейчас занята"),
+    "message.golfgti.dancer_chosen": ("%s takes the podium", "%s выходит на подиум"),
+    "golfgti.dancer.title": ("Choose your dancer", "Выберите танцовщицу"),
+    "golfgti.dancer.costume": ("Costume", "Костюм"),
+    "golfgti.dancer.costume.sequins": ("Sequins", "Пайетки"),
+    "golfgti.dancer.costume.bodysuit": ("Bodysuit", "Боди"),
+    "golfgti.dancer.costume.bikini": ("Bikini", "Бикини"),
+    "golfgti.dancer.costume.lingerie": ("Lingerie", "Бельё"),
+    "golfgti.dancer.costume.topless": ("Topless", "Топлес"),
+    "message.golfgti.dancer_tips": ("Tips: %s of %s emeralds", "Чаевые: %s из %s изумрудов"),
+    "message.golfgti.dancer_top": ("%s takes her bra off", "%s снимает лифчик"),
+    "message.golfgti.dancer_strips": ("%s takes everything off", "%s раздевается догола"),
+    "golfgti.dancer.choose": ("Ask for %s", "Позвать: %s"),
+    "golfgti.dancer.touch": ("Touch her breast: %s emeralds", "Потрогать её грудь: %s изумрудов"),
+    "message.golfgti.dancer_touch": ("%s lets you touch her breast", "%s даёт вам потрогать свою грудь"),
+    "subtitles.golfgti.club_music": ("Club music plays", "Играет клубная музыка"),
+    "subtitles.golfgti.club_tip": ("Tip taken", "Чаевые приняты"),
     "entity.golfgti.hit_part": ("Vehicle", "Машина"),
     "entity.golfgti.car_trailer": ("Car Trailer", "Автомобильный прицеп"),
 }
@@ -466,9 +581,10 @@ def names():
 
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
-                  unicorn_sign, dance_pole, velvet_rope, vip_room, car_dealer, garage_mechanic, bartender, dancer):
+                  unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain,
+                  car_dealer, garage_mechanic, bartender, dancer):
         build()
-    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg"):
+    for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg", "streetwalker_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")
     names()
     print("village blocks and shopkeepers written")

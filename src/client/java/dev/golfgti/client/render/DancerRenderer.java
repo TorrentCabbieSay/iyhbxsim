@@ -2,6 +2,7 @@ package dev.golfgti.client.render;
 
 import dev.golfgti.GolfGti;
 import dev.golfgti.village.DancerEntity;
+import dev.golfgti.village.Figure;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -12,8 +13,8 @@ import net.minecraft.util.math.RotationAxis;
 /** Draws a dancer going round her pole. She herself stays where she is: only the figure turns. */
 public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel> {
 	/** One skin a look and a costume, in the orders of {@link DancerEntity#look()} and {@link DancerEntity#costume()}: tools/dancer_art.py. */
-	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red"};
-	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie"};
+	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red", "ebony", "silver"};
+	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street"};
 	private static final Identifier[][] TEXTURES = new Identifier[LOOKS.length][COSTUMES.length];
 
 	static {
@@ -40,6 +41,12 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 			matrices.translate(-x, 0f, -z);
 		}
 		super.setupTransforms(dancer, matrices, animationProgress, bodyYaw, tickDelta, scale);
+	}
+
+	@Override
+	protected void scale(DancerEntity dancer, MatrixStack matrices, float amount) {
+		float height = Figure.of(dancer.look()).height();
+		matrices.scale(height, height, height);
 	}
 
 	@Override

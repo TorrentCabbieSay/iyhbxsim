@@ -948,3 +948,113 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Checked in-game: the costume, both phases of the dance from the guest's place and from the side, and the rule
   switched off mid-dance (she was back in her stage costume at once). The coloured squares that may fill the view
   then are the guest's own speed and regeneration particles, not the model.
+
+## 1.48.0: the club's lights, music, choice of dancer and soft bust
+
+- `village/Club.java` registers what is new: `stage_light` and `club_speaker` (the mod's first blocks with block
+  entities), `stage_curtain`, four sound events and the two payloads of the dancer choice. `gen_village.py` puts
+  them in the template: black concrete for the ceiling in place of the froglights, three lights before the stage
+  and one over the aisle, the curtain behind the poles, a speaker on the stage and one in the VIP room.
+- Beams: `StageLightRenderer` draws two cones and a pool on `RenderLayer.getDragonRays()` (additive, no depth
+  write), each triangle in both windings. `StageLightBlockEntity.haze` (client ticker) measures how far the beam
+  falls and spawns dust in it.
+- Music: `ClubSound` (client) picks the loudest loaded speaker, casts two rays at it and crossfades two looping
+  streams started together, `club_music` and `club_music_muffled`, plus `club_crowd`. It keeps the time the track
+  has run in real time; `DancerModel.time` and the lights go by `ClubSound.clock`. The routines were made whole
+  numbers of sways (25 ticks = 2 beats): lengths 200/125/150/200.
+- The track is synthesised in `gen_sounds.py` (`club_music`, 16 bars, 40 s exactly, tails wrapped round the loop).
+- Choice: a non-emerald use of a VIP dancer sends `OpenDancerChoicePayload`; `DancerChoiceScreen` shows four
+  client-only `DancerEntity` figures; `ChooseDancerPayload` ends in `DancerEntity.choose`. The VIP dancer keeps a
+  name for each look (`LookNames`) and the costume asked for (`AskedCostume`, -1 for the default).
+- Bust: `village/Bounce.java` is the spring (tested in `BounceTest`); `DancerModel.bounce` rebuilds the chest's
+  place in the world as the renderer draws it and turns the lag into pitch, yaw and shift of `bust_right/left`.
+- Checked in-game (dev server and client under Xvfb, the club placed on a stone platform): lights, curtain and
+  beams render; the audio written by OpenAL was full-range in the room, 98% below 150 Hz outside the wall and
+  silent 54 blocks away; the choice screen opened, Ruby in a bikini was asked for and the server had her look,
+  name and costume; a tip brought the private dance. The bust's lag was logged at 0.2 to 2.5 sixteenths on the
+  pole before the gains were lowered by a fifth; the final gains were not looked at again in-game.
+- Not checked: the music by ear (no sound card here), two clients, a village-generated club, the other palettes.
+
+## 1.49.0: a bra for the lingerie, and a topless costume
+
+- The lingerie skin had no bra, only a heart in the costume's colour with a gold tassel on each breast, which read
+  as bare breasts with pink, purple or teal nipples. `dancer_art.py` now paints it a lace bra (cups on the bust
+  boxes, straps and a back band on the chest), and has a fifth costume, `topless`: the same below the chest, the
+  bust bare, a 2x2 nipple in the new `nipple` material, which is the look's own skin darkened and reddened.
+- `DancerEntity.TOPLESS = 4`, `ALL_COSTUMES = 5`: the appearance packs the costume modulo five now. Costumes from
+  `VIP_COSTUME` up need the game rule, in `choose`, in `vipCostume` and in the choice screen.
+- Checked in-game under Xvfb: the choice screen with five costumes, both new skins on the podium.
+
+
+
+## 1.50.0: the VIP room's dancer strips for tips
+
+- `DancerEntity` counts the emeralds a VIP dancer is handed (`Tips`, `SinceTip` in her NBT). `Tipping.stripped(tips)`
+  gives the costume they have her down to: `TOPLESS` from `Tipping.TOP` (15), the new `NUDE` (5) from `Tipping.ALL`
+  (30); `vipCostume` puts that before whatever was asked for. The count is cleared `DRESS_TICKS` (3600) after
+  the last tip and when another look is chosen. A sneaking guest hands over the rest of the thirty in one use.
+- `nude` is a sixth sheet of `dancer_art.py`: every part skin (the `bare` switch of `part`), the bust as topless,
+  a navel, a tuft in her hair's colour, the heels kept. It cannot be asked for in the choice screen or by its
+  payload (`choose` refuses anything above `TOPLESS`).
+- Checked in-game under Xvfb: 30 emeralds handed over sneaking, `Tips` 30 on the server, the nude sheet drawn.
+
+## 1.51.0: streetwalkers in the villages
+
+- `StreetwalkerEntity` extends `DancerEntity` for its figure, looks and renderer, and replaces what she does:
+  `DancerEntity.mobTick` now calls `live()`, which she overrides. Two modes are hers, `STREET` (5) and `EMBRACE`
+  (6), with poses `corner` and `embrace` in `DancerModel`; `COMING` is shared. Her costume is a seventh sheet,
+  `street` (`STREET_COSTUME` 6), painted by `street()` in `dancer_art.py`.
+- `Streets` brings them out: every 200 ticks at night in the overworld, for each player within 48 blocks of a
+  bell (a `MEETING` point of interest) with fewer than two of them about it, one is put on the ground within 14
+  blocks of the bell. Those are `Passing` and are discarded by day once no player is within 24 blocks; one from
+  the egg or `/summon` stays. All are discarded while `vanillaUnicornAdult` is off.
+- `Services` holds the three offers, their prices (5, 12, 30) and how long each keeps the screen dark.
+  `OpenServicesPayload` opens `ServicesScreen`; `ChooseServicePayload` comes back and `buy` checks reach, state
+  and emeralds on the server. `InterludePayload` starts the client's `Interlude`, a black fill over the HUD
+  fading in and out. The acts are deliberately not modelled or animated: an embrace, then the dark.
+- Checked in-game under Xvfb: the list opened, 30 of 64 emeralds taken for the whole night, the embrace, the
+  dark screen, the effects after; a bell set down at night brought out two, and the rule turned off removed them.
+
+## 1.52.0: what is seen of a streetwalker's services
+
+- `DancerModel.embrace` now sways and has a kiss every few seconds (lean, head over, heel up). A new mode
+  `AFTER` (7) with the pose `tidy` follows `EMBRACE` for `AFTER_TICKS` (70): a hand at her hair, one smoothing
+  her skirt; it ends with the blown kiss and `STREET`. The effects are given as `AFTER` begins.
+- `Services.COMPANY` sends no `InterludePayload`: the whole of it is the embrace, seen. The other two fade as
+  before, and `Interlude` draws hearts rising over the dark, swelling on a heartbeat.
+- The acts are still not modelled or animated, on purpose: what is animated is what leads in and what follows.
+
+## 1.53.0: touching the VIP dancer's breast
+
+- `DancerChoiceScreen` has a button (adult rule only) sending `TouchDancerPayload`; `DancerEntity.touch` checks
+  the room, reach and `Tipping.TOUCH` (45) emeralds in the inventory, takes them and sets her `COMING` with
+  `touchPaid`. On arrival `come()` swings the guest's hand and sends status `TOUCH` (82); `leave()` refunds if
+  she never arrived. The emeralds do not count as tips.
+- Client: `react` holds her hands behind her head for `TOUCH_TICKS`; `bounce` gives the left `Bounce` four
+  `push`es, ten ticks apart, in the chest's own frame.
+
+
+
+## 1.54.0: the body under the costume
+
+- `tools/dancer_art.py` has `body_chest`, `body_waist`, `body_hips`, `body_arm`, `body_forearm`, `body_thigh`,
+  `body_shin`: each gives how much lighter or darker a pixel of bare skin is. `skin()` lays them over the nude
+  sheet, and `body_chest` over the topless one. A new material `areola` rings the nipple; the bare bust is shaded
+  round. The other costumes' sheets are unchanged.
+- No genital detail is drawn, on purpose: a patch of hair and the creases of the hips are all there is.
+
+
+## 1.56.0: builds, more looks, more that moves, more routines
+
+- `DancerEntity.LOOKS` is 6 (`ebony` with the hair `curls`, `silver` with `braid`): `tools/dancer_art.py` paints
+  them, `DancerRenderer.LOOKS` names them, `DancerModel` has the two hair parts. A VIP dancer saved with four
+  look names gets the other two when she next settles.
+- `village/Figure.java` is the build of each look. `DancerModel.apply` scales `pelvis`, `belly` (the boxes of the
+  hips and waist are now children of those joints, so that scaling them does not scale what they carry), bust,
+  cheeks and legs; `DancerRenderer.scale` her height.
+- `DancerModel.Soft` holds a `Bounce` for each side of the bust, each cheek and the hair. `bounce()` walks the
+  frame from hips to chest to head and sets cheeks (and the width of the thighs, undone on the shins), bust,
+  and the hanging hair parts.
+- Routines at the pole, in order: `ROUND SPIN WAVE CLIMB TWERK LEAN FLOOR KNEEL`; `CYCLE` 1375 ticks. A pose has a
+  new slot `RAISE`, added to the hips' height whatever `GROUND` is (on her knees the shins lie on the floor).
+\n

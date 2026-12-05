@@ -363,9 +363,8 @@ def vanilla_unicorn(pal):
     p.door(X0, 1, 6, "west")
     roof(p, X0, X1, Z0, Z1, 4)
     p.decor(X0 - 1, 4, 6, "unicorn_sign")
-    # pink light let into the ceiling
-    for x, z in ((8, 3), (8, 9), (11, 6), (13, 6)):
-        p.put(x, 5, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    # dark overhead: the room is lit by its stage and its bar, not from the ceiling
+    p.fill(X0 + 1, X1 - 1, 5, 5, Z0 + 1, Z1 - 1, "minecraft:black_concrete")
     # aisle from the door to the stage
     p.fill(6, 10, 1, 1, 6, 6, "minecraft:magenta_carpet")
     # the stage across the back, lit at its front corners, a pole from floor to ceiling at each end
@@ -377,6 +376,15 @@ def vanilla_unicorn(pal):
         for y in (2, 3, 4):
             p.decor(13, y, z, "dance_pole")
         p.npc("dancer", 13.5 - 0.6, 2, z + 0.5, -90.0)
+    # a velvet drop behind the stage, a speaker at its foot between the poles
+    for z in range(2, 11):
+        for y in (2, 3, 4):
+            p.decor(14, y, z, "stage_curtain")
+    p.put(14, 2, 6, "golfgti:club_speaker", {"facing": "west", "on": "true"})
+    # spotlights on the ceiling before the stage, turned to it: one to each pole and one between
+    for z, colour in ((4, 0), (6, 2), (8, 1)):
+        p.put(11, 4, z, "golfgti:stage_light", {"facing": "east", "colour": str(colour)})
+    p.put(8, 4, 6, "golfgti:stage_light", {"facing": "east", "colour": "3"})
     # the bar along the north wall: the barman is shut in behind the counter with his barrels
     for x in range(6, 11):
         p.put(x, 1, 4, pal["counter"])
@@ -433,6 +441,11 @@ def vip_room(p, X0, X1, Z0, Z1):
     for y in (-2, -1):
         p.decor(13, y, 4, "dance_pole")
     p.npc("dancer", 13.5 - 0.6, -2, 4.5, -90.0, vip=True)
+    for z in (3, 4, 5):
+        for y in (-2, -1):
+            p.decor(14, y, z, "stage_curtain")
+    p.put(11, -1, 4, "golfgti:stage_light", {"facing": "east", "colour": "0"})
+    p.put(14, -3, 6, "golfgti:club_speaker", {"facing": "west", "on": "true"})
     for z in (3, 4, 5):
         p.stairs(10, -3, z, "west", block=sofa)
     # the host's bar in the corner, shut in as the barman is upstairs

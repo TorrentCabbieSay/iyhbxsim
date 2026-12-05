@@ -47,6 +47,11 @@ public class GolfGtiClient implements ClientModInitializer {
 		EntityModelLayerRegistry.registerModelLayer(dev.golfgti.client.render.DancerModel.LAYER, dev.golfgti.client.render.DancerModel::data);
 		EntityRendererRegistry.register(Village.BARTENDER, context -> new ShopNpcRenderer<>(context, ShopNpcModel.BARTENDER, true, "bartender"));
 		EntityRendererRegistry.register(Village.DANCER, dev.golfgti.client.render.DancerRenderer::new);
+		EntityRendererRegistry.register(Village.STREETWALKER, dev.golfgti.client.render.DancerRenderer::new);
+		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenServicesPayload.ID, (payload, context) -> context.client().setScreen(new ServicesScreen(payload.walker())));
+		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.InterludePayload.ID, (payload, context) -> Interlude.begin(payload.ticks()));
+		ClientTickEvents.END_CLIENT_TICK.register(Interlude::tick);
+		HudRenderCallback.EVENT.register(Interlude::render);
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
 		EntityRendererRegistry.register(GolfGti.DYNAMITE_STICK, dev.golfgti.client.render.DynamiteRenderer::new);
 		dev.golfgti.client.render.DynamiteRenderer.register();
@@ -65,6 +70,8 @@ public class GolfGtiClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenDealerPayload.ID, (payload, context) -> context.client().setScreen(new DealerScreen(payload.dealer())));
+		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenDancerChoicePayload.ID, (payload, context) -> context.client().setScreen(new DancerChoiceScreen(payload)));
+		net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(dev.golfgti.village.Club.STAGE_LIGHT_ENTITY, dev.golfgti.client.render.StageLightRenderer::new);
 		GolfEntity.clientScrape = CrashFx::scrape;
 		GolfEntity.clientActionSender = action -> ClientPlayNetworking.send(new CarActionPayload(action));
 		GolfEntity.clientSmashSender = pos -> ClientPlayNetworking.send(new SmashPayload(pos));
@@ -120,8 +127,10 @@ public class GolfGtiClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(Swordplay::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(RainCars::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(CabinAcoustics::listen);
+		ClientTickEvents.END_CLIENT_TICK.register(ClubSound::tick);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			CarSounds.clear();
+			ClubSound.stop();
 			dev.golfgti.client.render.MirrorRenderer.release();
 		});
 		HudRenderCallback.EVENT.register(DashHud::render);

@@ -252,14 +252,71 @@ is not used up. Using the rope without a pass says where to get one.
 - A dancer has the room's podium to herself. An emerald handed to her buys a **private dance**: she leaves her
   pole, comes over to you and dances for you alone for twenty seconds (another emerald keeps her at it), then
   goes back. As she begins you get regeneration for twenty seconds and speed for two minutes.
-- Since 1.47.0 the VIP room is for adults: its dancer wears lingerie (stockings and garters, a thong, a heart
-  with a tassel on each breast) instead of her stage costume, and her private dance has turns of a lap dance,
+- Since 1.47.0 the VIP room is for adults: its dancer wears lingerie (a lace bra, stockings and garters, a thong;
+  until 1.49.0 a heart with a tassel on each breast in place of the bra) instead of her stage costume, and her private dance has turns of a lap dance,
   close to you with her back turned. Nothing more explicit than that. `/gamerule vanillaUnicornAdult false`
   puts her back in her stage costume and leaves the lap dance out.
 - Sofas, a low table and a red carpet. The Velvet Rope can also be crafted (gold nuggets and red wool) and works
   the same wherever it is put.
 
 ![The VIP room](docs/village_vip_room.png)
+
+#### Lights, music and the choice of dancer (since 1.48.0)
+
+- The room is dark overhead and lit from its stage. **Stage Lights** hang from the ceiling: each throws a beam
+  of its colour that leans the way the light faces, sweeps about and flares on the beat, with motes drifting in
+  it. Using a light changes its colour (pink, cyan, violet, amber). A **Stage Curtain** of red velvet hangs
+  behind the stage and the VIP podium.
+- A **Club Speaker** plays the club's music, 96 beats to the minute, on the jukebox volume slider. With nothing
+  between you and a speaker you hear the track and the murmur of the house; through a wall or a closed door
+  only the kick and the bass come through, and from the street it fades out some 25 blocks away. Using a speaker
+  turns it off and on.
+- The dancers keep time: a step to every beat while the music is heard. A tip is answered with a sound of its
+  own.
+- In the VIP room, use the dancer with anything but an emerald in hand to **choose who dances**: the four are
+  shown dancing under their names, with the costume below (lingerie only where `vanillaUnicornAdult` is on).
+  The one asked for takes the podium at once; an emerald then buys her private dance as before.
+- Since 1.49.0 there is a fifth costume in that choice, **Topless**: the lingerie without its bra, her breasts
+  bare and her nipples a deeper shade of her own skin. It is offered, like the lingerie, only where
+  `vanillaUnicornAdult` is on; with the rule off she is back in her stage costume.
+- Since 1.50.0 the VIP room's dancer **strips for tips**. The emeralds handed to her are counted: at 15 her bra
+  comes off, at 30 everything but her heels. One emerald goes with each use; sneaking, you hand over all she
+  still wants at once. The count shows as you tip. She dresses again, and the count starts over, three minutes
+  after the last tip, or when another dancer is asked for. Only where `vanillaUnicornAdult` is on.
+- Since 1.51.0 **streetwalkers** come out in the villages at night: up to two near the bell of any village a
+  player is in, gone again with the day (there is a spawn egg for one who stays). She waits on her corner and
+  beckons whoever comes near. Use her and she says what she offers: a kiss and a cuddle for 5 emeralds, a
+  quick one for 12, the whole night for 30. Paid, she comes over and puts her arms about you; the act itself
+  is not shown: the screen goes dark, the longer the dearer, and you come out of it the better: a little
+  regeneration for the first, health and speed for the second, and for the third full health and hunger,
+  absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
+  `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.56.0 the dancers differ in more than colouring. There are six looks, the two new ones dark-skinned
+  with a cloud of black curls and tanned with a silver plait; and each look has a build of its own: height,
+  bust, waist, hips and legs (`village/Figure.java`). More of her moves as she does: her cheeks are weights on
+  springs as her bust is, the thighs give under them, and hanging hair trails and swings by the same physics
+  and is flung out in a spin. At the pole there are four more routines: a wave run down her body, a twerk, a
+  lean back from the pole with a leg swung up, and floor work on her knees and on all fours.
+- Since 1.55.0 the cleft between a bare dancer's cheeks and the underside between her legs are in shadow,
+  deepest along the middle, where before they were flat skin.
+- Since 1.54.0 a bare dancer's body is painted in more detail: collarbones and breastbone, ribs under the
+  bust, the bust rounded with an areola about each nipple, a deeper navel and the lines of the belly, hip
+  bones and the creases running in from them, a trimmed patch of hair, and behind, the spine, shoulder
+  blades, the dimples above the hips and the folds under the cheeks; knees, calves, elbows and wrists too.
+- Since 1.53.0 the VIP room's choice screen has a button beside the one that asks for a dancer: for 45 emeralds the dancer on the
+  podium comes over and lets you touch her breast. She holds still with her hands behind her head, your hand
+  goes out, and the side you touch is pressed and bounces on its spring. If she cannot reach you the emeralds
+  come back. Only where `vanillaUnicornAdult` is on.
+- Since 1.52.0 there is more to see of it. In her arms she sways with you and leans in to kiss you, a heel
+  kicked up behind her. A kiss and a cuddle is just that and is shown through; for the other two the kiss
+  leads into the dark, hearts drift up over it in time with a heartbeat, and as the light comes back she is
+  putting her hair and her skirt straight before she blows you a kiss and goes back to her corner. The act
+  itself is still not shown.
+- The dancers' bust is no longer rigid: each side is a weight on a spring carried by the chest, so it lags,
+  bounces and settles with every step, spin, climb and drop, and hangs forward when she bends over.
+- The bartender also sells stage lights (2 for 5), a speaker (10) and curtain (6 for 3); all three can be crafted.
+
+![The stage](docs/village_club_stage.png)
 
 On a superflat world there is no depth for the room: the building's test command leaves it without a floor there.
 

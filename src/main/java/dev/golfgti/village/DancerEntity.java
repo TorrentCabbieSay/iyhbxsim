@@ -1,7 +1,10 @@
 package dev.golfgti.village;
 
+import dev.golfgti.net.OpenDancerChoicePayload;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
@@ -14,10 +17,13 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
@@ -29,16 +35,25 @@ import net.minecraft.world.World;
  * A dancer of the Vanilla Unicorn. She keeps to her pole, facing it: the turn round it is drawn, not moved. She
  * has a look, a costume and a name of her own, kept with her. An emerald handed to her is a tip, answered with
  * a blown kiss or a wave; the dancer of the VIP room leaves her pole for it, comes over to the guest and dances
- * for him alone before going back.
+ * for him alone before going back. Who dances in the VIP room is the guest's to say: used with anything but an
+ * emerald, she offers the choice of the four and of what is worn.
  */
 public class DancerEntity extends PathAwareEntity {
 	/** How far in front of her the pole stands, in blocks: the template puts her so, and the renderer turns her about it. */
 	public static final float POLE = 0.6f;
 	/** How many looks there are (hair, its style, eyes, colour) and how many costumes to each. */
-	public static final int LOOKS = 4;
+	public static final int LOOKS = 6;
 	public static final int COSTUMES = 3;
-	/** One more, not among those she may have for her own: lingerie, for the VIP room where the game rule allows it. */
+	/** Two more, not among those she may have for her own, for the VIP room where the game rule allows them: lingerie, and the same without its bra. */
 	public static final int VIP_COSTUME = 3;
+	public static final int TOPLESS = 4;
+	/** Nothing but her heels: not to be asked for, but tipped for. */
+	public static final int NUDE = 5;
+	/** Not the club's: what {@link StreetwalkerEntity} wears. */
+	public static final int STREET_COSTUME = 6;
+	public static final int ALL_COSTUMES = 7;
+	/** Ticks after the last tip before she dresses again and the count starts over. */
+	private static final int DRESS_TICKS = 3600;
 	/** What she is doing: {@link #mode()}. */
 	public static final int ON_POLE = 0;
 	public static final int COMING = 1;
@@ -46,19 +61,33 @@ public class DancerEntity extends PathAwareEntity {
 	public static final int RETURNING = 3;
 	/** A private dance has turns of this: close to the guest, her back to him. */
 	public static final int LAP = 4;
+	/** Those of {@link StreetwalkerEntity}: waiting on her corner, and in a client's arms. */
+	public static final int STREET = 5;
+	public static final int EMBRACE = 6;
+	/** After it: she puts her hair and her skirt to rights. */
+	public static final int AFTER = 7;
 	/** How she answers a tip: sent to the clients as an entity status. */
 	public static final byte KISS = 80;
 	public static final byte WAVE = 81;
+	/** A guest who paid for it has his hand on her breast. */
+	public static final byte TOUCH = 82;
 	public static final float REACTION_TICKS = 36f;
+	public static final float TOUCH_TICKS = 50f;
 
 	private static final TrackedData<Integer> APPEARANCE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
-	private static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
+	protected static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
 	private static final String VIP = "Vip";
 	private static final String LOOK = "Look";
 	private static final String COSTUME = "Costume";
 	private static final String HOME = "PoleHome";
 	private static final String HOME_YAW = "PoleYaw";
+	private static final String LOOK_NAMES = "LookNames";
+	private static final String ASKED_COSTUME = "AskedCostume";
+	private static final String TIPS = "Tips";
+	private static final String SINCE_TIP = "SinceTip";
+	/** How near a guest must be to say who dances. */
+	private static final double ASK_REACH = 8.0;
 	/** How long a private dance lasts, how long she may take to reach the guest, and how near him she stops. */
 	private static final int DANCE_TICKS = 400;
 	private static final int LAP_TICKS = 100;
@@ -72,6 +101,14 @@ public class DancerEntity extends PathAwareEntity {
 	private boolean chosen;
 	/** The costume that is hers; what she is seen in may be the VIP room's instead. */
 	private int ownCostume;
+	/** In the VIP room: what each of the looks is called there, and the costume a guest asked for, if any did. */
+	private final String[] lookNames = new String[LOOKS];
+	private int askedCostume = -1;
+	/** In the VIP room: the emeralds she has been tipped since she last dressed, and how long ago the last was. */
+	private int tips;
+	private int sinceTip;
+	/** The guest she is walking over to has paid to touch her. */
+	private boolean touchPaid;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -100,28 +137,36 @@ public class DancerEntity extends PathAwareEntity {
 
 	/** Which costume she wears. */
 	public int costume() {
-		return this.dataTracker.get(APPEARANCE) / LOOKS % (COSTUMES + 1);
+		return this.dataTracker.get(APPEARANCE) / LOOKS % ALL_COSTUMES;
 	}
 
 	public int mode() {
 		return this.dataTracker.get(MODE);
 	}
 
-	private void setMode(int mode) {
+	protected void setMode(int mode) {
 		this.dataTracker.set(MODE, mode);
 	}
 
-	private void setAppearance(int look, int costume) {
-		this.dataTracker.set(APPEARANCE, Math.floorMod(look, LOOKS) + LOOKS * Math.floorMod(costume, COSTUMES + 1));
+	protected void setAppearance(int look, int costume) {
+		this.dataTracker.set(APPEARANCE, Math.floorMod(look, LOOKS) + LOOKS * Math.floorMod(costume, ALL_COSTUMES));
 	}
 
 	@Override
 	protected void mobTick() {
 		super.mobTick();
+		live();
+	}
+
+	/** What she does each tick. */
+	protected void live() {
 		if (!this.settled) {
 			settle();
 		}
-		int costume = this.vip && adult() ? VIP_COSTUME : this.ownCostume;
+		if (this.tips > 0 && ++this.sinceTip > DRESS_TICKS) {
+			this.tips = 0;
+		}
+		int costume = this.vip ? vipCostume() : this.ownCostume;
 		if (costume() != costume) {
 			setAppearance(look(), costume);
 		}
@@ -162,7 +207,111 @@ public class DancerEntity extends PathAwareEntity {
 			this.home = getPos();
 			this.homeYaw = getYaw();
 		}
+		if (this.vip) {
+			nameLooks(others);
+		}
 		this.settled = true;
+	}
+
+	/** In the VIP room any of the looks may be asked for: each has a name there, none of them a neighbour's. */
+	private void nameLooks(List<DancerEntity> others) {
+		List<String> free = new ArrayList<>(Arrays.asList(NAMES));
+		for (DancerEntity other : others) {
+			if (other.hasCustomName()) {
+				free.remove(other.getCustomName().getString());
+			}
+		}
+		if (this.lookNames[look()] == null) {
+			this.lookNames[look()] = getCustomName().getString();
+		}
+		for (String name : this.lookNames) {
+			free.remove(name);
+		}
+		for (int look = 0; look < LOOKS; look++) {
+			if (this.lookNames[look] == null) {
+				this.lookNames[look] = free.isEmpty() ? NAMES[this.random.nextInt(NAMES.length)] : free.remove(this.random.nextInt(free.size()));
+			}
+		}
+	}
+
+	/** What the VIP room's dancer wears: what was asked for, or else lingerie where the world allows it. */
+	private int vipCostume() {
+		int stripped = adult() ? Tipping.stripped(this.tips) : -1;
+		if (stripped >= 0) {
+			return stripped;
+		}
+		if (this.askedCostume < 0) {
+			return adult() ? VIP_COSTUME : this.ownCostume;
+		}
+		return this.askedCostume >= VIP_COSTUME && !adult() ? this.ownCostume : this.askedCostume;
+	}
+
+	/** The VIP room's dancer has been handed so many emeralds: they count towards what she takes off. */
+	private void tipped(PlayerEntity player, int given) {
+		if (!this.vip || !adult()) {
+			return;
+		}
+		int before = this.tips;
+		this.tips = Math.min(Tipping.ALL, this.tips + given);
+		this.sinceTip = 0;
+		if (Tipping.stripped(this.tips) != Tipping.stripped(before)) {
+			player.sendMessage(Text.translatable(this.tips >= Tipping.ALL ? "message.golfgti.dancer_strips" : "message.golfgti.dancer_top", getDisplayName()), false);
+			if (getWorld() instanceof ServerWorld world) {
+				world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.2, getZ(), 12, 0.4, 0.6, 0.4, 0.0);
+			}
+		} else if (this.tips < Tipping.ALL) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_tips", this.tips, Tipping.ALL), true);
+		}
+	}
+
+	/** A guest of the VIP room pays to touch her breast: she takes the emeralds, comes over and lets him. */
+	public void touch(ServerPlayerEntity player) {
+		if (!this.vip || !this.settled || !adult() || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
+			return;
+		}
+		if (mode() != ON_POLE) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			return;
+		}
+		if (!player.getAbilities().creativeMode) {
+			if (player.getInventory().count(Items.EMERALD) < Tipping.TOUCH) {
+				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), Tipping.TOUCH), true);
+				return;
+			}
+			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), Tipping.TOUCH, player.playerScreenHandler.getCraftingInput());
+		}
+		this.touchPaid = true;
+		this.guest = player;
+		this.timer = WALK_TICKS;
+		setMode(COMING);
+		playSound(Club.TIP, 0.7f, 1.0f);
+		player.sendMessage(Text.translatable("message.golfgti.streetwalker_coming", getDisplayName()), true);
+	}
+
+	/** A guest of the VIP room has said who is to dance and in what: she is on the podium at once. */
+	public void choose(ServerPlayerEntity player, int look, int costume) {
+		if (!this.vip || !this.settled || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH
+				|| look < 0 || look >= LOOKS || costume < 0 || costume > TOPLESS || costume >= VIP_COSTUME && !adult()) {
+			return;
+		}
+		if (mode() != ON_POLE) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			return;
+		}
+		boolean other = look != look();
+		if (other) {
+			// The tips were the other's
+			this.tips = 0;
+		}
+		this.askedCostume = costume;
+		setAppearance(look, vipCostume());
+		setCustomName(Text.literal(this.lookNames[look]));
+		if (getWorld() instanceof ServerWorld world) {
+			world.spawnParticles(other ? ParticleTypes.POOF : ParticleTypes.HEART, getX(), getY() + 1.0, getZ(), other ? 14 : 4, 0.3, 0.6, 0.3, 0.02);
+			world.sendEntityStatus(this, WAVE);
+		}
+		playSound(Club.TIP, 0.5f, 1.3f);
+		player.sendMessage(Text.translatable("message.golfgti.dancer_chosen", getDisplayName()), true);
 	}
 
 	private void keepToPole() {
@@ -187,6 +336,16 @@ public class DancerEntity extends PathAwareEntity {
 			this.timer = DANCE_TICKS;
 			setMode(PRIVATE);
 			treat(this.guest);
+			if (this.touchPaid) {
+				this.touchPaid = false;
+				face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
+				this.guest.swingHand(Hand.MAIN_HAND, true);
+				this.guest.sendMessage(Text.translatable("message.golfgti.dancer_touch", getDisplayName()), false);
+				if (getWorld() instanceof ServerWorld world) {
+					world.sendEntityStatus(this, TOUCH);
+					world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.4, getZ(), 8, 0.3, 0.3, 0.3, 0.0);
+				}
+			}
 			return;
 		}
 		if (this.timer <= 0) {
@@ -232,17 +391,25 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	/** Whether the world allows the VIP room its lingerie and lap dance. */
-	private boolean adult() {
+	protected boolean adult() {
 		return getWorld().getGameRules().getBoolean(Village.ADULT_RULE);
 	}
 
 	private void leave() {
+		if (this.touchPaid) {
+			// She never got to him: he has his emeralds back
+			this.touchPaid = false;
+			if (this.guest != null && !this.guest.getAbilities().creativeMode) {
+				this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Tipping.TOUCH));
+				this.guest.sendMessage(Text.translatable("message.golfgti.streetwalker_refund", getDisplayName()), true);
+			}
+		}
 		this.guest = null;
 		this.timer = WALK_TICKS;
 		setMode(RETURNING);
 	}
 
-	private void face(float yaw) {
+	protected void face(float yaw) {
 		setYaw(yaw);
 		setBodyYaw(yaw);
 		setHeadYaw(yaw);
@@ -261,15 +428,35 @@ public class DancerEntity extends PathAwareEntity {
 	@Override
 	protected ActionResult interactMob(PlayerEntity player, Hand hand) {
 		ItemStack held = player.getStackInHand(hand);
-		if (!isAlive() || player.isSpectator() || !held.isOf(Items.EMERALD)) {
+		if (!isAlive() || player.isSpectator()) {
+			return ActionResult.PASS;
+		}
+		if (!held.isOf(Items.EMERALD)) {
+			if (!this.vip || hand != Hand.MAIN_HAND) {
+				return ActionResult.PASS;
+			}
+			if (player instanceof ServerPlayerEntity guest && this.settled) {
+				if (mode() == ON_POLE) {
+					ServerPlayNetworking.send(guest, new OpenDancerChoicePayload(getId(), look(), costume(), adult(), List.of(this.lookNames)));
+				} else {
+					player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+				}
+			}
+			return ActionResult.success(getWorld().isClient);
+		}
+		if (hand == Hand.OFF_HAND && this.vip && !player.getMainHandStack().isOf(Items.EMERALD)) {
+			// The other hand has asked who dances: what this one holds is not a tip
 			return ActionResult.PASS;
 		}
 		if (getWorld() instanceof ServerWorld world) {
-			held.decrementUnlessCreative(1, player);
+			// Sneaking, he hands over all she still wants for taking everything off
+			int given = this.vip && adult() && player.isSneaking() && this.tips < Tipping.ALL ? Math.min(held.getCount(), Tipping.ALL - this.tips) : 1;
+			held.decrementUnlessCreative(given, player);
 			world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 1.6, getZ(), 5, 0.4, 0.3, 0.4, 0.0);
-			playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.2f);
+			playSound(Club.TIP, 0.7f, 0.95f + 0.1f * this.random.nextFloat());
 			world.sendEntityStatus(this, this.random.nextBoolean() ? KISS : WAVE);
 			if (this.vip && this.settled) {
+				tipped(player, given);
 				if ((mode() == PRIVATE || mode() == LAP) && this.guest == player) {
 					// Another emerald keeps her dancing
 					this.timer = DANCE_TICKS;
@@ -285,9 +472,15 @@ public class DancerEntity extends PathAwareEntity {
 		return ActionResult.success(getWorld().isClient);
 	}
 
+	/** Client side, for a figure shown in a list and not in the world: this look, this costume, dancing. */
+	public void show(int look, int costume) {
+		setAppearance(look, costume);
+		setMode(PRIVATE);
+	}
+
 	@Override
 	public void handleStatus(byte status) {
-		if (status == KISS || status == WAVE) {
+		if (status == KISS || status == WAVE || status == TOUCH) {
 			this.reaction = status;
 			this.reactionAge = this.age;
 		} else {
@@ -303,6 +496,16 @@ public class DancerEntity extends PathAwareEntity {
 			nbt.putInt(LOOK, look());
 			nbt.putInt(COSTUME, this.ownCostume);
 		}
+		if (this.lookNames[0] != null) {
+			NbtList names = new NbtList();
+			for (String name : this.lookNames) {
+				names.add(NbtString.of(name));
+			}
+			nbt.put(LOOK_NAMES, names);
+		}
+		nbt.putInt(ASKED_COSTUME, this.askedCostume);
+		nbt.putInt(TIPS, this.tips);
+		nbt.putInt(SINCE_TIP, this.sinceTip);
 		if (this.home != null) {
 			nbt.putDouble(HOME + "X", this.home.x);
 			nbt.putDouble(HOME + "Y", this.home.y);
@@ -320,6 +523,14 @@ public class DancerEntity extends PathAwareEntity {
 			setAppearance(nbt.getInt(LOOK), this.ownCostume);
 			this.chosen = true;
 		}
+		NbtList names = nbt.getList(LOOK_NAMES, NbtElement.STRING_TYPE);
+		// A list from before there were so many looks is shorter: the rest are named when she settles
+		for (int look = 0; look < Math.min(LOOKS, names.size()); look++) {
+			this.lookNames[look] = names.getString(look);
+		}
+		this.askedCostume = nbt.contains(ASKED_COSTUME) ? MathHelper.clamp(nbt.getInt(ASKED_COSTUME), -1, TOPLESS) : -1;
+		this.tips = MathHelper.clamp(nbt.getInt(TIPS), 0, Tipping.ALL);
+		this.sinceTip = nbt.getInt(SINCE_TIP);
 		if (nbt.contains(HOME + "X")) {
 			this.home = new Vec3d(nbt.getDouble(HOME + "X"), nbt.getDouble(HOME + "Y"), nbt.getDouble(HOME + "Z"));
 			this.homeYaw = nbt.getFloat(HOME_YAW);
