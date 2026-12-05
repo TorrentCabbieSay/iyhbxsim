@@ -102,6 +102,9 @@ class Palette:
         if material == "nipple":                    # her own skin, deeper and rosier: never a colour of the costume
             r, g, b = self.skin
             return tone((int(r * 0.8), int(g * 0.58), int(b * 0.56)), f)
+        if material == "areola":                    # between the two
+            r, g, b = self.skin
+            return tone((int(r * 0.9), int(g * 0.76), int(b * 0.74)), f)
         if material == "net":
             return tone(NET, f) if (x + y) % 4 == 0 or (x - y) % 4 == 0 else tone(self.skin, f - 0.05)
         raise ValueError(material)
@@ -251,7 +254,11 @@ def bust(costume, side, face, x, y, w, h):
             return "cloth"
         return "cloth"
     if costume in ("topless", "nude"):              # bare
-        return "nipple" if face == "front" and x in (3, 4) and y in (4, 5) else "skin"
+        if face == "front" and x in (3, 4) and y in (4, 5):
+            return "nipple"
+        if face == "front" and (x in (3, 4) and y in (3, 6) or x in (2, 5) and y in (4, 5)):
+            return "areola"
+        return "skin"
     if face == "front":
         if abs(x - 3.5) <= y * 0.7 + 0.5:
             return "accent" if abs(x - 3.5) > y * 0.7 - 0.5 or y == h - 1 else "cloth"
@@ -404,6 +411,128 @@ def head(s, p):
             s.put(x, y, strand(hair, x, y - HAIR_ROWS[0]))
 
 
+# ---------------------------------------------------------------- the body under the costume
+# Bare skin is not one flat colour: each gives how much lighter or darker a pixel of skin is for what lies
+# under it. They are laid over the parts of the nude sheet, and over the chest of the topless one.
+def body_chest(face, x, y, w, h):
+    m = min(x, w - 1 - x)                           # from the nearer side
+    if face == "front":
+        if y == 1 and 2 <= m <= 6:
+            return -0.10                            # the collarbones, and the light on them
+        if y == 2 and 2 <= m <= 6:
+            return 0.06
+        if m == 7:
+            return -0.09 if y <= 2 else -0.05       # the notch of the throat, the breastbone
+        if y >= h - 2 and 1 <= m <= 3:
+            return -0.06 if (x + y) % 2 == 0 else -0.02                 # ribs under the bust
+        if m == 0:
+            return -0.08
+    if face == "back":
+        if m == 7:
+            return -0.10                            # the spine
+        if 2 <= y <= 6 and m == 3:
+            return -0.07                            # the shoulder blades
+        if 2 <= y <= 6 and m == 4:
+            return 0.05
+        if y == 0 and 1 <= m <= 5:
+            return 0.05
+    return 0.0
+
+
+def body_waist(face, x, y, w, h):
+    m = min(x, w - 1 - x)
+    if face == "front":
+        if m == 1:
+            return -0.07                            # the flanks
+        if m == 3 and 1 <= y <= 4:
+            return -0.035                           # a trace of muscle either side of the middle
+        if y == h - 1 and 2 <= m <= 4:
+            return 0.04                             # the swell of the belly below the navel
+    if face == "back":
+        if m == w // 2 - 1:
+            return -0.10                            # the spine, and the hollow either side of it
+        if m == w // 2 - 2:
+            return 0.05
+        if y == h - 1 and m == 2:
+            return -0.13                            # the two dimples above the hips
+    return 0.0
+
+
+def body_hips(face, x, y, w, h):
+    m = min(x, w - 1 - x)
+    if face == "front":
+        if y in (0, 1) and m in (2, 3):
+            return 0.08                             # the hip bones
+        if y >= 2 and m == y + 1:
+            return -0.09                            # the creases running down and in from them
+        if y >= 2 and m == y + 2:
+            return 0.04
+    if face == "back":
+        if m == w // 2 - 1 and y >= h // 2:
+            return -0.13                            # where the cheeks part
+        if y == 0 and m == 5:
+            return -0.08
+    if face in ("left", "right") and y >= 2 and x in (1, 2):
+        return 0.05                                 # the round of the hip
+    return 0.0
+
+
+def body_arm(face, x, y, w, h):
+    if face in ("front", "left", "right") and y <= 1:
+        return 0.06                                 # the shoulder
+    if face == "front" and y == h - 1:
+        return -0.06                                # the crook of the elbow
+    if face == "back" and y >= h - 2:
+        return -0.05 if y == h - 1 else 0.05        # the point of it
+    return 0.0
+
+
+def body_forearm(face, x, y, w, h):
+    if y == h - 3:
+        return -0.05                                # the wrist
+    if face == "front" and x == w // 2 and y < h - 4:
+        return 0.04
+    return 0.0
+
+
+def body_thigh(face, x, y, w, h):
+    m = min(x, w - 1 - x)
+    if face == "front":
+        if y >= h - 3 and m >= w // 2 - 2:
+            return 0.07 if y < h - 1 else -0.05     # the knee
+        if m == w // 2 - 1 and y < h - 4:
+            return 0.04                             # the long muscle of the thigh
+        if m == 0:
+            return -0.05
+    if face == "back":
+        if y == 0:
+            return -0.10                            # the fold under the cheek
+        if y == h - 1:
+            return -0.08                            # the back of the knee
+        if m >= w // 2 - 1 and 2 <= y <= h - 4:
+            return 0.04
+    return 0.0
+
+
+def body_shin(face, x, y, w, h):
+    m = min(x, w - 1 - x)
+    if face == "front":
+        if y <= 1 and m >= w // 2 - 1:
+            return 0.08                             # the kneecap
+        if y == 2:
+            return -0.04
+        if m == w // 2 - 1 and y > 2:
+            return 0.05                             # the shin bone
+    if face == "back":
+        if 2 <= y <= h // 2 and m >= w // 2 - 1:
+            return 0.07                             # the calf
+        if y == h // 2 + 1:
+            return -0.04
+    if y >= h - 4 and m == 0:
+        return -0.05                                # the ankle narrows
+    return 0.0
+
+
 def skin(look, costume):
     """The sheet of one dancer in one costume."""
     p = Palette(look, costume)
@@ -411,31 +540,38 @@ def skin(look, costume):
     head(s, p)
     c = p.costume
 
-    def part(box, fn, extra=None, bare=True):
+    def part(box, fn, extra=None, bare=True, body=None):
         def colour(face, x, y, w, h):
             # Nude, every part is skin whatever its costume would put there; the bust says for itself
             material = "skin" if c == "nude" and bare else fn(c, face, x, y, w, h)
             col = p.colour(material, face, x, y, w, h)
+            if body and material == "skin" and (c == "nude" or c == "topless" and box is CHEST):
+                col = tone(col, body(face, x, y, w, h))
             return extra(face, x, y, w, h, col) if extra else col
         s.paint(box, colour)
-    part(CHEST, chest)
+    part(CHEST, chest, body=body_chest)
 
     def belly(face, x, y, w, h, col):
         if face == "front" and (c == "nude" or waist(c, face, x, y, w, h) == "skin"):
             if (x, y) in ((5, 3), (6, 3)):
                 return tone(p.skin, -0.28)                                                            # navel
+            if c == "nude" and (x, y) in ((5, 2), (6, 2)):
+                return tone(p.skin, -0.1)                                                             # the hood of it
+            if c == "nude" and (x, y) in ((5, 4), (6, 4)):
+                return tone(p.skin, 0.1)
             if x in (0, w - 1):
                 return tone(p.skin, -0.2)                                                             # the waist turns away
             if x in (5, 6) and y < 3:
                 return tone(p.skin, 0.06)
         return col
-    part(WAIST, waist, belly)
+    part(WAIST, waist, belly, body=body_waist)
 
     def groin(face, x, y, w, h, col):
-        if c == "nude" and face == "front" and x in (w // 2 - 1, w // 2) and y in (h - 2, h - 1):
-            return tone(p.hair, -0.15)
+        m = min(x, w - 1 - x)
+        if c == "nude" and face == "front" and (y == h - 2 and m >= w // 2 - 2 or y == h - 1 and m == w // 2 - 1):
+            return tone(p.hair, -0.15 if (x + y) % 2 == 0 else -0.28)                                 # a trimmed patch of hair
         return col
-    part(HIPS, hips, groin)
+    part(HIPS, hips, groin, body=body_hips)
     for side in (0, 1):
         def cup(face, x, y, w, h, col, side=side):
             if face == "front":
@@ -443,6 +579,10 @@ def skin(look, costume):
                 if bust(c, side, face, x, y, w, h) == "gold":
                     return col
                 if bust(c, side, face, x, y, w, h) == "skin" or inner:
+                    if c in ("topless", "nude") and not inner:
+                        # Bare, it is round: light on the upper slope, shade at the outer edge and underneath
+                        outer = x == (0 if side == 0 else w - 1)
+                        return tone(p.skin, (0.09 if y in (1, 2) and 2 <= x <= 5 else 0.02) - (0.08 if outer else 0.0) - (0.14 if y == h - 1 else 0.0))
                     return tone(p.skin, -0.18 if inner else 0.04 - 0.02 * y)                          # cleavage
                 if y == h - 1:
                     return tone(col, -0.2)
@@ -460,10 +600,10 @@ def skin(look, costume):
                 return tone(col, -0.12)
             return col
         part(BUTT[side], lambda cc, face, x, y, w, h, side=side: butt(cc, side, face, x, y, w, h), cheek)
-    part(ARM, arm)
-    part(FOREARM, forearm)
-    part(THIGH, thigh)
-    part(SHIN, shin)
+    part(ARM, arm, body=body_arm)
+    part(FOREARM, forearm, body=body_forearm)
+    part(THIGH, thigh, body=body_thigh)
+    part(SHIN, shin, body=body_shin)
     s.paint(TOE, lambda face, x, y, w, h: p.colour("sole" if face == "bottom" else "boot", face, 9, y, w, h))
     s.paint(HEEL, lambda face, x, y, w, h: p.colour("sole", face, x, y, w, h))
     return s.image()

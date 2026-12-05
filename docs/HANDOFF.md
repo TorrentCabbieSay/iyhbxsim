@@ -1033,3 +1033,13 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Client: `react` holds her hands behind her head for `TOUCH_TICKS`; `bounce` gives the left `Bounce` four
   `push`es, ten ticks apart, in the chest's own frame.
 
+
+
+## 1.54.0: the body under the costume
+
+- `tools/dancer_art.py` has `body_chest`, `body_waist`, `body_hips`, `body_arm`, `body_forearm`, `body_thigh`,
+  `body_shin`: each gives how much lighter or darker a pixel of bare skin is. `skin()` lays them over the nude
+  sheet, and `body_chest` over the topless one. A new material `areola` rings the nipple; the bare bust is shaded
+  round. The other costumes' sheets are unchanged.
+- No genital detail is drawn, on purpose: a patch of hair and the creases of the hips are all there is.
+\n

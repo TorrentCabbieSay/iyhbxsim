@@ -291,6 +291,10 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.54.0 a bare dancer's body is painted in more detail: collarbones and breastbone, ribs under the
+  bust, the bust rounded with an areola about each nipple, a deeper navel and the lines of the belly, hip
+  bones and the creases running in from them, a trimmed patch of hair, and behind, the spine, shoulder
+  blades, the dimples above the hips and the folds under the cheeks; knees, calves, elbows and wrists too.
 - Since 1.53.0 the VIP room's choice screen has a button beside the one that asks for a dancer: for 45 emeralds the dancer on the
   podium comes over and lets you touch her breast. She holds still with her hands behind her head, your hand
   goes out, and the side you touch is pressed and bounces on its spring. If she cannot reach you the emeralds
