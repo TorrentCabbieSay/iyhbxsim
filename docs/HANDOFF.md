@@ -1069,5 +1069,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   it first each frame.
 - `UsePose` with `BipedUseMixin` and `HeldUseMixin` poses the arm in third and first person while a dressing or
   the champagne is used.
-- `FlutterParticle` is the particle of `fizz` and `fibre`; `wisp`, `Streak`, and the redrawn blood and droplets
+- `FlutterParticle` is the particle of `fizz` and `fibre`; `wisp`, `Streak` and the redrawn water droplets
   come from `tools/gen_fx.py`.
+- 1.57.1 put the blood in flight back as it was in 1.56.0 (`BloodParticle`, four `blood_N` frames): the redrawn
+  drops, strings and mist of 1.57.0 looked wrong in play.

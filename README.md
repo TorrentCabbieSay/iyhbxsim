@@ -294,7 +294,7 @@ is not used up. Using the rope without a pass says where to get one.
 - Since 1.57.0 more than the vehicles has been redone. The machete, fire axe, sledgehammer and brass knuckles
   are solid models in the hand, not flat sprites; the club's speaker, stage lights, pole, curtain, rope and the
   oil drum are remodelled; seven item icons are redrawn. Shopkeepers move as they stand, bandaging and drinking
-  have poses of their own, blood and droplets are redrawn and there are new particles (fizz, fibre, wisp), and
+  have poses of their own, water droplets are redrawn (blood is as it was, since 1.57.1) and there are new particles (fizz, fibre, wisp), and
   the sounds that are not a vehicle's are new.
 - Since 1.56.0 the dancers differ in more than colouring. There are six looks, the two new ones dark-skinned
   with a cloud of black curls and tanned with a silver plait; and each look has a build of its own: height,

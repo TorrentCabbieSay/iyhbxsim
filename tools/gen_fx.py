@@ -224,52 +224,6 @@ def chain(points, r0, r1, rise=0.0):
     return stamps
 
 
-def drop_sprite(h, k=9.0):
-    """A drop of blood from its height field: a dark edge, saturated red body, a hard wet highlight."""
-    h = blur(h, 1)
-    cover = smooth(0.0, 0.07, h)
-    n3 = normals(h, k)
-    diff = np.clip(n3[0] * LIGHT[0] + n3[1] * LIGHT[1] + n3[2] * LIGHT[2], 0, 1)
-    depth = np.clip(h / max(float(h.max()), 1e-3), 0, 1)
-    t = np.clip(0.18 + 0.5 * diff + 0.45 * np.sqrt(depth) - 0.35, 0, 1) / 0.75
-    rgb = ramp(np.clip(t, 0, 1), [(0.0, (62, 0, 4)), (0.35, (122, 3, 9)), (0.7, (182, 12, 18)), (1.0, (226, 38, 36))])
-    spec = spec_of(n3, 26.0) * smooth(0.12, 0.4, depth)
-    rgb = rgb + (np.array([1.0, 0.9, 0.88]) - rgb) * spec[..., None] * 0.95
-    return rgba(np.clip(rgb, 0, 1), cover * (0.9 + 0.1 * depth))
-
-
-def gen_blood_drops():
-    """Six frames for the blood: a bead, a drop, a streak while it is fast, a string that breaks up, and a mist."""
-    n = 32
-    ys = np.linspace(-0.9, 0.8, 8)
-    frames = [
-        dome(n, [(0.0, 0.02, 0.5, 0.5)]),
-        dome(n, chain([(0.0, y) for y in np.linspace(-0.88, 0.45, 8)], 0.06, 0.4, 0.05)),
-    ]
-    # the streak: a full head, a long thin tail
-    pts = [(0.05 * math.sin(t * 3), -0.95 + 1.8 * t) for t in np.linspace(0, 1, 16)]
-    frames.append(dome(n, [(px, py, 0.04 + 0.19 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1.0 - 0.45 * t), 0.06 + 0.19 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1.0 - 0.45 * t))
-                           for (px, py), t in zip(pts, np.linspace(0, 1, 16))]))
-    # a string with beads on it
-    string = []
-    for t in np.linspace(0, 1, 28):
-        r = 0.075 + 0.15 * math.exp(-((t - 0.2) / 0.07) ** 2) + 0.13 * math.exp(-((t - 0.55) / 0.06) ** 2) + 0.1 * math.exp(-((t - 0.85) / 0.05) ** 2)
-        string.append((0.18 * math.sin(t * 4.2) - 0.05, -0.92 + 1.84 * t, r, r * 1.1))
-    frames.append(dome(n, string))
-    # the string has come apart into beads of its own
-    beads = [(-0.1, -0.8, 0.15), (0.12, -0.45, 0.2), (-0.05, -0.05, 0.16), (0.1, 0.3, 0.12), (-0.12, 0.62, 0.09), (0.22, -0.2, 0.05), (-0.22, 0.15, 0.05), (0.02, 0.88, 0.05)]
-    frames.append(dome(n, [(bx, by, r, r * 1.2) for bx, by, r in beads]))
-    for k, h in enumerate(frames):
-        save(drop_sprite(h), os.path.join(PART, "blood_%d.png" % k))
-    # a fine mist: a soft, uneven cloud of red
-    x, y = grid(n)
-    r = np.sqrt(x * x + y * y)
-    cloud = (1.0 - smooth(0.25, 0.95, r)) * (0.35 + 0.65 * fbm(n, 611, 4, 3))
-    shade = lit(blur(cloud, 1), 6.0)
-    rgb = ramp(shade, [(0.0, (110, 0, 8)), (0.6, (168, 6, 14)), (1.0, (214, 26, 26))])
-    save(rgba(rgb, np.clip(cloud * 1.3, 0, 1) * 0.7), os.path.join(PART, "blood_5.png"))
-
-
 def bead_sprite(h, k=7.0):
     """A bead of clear water from its height field: faint in the middle, brighter at the rim, a hard highlight and
     a caustic on the side away from the light."""
@@ -508,6 +462,16 @@ def blot(n, seed, rad=0.6, wobble=0.16, ragged=0.22):
 
 
 def gen_blood():
+    # drops in flight: a dark bead, a little longer than wide, with a wet glint
+    for k in range(4):
+        n = 8
+        x, y = grid(n)
+        r = np.sqrt((x * (1.0 + 0.2 * (k % 2))) ** 2 + (y / (1.0 + 0.15 * k)) ** 2)
+        a = 1.0 - smooth(0.6, 0.95, r)
+        glint = np.exp(-(((x + 0.3) ** 2 + (y + 0.35) ** 2) * 16))
+        v = 0.42 + 0.1 * (1.0 - r) + glint * 0.35
+        save(rgba(np.dstack([v, v * 0.05 + glint * 0.12, v * 0.04 + glint * 0.1]), a), os.path.join(PART, "blood_%d.png" % k))
+
     # where a drop lands: four spots on one sheet, each a small stain with a few specks thrown out round it
     cell = 32
     sheet = np.zeros((cell * 2, cell * 2, 4), np.float32)
@@ -566,7 +530,7 @@ def gen_spill():
 def gen_json():
     os.makedirs(PJSON, exist_ok=True)
     sets = {
-        "blood": ["blood_%d" % i for i in range(6)],
+        "blood": ["blood_%d" % i for i in range(4)],
         "exhaust": ["smoke_%d" % i for i in range(8)],
         "tire_smoke": ["smoke_%d" % i for i in range(8)],
         "smoke_dark": ["smoke_%d" % i for i in range(8)],
@@ -603,7 +567,6 @@ def main():
     gen_fibres()
     gen_effects()
     gen_blood()
-    gen_blood_drops()
     gen_spill()
     gen_json()
     print("wrote particle and effect textures")
