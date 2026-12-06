@@ -314,6 +314,18 @@ is not used up. Using the rope without a pass says where to get one.
   or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
   partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
   `vanillaUnicornAdult` is off.
+- Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
+  position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
+  within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him
+  bent over it, the hands flat on it, and you close behind with your knees bent. The car is held still, and
+  nobody can get in or work on it, until the scene ends. Grown villagers who can see an undressed scene in
+  public (outdoors or in the club) stop and look, each as its own temperament has it: shocked ones say no, step
+  back and some walk off and think a little less of you; amused ones stay, say yes and let hearts fly, and think a
+  little better; the rest hardly care. Watch a villager couple at it through a window or an open door for five
+  seconds and they notice: shocked, they pull apart and dress; amused, he looks round and they go on; or they
+  have not noticed. Villager children take no part in any of it. Every man now has a sex of his own size (length,
+  thickness and sac, the same on every client), your own body included, and your undressed body is painted in
+  the tone nearest your own skin, with the last of the difference tinted. Only where `vanillaUnicornAdult` is on.
 - Since 1.63.0 a scene has more to choose from and an end. **Use** now offers ten acts in two columns, named for
   whom you are with: her (or his) mouth on you, your mouth on her ("cunnilingus") or on him, from behind,
   astride you, you on top, a sixty-nine head to feet, her hand on you, your hand on her or him, and watersports

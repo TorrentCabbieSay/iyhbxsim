@@ -281,6 +281,18 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
                 colour = tone(b.skin, 0.12)
         if b.tan and name == "shin":
             f += -0.05
+    # skin is warmer where it is thin or often rubbed: elbows, knees, knuckles and the tops of the shoulders
+    warm = 0.0
+    if name == "forearm":
+        warm = max(near(Y, 7.1, 0.9), 0.8 * near(Y, 10.7, 0.4) * back)
+    elif name == "arm":
+        warm = 0.6 * near(Y, 0.4, 0.8) * (face == "top")
+    elif name == "thigh":
+        warm = 0.7 * near(Y, 16.9, 0.9) * front
+    elif name == "shin":
+        warm = 0.8 * near(Y, 18.0, 1.0) * front
+    if warm > 0.05:
+        colour = mix(colour if colour is not None else b.skin, b.areola, 0.2 * warm)
     # the fine grain of skin, the blotches of a life outdoors, and hair on the legs and arms of some
     f += 0.012 * (hash01(int(fx), int(fy), b.seed) - 0.5) * 2 + 0.03 * blotch(int(X * 3 + 90 * (n[0] != 0)), int(Y * 3 + 40 * (n[2] > 0)), b.seed)
     if colour is None and b.hairy and not b.female and name in ("forearm", "thigh", "shin", "arm") and hash01(int(fx), int(fy), b.seed + 9) < 0.16 * b.hairy:

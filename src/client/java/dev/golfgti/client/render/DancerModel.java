@@ -810,7 +810,14 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			case dev.golfgti.village.Intimacy.SIXTY_OVER, dev.golfgti.village.Intimacy.STAND_ON_HER, dev.golfgti.village.Intimacy.KNEEL_ON_HIM, dev.golfgti.village.Intimacy.STRADDLE_HER ->
 					// Fitted for her build by DancerPose, where what meets is shown
 					System.arraycopy(DancerPose.joints(pose, beat, figure), 0, p, 0, JOINTS);
-			default -> embrace(time, p);
+			default -> {
+				if (dev.golfgti.village.CarActs.her(pose)) {
+					// Bent over a bonnet, fitted for her build by DancerPose
+					System.arraycopy(DancerPose.joints(pose, beat, figure), 0, p, 0, JOINTS);
+				} else {
+					embrace(time, p);
+				}
+			}
 		}
 		p[GROUND] = 1f;
 		if (moment.tension() > 0f) {

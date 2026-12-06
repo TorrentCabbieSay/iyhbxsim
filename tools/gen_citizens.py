@@ -201,7 +201,11 @@ class Old:
 
 def bare_body(sheet, name, p, female, age):
     muscle, fat, hairy, tan = BODIES[name]
-    b = fa.Build(p["skin"], p["hair"], female, age == "elder", muscle, fat, hairy, tan, seed_of(name))
+    paint_bare(sheet, fa.Build(p["skin"], p["hair"], female, age == "elder", muscle, fat, hairy, tan, seed_of(name)))
+
+
+def paint_bare(sheet, b):
+    """A bare body of this build over the whole of a sheet but its head."""
     for part in fa.PARTS:
         fa.paint(sheet, part, lambda *a, part=part: fa.skin_body(b, part, *a))
     fa.paint_box(sheet, fa.BUST, lambda *a: fa.bare_bust(b, *a))
@@ -239,6 +243,20 @@ def person(name, stripped=False):
         clothed_body(sheet, name, p, female, age, skirt)
     # A cane: a stick with its handle
     fa.paint_box(sheet, fa.CANE, lambda face, x, y, w, h: tone((116, 80, 46) if y > 3 else (70, 48, 30), fa.lit(face, x, y, w, h)))
+    return sheet.image()
+
+
+# The skins of the player's own body, one to each of these tones; village.SkinTone has the same, and picks the nearest to the skin of
+# the player's face and tints what is left over
+PLAYER_TONES = [(250, 220, 196), PALE, FAIR, (216, 168, 128), TAN, OLIVE, BROWN, DARK]
+PLAYER_HAIR = [BLOND, CHESTNUT, CHESTNUT, CHESTNUT, BLACK, BLACK, BLACK, BLACK]
+
+
+def player(female, i):
+    """The body of a grown player, undressed: leaner than a villager's, in the tone that is the closest to their own."""
+    sheet = fa.Sheet()
+    muscle, fat, hairy = (0.25, 0.45, 0.0) if female else (0.6, 0.25, 0.5)
+    paint_bare(sheet, fa.Build(PLAYER_TONES[i], PLAYER_HAIR[i], female, False, muscle, fat, hairy, False, 700 + 17 * i + (101 if female else 0)))
     return sheet.image()
 
 
@@ -308,6 +326,9 @@ def main():
         # Children are never undressed
         if age != "child":
             person(name, stripped=True).save(os.path.join(OUT, name + "_bare.png"))
+    for i in range(len(PLAYER_TONES)):
+        player(False, i).save(os.path.join(OUT, "player_man_%d.png" % i))
+        player(True, i).save(os.path.join(OUT, "player_woman_%d.png" % i))
     for name in JOBS:
         job(name).save(os.path.join(OUT, "job", name + ".png"))
     print("wrote %d citizens and %d trades" % (len(PEOPLE), len(JOBS)))

@@ -21,7 +21,7 @@ public final class DancerPose {
 			case Intimacy.KNEEL_ON_HIM -> kneelOn(figure, beat);
 			case Intimacy.STRADDLE_HER -> straddle(figure);
 			case Intimacy.LYING -> lying(figure);
-			default -> new float[DancerRig.JOINTS];
+			default -> CarActs.her(pose) ? carHer(figure, pose - Intimacy.BONNET_HER) : new float[DancerRig.JOINTS];
 		};
 		p[DancerRig.GROUND] = 1f;
 		return p;
@@ -35,6 +35,12 @@ public final class DancerPose {
 		float[] t = p.clone();
 		t[DancerRig.RAISE] += 0.15f * shudder;
 		if (FolkActs.mouthful(pose)) {
+			return t;
+		}
+		if (CarActs.her(pose)) {
+			// Her hands stay on the bonnet
+			t[DancerRig.HEAD_P] -= 0.2f * tension;
+			t[DancerRig.HEAD_R] += 0.1f * shudder;
 			return t;
 		}
 		// Upright or on all fours the chest goes back; on her back it comes up off the ground
@@ -232,6 +238,68 @@ public final class DancerPose {
 		p[DancerRig.R_ARM_Y] = (float) x[1];
 		p[DancerRig.R_ELBOW] = (float) Math.max(-2.4, Math.min(0.0, x[2]));
 		return p;
+	}
+
+	// ---------------------------------------------------------------- on a car
+
+	private static final java.util.Map<Long, double[]> CAR = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static float[] carAt(float lean, float squat, float arm, float elbow) {
+		float[] p = new float[DancerRig.JOINTS];
+		legs(p, -squat, 2f * squat, 0.2f);
+		lean(p, lean);
+		look(p, 0.25f);
+		arms(p, arm, elbow, 0.1f, 0.06f);
+		p[DancerRig.GROUND] = 1f;
+		return p;
+	}
+
+	/** Bent over the bonnet of this level, her arms on it, her crotch where {@link CarActs#CROTCH} has it. */
+	private static float[] carHer(Figure figure, int level) {
+		double[] s = CAR.computeIfAbsent((long) Math.round(figure.height() * 4096) << 8 | level, key -> {
+			double height = CarActs.height(level);
+			double[] best = null;
+			double worst = Double.MAX_VALUE;
+			// A taller build leans a little further or less to come to the same bonnet
+			for (double more : new double[] {0, 0.2, -0.2, 0.4, -0.4}) {
+				float lean = CarActs.lean(level) + (float) more;
+				java.util.function.Function<double[], double[]> gap = v -> {
+					float[] p = carAt(lean, (float) v[0], (float) v[1], (float) v[2]);
+					DancerRig.ground(p, figure);
+					return new double[] {DancerRig.lowest(p, figure, DancerRig.R_ARM, DancerRig.L_ARM) - height - 0.01, DancerRig.hand(p, figure, 0)[1] - CarActs.HANDS_BEFORE,
+							DancerRig.crotch(p, figure)[0] - CarActs.CROTCH};
+				};
+				for (double squat : new double[] {0.1, 0.5, 0.9}) {
+					for (double arm : new double[] {-lean - 0.4, -lean - 1.0, -lean + 0.2}) {
+						for (double elbow : new double[] {-0.2, -0.8}) {
+							double[] found = FolkPose.newton(gap, new double[] {squat, arm, elbow});
+							double off = 0;
+							for (double d : gap.apply(found)) {
+								off = Math.max(off, Math.abs(d));
+							}
+							if (found[0] >= -0.05 && found[0] <= 1.4 && found[2] <= 0.0 && found[2] >= -2.4 && off < worst) {
+								worst = off;
+								best = new double[] {found[0], found[1], found[2], lean};
+							}
+						}
+					}
+				}
+				if (worst < 0.004) {
+					break;
+				}
+			}
+			return best != null ? best : new double[] {0.2, -CarActs.lean(level) - 0.5, -0.3, CarActs.lean(level)};
+		});
+		float[] p = carAt((float) s[3], (float) s[0], (float) s[1], (float) s[2]);
+		DancerRig.ground(p, figure);
+		return p;
+	}
+
+	/** How far before him she is put, bent over: his tip at her crotch. */
+	public static double carApart(Figure figure, int level, Size size) {
+		float[] him = FolkPose.rig(Intimacy.BONNET_HIM, 0f, FolkPose.MAN);
+		float[] her = joints(Intimacy.BONNET_HER + level, 0f, figure);
+		return FolkPose.sex(him, FolkPose.MAN, 2, FolkPose.ERECT, size)[1] - DancerRig.crotch(her, figure)[1];
 	}
 
 	// ---------------------------------------------------------------- water

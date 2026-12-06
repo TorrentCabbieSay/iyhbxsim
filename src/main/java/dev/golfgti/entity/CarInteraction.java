@@ -190,6 +190,13 @@ final class CarInteraction {
 	public ActionResult interact(PlayerEntity player, Hand hand) {
 		ItemStack stack = player.getStackInHand(hand);
 		World world = car.getWorld();
+		if (car.sceneHeld()) {
+			// Somebody is on it: no doors, no workshop, no way in
+			if (!world.isClient) {
+				player.sendMessage(net.minecraft.text.Text.translatable("message.golfgti.car_in_use"), true);
+			}
+			return ActionResult.success(world.isClient);
+		}
 		if (stack.isOf(GolfGti.CAR_KEY)) {
 			if (!world.isClient) {
 				car.ownership.useKey(player, stack);

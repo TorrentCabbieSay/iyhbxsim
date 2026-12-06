@@ -20,8 +20,8 @@ import net.minecraft.util.Identifier;
  * is hidden meanwhile, would have been.
  */
 public class BarePlayerLayer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
-	private static final Identifier MAN = GolfGti.id("textures/entity/citizen/man_0_bare.png");
-	private static final Identifier WOMAN = GolfGti.id("textures/entity/citizen/woman_0_bare.png");
+	/** The body in each of the tones it is generated in, for a man and for a woman: the one nearest the player's own skin. */
+	private static final Identifier[] MAN = bodies("man"), WOMAN = bodies("woman");
 	private static final CitizenModel.Look MAN_LOOK = new CitizenModel.Look("man_0", false, false, 0, 1f, 0.98f);
 	private static final CitizenModel.Look WOMAN_LOOK = new CitizenModel.Look("woman_0", true, false, 0, 1.12f, 1.06f);
 
@@ -30,6 +30,14 @@ public class BarePlayerLayer extends FeatureRenderer<AbstractClientPlayerEntity,
 	public BarePlayerLayer(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context) {
 		super(context);
 		this.body = new CitizenModel(CitizenModel.data().createModel());
+	}
+
+	private static Identifier[] bodies(String sex) {
+		Identifier[] all = new Identifier[dev.golfgti.village.SkinTone.TONES.length];
+		for (int i = 0; i < all.length; i++) {
+			all[i] = GolfGti.id("textures/entity/citizen/player_" + sex + "_" + i + ".png");
+		}
+		return all;
 	}
 
 	/** Whether this player's own body and clothes are left undrawn, this layer standing in for them. */
@@ -46,8 +54,9 @@ public class BarePlayerLayer extends FeatureRenderer<AbstractClientPlayerEntity,
 		boolean man = Intimacy.man(player);
 		float[] rig = LovePose.rig(player, FolkPose.MAN, animationProgress);
 		this.body.put(rig);
-		this.body.show(man ? MAN_LOOK : WOMAN_LOOK, true, true, Intimacy.sexTurn(player), CitizenModel.parted(rig));
-		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(man ? MAN : WOMAN));
-		this.body.drawBody(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
+		this.body.show(man ? MAN_LOOK : WOMAN_LOOK, true, true, Intimacy.sexTurn(player), CitizenModel.parted(rig), man ? dev.golfgti.village.Size.of(player) : dev.golfgti.village.Size.AVERAGE);
+		PlayerTone.Match tone = PlayerTone.of(player.getSkinTextures().texture());
+		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull((man ? MAN : WOMAN)[tone.tone()]));
+		this.body.drawBody(matrices, buffer, light, OverlayTexture.DEFAULT_UV, tone.color());
 	}
 }

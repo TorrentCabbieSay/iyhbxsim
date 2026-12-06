@@ -147,7 +147,7 @@ final class CarPhysics {
 			feelForGround();
 		}
 		boolean running = car.isEngineRunning();
-		boolean handbrake = car.hasSwitch(F_HANDBRAKE);
+		boolean handbrake = car.hasSwitch(F_HANDBRAKE) || car.sceneHeld();
 		boolean auto = car.hasSwitch(F_AUTO_SHIFT) && car.getControllingPassenger() != null;
 		if (auto) {
 			car.gearbox.autoShift(running);

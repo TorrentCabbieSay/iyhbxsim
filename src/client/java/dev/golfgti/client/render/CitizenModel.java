@@ -5,6 +5,7 @@ import dev.golfgti.village.FolkPose;
 import dev.golfgti.village.FolkRig;
 import dev.golfgti.village.Holdup;
 import dev.golfgti.village.Intimacy;
+import dev.golfgti.village.Size;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
@@ -60,6 +61,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 
 	/** The turn of a man's sex when he is roused: out ahead of him and a little up. */
 	public static final float ERECT = FolkPose.ERECT;
+	/** Where a man's sex hangs from the pelvis, as it is built below. */
+	private static final float SEX_Y = 3.1f, SEX_Z = -2f;
 	/** Where the cheeks stand, and the turn of the bust and of the cheeks. */
 	private static final float CHEEK_X = 2.05f, CHEEK_Y = 0.4f, CHEEK_Z = 0.6f, CHEEK_PITCH = 0.3f;
 	private static final float BUST_X = 2f, BUST_Y = 1.4f, BUST_Z = -0.7f, BUST_PITCH = -0.25f, BUST_YAW = 0.06f;
@@ -125,8 +128,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		pelvis.addChild("cheek_left", ModelPartBuilder.create().uv(14, 36).mirrored().cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)), ModelTransform.of(CHEEK_X, CHEEK_Y, CHEEK_Z, CHEEK_PITCH, 0.08f, 0f));
 		pelvis.addChild("cleft", ModelPartBuilder.create().uv(60, 36).cuboid(-0.5f, 0.4f, 1.1f, 1f, 3f, 1f), ModelTransform.NONE);
 		pelvis.addChild("skirt", ModelPartBuilder.create().uv(20, 44).cuboid(-4f, 1.5f, -2f, 8f, 7f, 4f, new Dilation(0.55f)), ModelTransform.NONE);
-		pelvis.addChild("sex", ModelPartBuilder.create().uv(30, 36).cuboid(-1f, 0f, -2f, 2f, 4f, 2f), ModelTransform.of(0f, 3.1f, -2f, FolkPose.HANGING, 0f, 0f));
-		pelvis.addChild("sac", ModelPartBuilder.create().uv(38, 36).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, 3.1f, -2f, FolkPose.HANGING, 0f, 0f));
+		pelvis.addChild("sex", ModelPartBuilder.create().uv(30, 36).cuboid(-1f, 0f, -2f, 2f, 4f, 2f), ModelTransform.of(0f, SEX_Y, SEX_Z, FolkPose.HANGING, 0f, 0f));
+		pelvis.addChild("sac", ModelPartBuilder.create().uv(38, 36).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, SEX_Y, SEX_Z, FolkPose.HANGING, 0f, 0f));
 		// Arms with an elbow and legs with a knee; the left of each is the right's, turned about
 		ModelPartData rightArm = root.addChild("right_arm", ModelPartBuilder.create().uv(40, 16).cuboid(-3f, -2f, -2f, 4f, 7f, 4f), ModelTransform.pivot(-FolkRig.SHOULDER_X, FolkRig.SHOULDER_Y, 0f));
 		ModelPartData rightForearm = rightArm.addChild("right_forearm", ModelPartBuilder.create().uv(40, 27).cuboid(-2f, 0f, -2f, 4f, 5f, 4f, new Dilation(-0.03f)), ModelTransform.pivot(-1f, FolkRig.UPPER_ARM, 0f));
@@ -190,6 +193,11 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	 * one bare, and a man's sex. A child shows none of that, bare or not.
 	 */
 	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted) {
+		show(look, grown, bare, sexTurn, parted, Size.AVERAGE);
+	}
+
+	/** The same of a man whose sex is of this size: longer or shorter about the middle of it, thicker or slimmer, with a sac to match. */
+	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted, Size size) {
 		boolean nude = grown && bare;
 		this.bustRight.visible = look.female() && grown;
 		this.bustLeft.visible = this.bustRight.visible;
@@ -204,6 +212,15 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.sex.visible = !look.female() && nude;
 		this.sac.visible = this.sex.visible;
 		this.sex.pitch = sexTurn;
+		float back = size.root();
+		this.sex.pivotY = SEX_Y + back * (float) Math.cos(sexTurn);
+		this.sex.pivotZ = SEX_Z + back * (float) Math.sin(sexTurn);
+		this.sex.xScale = 0.5f * size.girth();
+		this.sex.yScale = 0.5f * size.length() / Size.MID;
+		this.sex.zScale = 0.5f * size.girth();
+		this.sac.xScale = 0.5f * size.sac();
+		this.sac.yScale = 0.5f * size.sac();
+		this.sac.zScale = 0.5f * size.sac();
 		float bust = grown ? look.bust() : 1f;
 		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
 			part.xScale = bust;
@@ -221,8 +238,13 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 
 	/** A man's or woman's bare body is drawn without its head, for one that has a head of its own. */
 	public void drawBody(MatrixStack matrices, VertexConsumer buffer, int light, int overlay) {
+		drawBody(matrices, buffer, light, overlay, 0xFFFFFFFF);
+	}
+
+	/** The same, in a tint of the skin. */
+	public void drawBody(MatrixStack matrices, VertexConsumer buffer, int light, int overlay, int color) {
 		for (ModelPart part : new ModelPart[] {this.body, this.rightArm, this.leftArm, this.rightLeg, this.leftLeg}) {
-			part.render(matrices, buffer, light, overlay);
+			part.render(matrices, buffer, light, overlay, color);
 		}
 	}
 
@@ -248,11 +270,11 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 			// LovePose has it
 			float[] rig = LovePose.rig(villager, FolkPose.scale(look.female(), look.elder()), age);
 			put(rig);
-			show(look, grown, bare, Intimacy.sexTurn(villager), parted(rig));
+			show(look, grown, bare, Intimacy.sexTurn(villager), parted(rig), Size.of(villager));
 			this.cane.visible = false;
 			return;
 		}
-		show(look, grown, bare, FolkPose.HANGING, 0f);
+		show(look, grown, bare, FolkPose.HANGING, 0f, Size.of(villager));
 		this.cane.visible = look.has(CANE) && grown && !afraid;
 		// A villager shakes its head at a trade it will not make
 		this.head.roll = villager.getHeadRollingTimeLeft() > 0 ? 0.3f * MathHelper.sin(0.45f * age) : 0f;
