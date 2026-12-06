@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.DoorBlock;
 import net.minecraft.block.TrapdoorBlock;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.brain.BlockPosLookTarget;
 import net.minecraft.entity.ai.brain.EntityLookTarget;
 import net.minecraft.entity.ai.brain.MemoryModuleType;
@@ -152,6 +153,23 @@ public final class Onlookers {
 			}
 			looking++;
 			react(world, villager, spot, temperament, player);
+		}
+	}
+
+	/** Someone collared, led on a leash or written on, seen outdoors: grown villagers look on and react as at a scene. A child never does. */
+	static void display(ServerWorld world, LivingEntity shown, ServerPlayerEntity player) {
+		Vec3d spot = shown.getPos().add(0, 1.0, 0);
+		List<VillagerEntity> near = world.getEntitiesByClass(VillagerEntity.class, new Box(spot, spot).expand(RANGE), v -> v != shown && eligible(v));
+		near.sort((a, b) -> Double.compare(a.squaredDistanceTo(spot), b.squaredDistanceTo(spot)));
+		int looking = 0;
+		for (VillagerEntity villager : near) {
+			if (looking >= CAP) {
+				break;
+			}
+			if (sees(world, villager.getEyePos(), spot)) {
+				looking++;
+				react(world, villager, spot, temperament(Person.bits(villager)), player);
+			}
 		}
 	}
 
