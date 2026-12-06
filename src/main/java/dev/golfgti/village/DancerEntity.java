@@ -121,6 +121,8 @@ public class DancerEntity extends PathAwareEntity {
 	private boolean dominaPaid;
 	/** Paid to take a guest to the bedroom: whether she is leading him there yet, and to which bed. */
 	private boolean bedPaid;
+	/** The guest paid for the bedroom to play there, not for the usual: the session of play begins at the bed. */
+	private boolean playing;
 	private boolean leading;
 	private BlockPos bed;
 	/** Where she was, and which way she faced, when she was put in the stall closet. */
@@ -283,6 +285,10 @@ public class DancerEntity extends PathAwareEntity {
 		}
 		int before = this.tips;
 		this.tips = Math.min(Tipping.ALL, this.tips + given);
+		if (this.tips >= Tipping.ALL && !Play.acquainted(this, player)) {
+			// Tipped to the top: a regular
+			Play.trustBy(this, player, 0);
+		}
 		this.sinceTip = 0;
 		if (Tipping.stripped(this.tips) != Tipping.stripped(before)) {
 			player.sendMessage(Text.translatable(this.tips >= Tipping.ALL ? "message.golfgti.dancer_strips" : "message.golfgti.dancer_top", getDisplayName()), false);
@@ -519,6 +525,33 @@ public class DancerEntity extends PathAwareEntity {
 		return findBed() != null;
 	}
 
+	/** A regular of the VIP room offers her a session of play at the bedroom, for the price of it: she agrees, or she does not, before anything is paid. */
+	public void play(ServerPlayerEntity player) {
+		if (player.isSpectator() || !this.vip || !this.settled || !isAlive() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
+			return;
+		}
+		if (isBaby() || !adult()) {
+			player.sendMessage(Text.translatable("message.golfgti.play_adults", getDisplayName()), true);
+			return;
+		}
+		if (!Play.acquainted(this, player)) {
+			player.sendMessage(Text.translatable("message.golfgti.play_stranger", getDisplayName()), true);
+			return;
+		}
+		if (!Play.submissive(this)) {
+			Play.decline(player, this);
+			return;
+		}
+		if (Holdup.afraid(this) || Play.trust(this, player) < Consent.START_MIN) {
+			player.sendMessage(Text.translatable("message.golfgti.play_distrust", getDisplayName()), true);
+			return;
+		}
+		bedroom(player);
+		if (this.bedPaid) {
+			this.playing = true;
+		}
+	}
+
 	/** A guest of the VIP room pays to be taken to the bedroom: she takes the emeralds, comes over, leads him there and has him on the bed. */
 	public void bedroom(ServerPlayerEntity player) {
 		if (!this.vip || !this.settled || !adult() || !isAlive() || isBaby() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
@@ -564,6 +597,16 @@ public class DancerEntity extends PathAwareEntity {
 		if (here && this.guest.squaredDistanceTo(at) < AT_BED * AT_BED) {
 			getNavigation().stop();
 			PlayerEntity guest = this.guest;
+			if (this.playing) {
+				this.playing = false;
+				if (guest instanceof ServerPlayerEntity player && Play.invite(player, this, this::leave)) {
+					this.bedPaid = false;
+					this.leading = false;
+					return;
+				}
+				leave();
+				return;
+			}
 			if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(this, 150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
 				if (whole && guest.isAlive()) {
 					treat(guest);
@@ -691,6 +734,7 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void leave() {
+		this.playing = false;
 		if (this.bedPaid) {
 			this.bedPaid = false;
 			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {
@@ -732,6 +776,9 @@ public class DancerEntity extends PathAwareEntity {
 
 	/** What a private dance does for the guest. */
 	private void treat(PlayerEntity player) {
+		if (!Play.acquainted(this, player)) {
+			Play.trustBy(this, player, 0);
+		}
 		player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));
 		player.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 2400, 0));
 		if (getWorld() instanceof ServerWorld world) {

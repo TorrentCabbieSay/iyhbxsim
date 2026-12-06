@@ -15,7 +15,7 @@ import net.minecraft.text.Text;
 /** What a woman of the street offers: herself on the left, and to the right each service with its price. */
 public class ServicesScreen extends Screen {
 	private static final int WIDTH = 290;
-	private static final int HEIGHT = 140;
+	private static final int HEIGHT = 164;
 	private static final int FIGURE = 76;
 
 	private final int walker;
@@ -50,7 +50,13 @@ public class ServicesScreen extends Screen {
 			button.active = free || emeralds >= Services.price(i);
 			addDrawableChild(button);
 		}
-		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.streetwalker.leave"), pressed -> close(), x, this.top + 34 + Services.COUNT * 24 + 6, width, 20));
+		ButtonWidget play = SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.streetwalker.offer", Text.translatable("golfgti.streetwalker.service.play"), Services.price(Services.PLAY)), pressed -> {
+			ClientPlayNetworking.send(new ChooseServicePayload(this.walker, Services.PLAY));
+			close();
+		}, x, this.top + 34 + Services.COUNT * 24, width, 20);
+		play.active = free || emeralds >= Services.price(Services.PLAY);
+		addDrawableChild(play);
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.streetwalker.leave"), pressed -> close(), x, this.top + 34 + (Services.COUNT + 1) * 24 + 6, width, 20));
 	}
 
 	@Override

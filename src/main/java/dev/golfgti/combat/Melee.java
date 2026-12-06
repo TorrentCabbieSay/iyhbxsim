@@ -183,6 +183,10 @@ public final class Melee {
 		if (!(found instanceof LivingEntity body) || body == player || !body.isAlive() || !body.isAttackable() || player.isConnectedThroughVehicle(body)) {
 			return;
 		}
+		// Whoever the player is at play with is never struck: a bare hand on one bent over is the play
+		if (dev.golfgti.village.Play.struck(player, body)) {
+			return;
+		}
 		// The client says it reached; it may be a little ahead of what is known here, and no more
 		Box box = body.getBoundingBox();
 		Vec3d eye = player.getEyePos();

@@ -19,6 +19,7 @@ public final class Safeword {
 
 	public static void use(ServerPlayerEntity player) {
 		boolean was = Intimacy.busy(player) || Dominance.active(player);
+		Play.safeword(player);
 		Dominance.stop(player);
 		Intimacy.interrupt(player);
 		if (was) {
