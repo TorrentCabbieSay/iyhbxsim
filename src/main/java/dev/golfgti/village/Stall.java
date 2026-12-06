@@ -11,14 +11,15 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * The stall of the club's restroom: a panel with a window in it, and behind it a closed closet. Used from its front, it
- * takes a grown dancer of the club who is free and puts her there, bent over with her back to the window and her
- * face unknown; the player is offered the acts of {@link HoleActs} through it. When it is over she goes back to what she was doing.
+ * The glory stall of the club's restroom: a cubicle with no toilet, only a panel in its back wall with an opening in it,
+ * and behind the wall a closed dark space. A grown dancer of the club stands bent over at the opening for good, her
+ * buttocks and legs to the stall and the rest of her through the wall; used from its front, the acts of {@link HoleActs}
+ * are offered, standing behind her. If she is gone (she was killed, say) another takes her place in time.
  */
 public final class Stall {
-	/** In emeralds, and how far from the panel a dancer is looked for. */
+	/** In emeralds, and how far from the opening she is looked for. */
 	public static final int PRICE = 12;
-	private static final double SEARCH = 48.0;
+	private static final double NEAR = 2.5;
 	/** How often, in a hundred, he is told who it was. */
 	private static final int TOLD = 40;
 	private static final int TICKS = 260;
@@ -26,13 +27,31 @@ public final class Stall {
 	private Stall() {
 	}
 
+	/** Where her feet are for a panel at this place: before its face by as far as {@link HoleActs#station()}, in the middle of the cell. */
+	public static Vec3d station(BlockPos pos, Direction front) {
+		double before = -HoleActs.station();
+		return new Vec3d(pos.getX() + 0.5 + (0.5 + before) * front.getOffsetX(), pos.getY(), pos.getZ() + 0.5 + (0.5 + before) * front.getOffsetZ());
+	}
+
+	private static List<DancerEntity> stationed(ServerWorld world, BlockPos pos, Direction front) {
+		return world.getEntitiesByClass(DancerEntity.class, Box.of(station(pos, front).add(0, 0.9, 0), 2 * NEAR, 3.0, 2 * NEAR), each -> each.isGlory() && each.isAlive() && !each.isBaby());
+	}
+
+	/** Puts a dancer there if none is. Only where the world allows it. */
+	static void refill(ServerWorld world, BlockPos pos, Direction front) {
+		if (!world.getGameRules().getBoolean(Village.ADULT_RULE) || !stationed(world, pos, front).isEmpty()) {
+			return;
+		}
+		DancerEntity.atGloryHole(world, station(pos, front), front.getOpposite().asRotation());
+	}
+
 	public static void use(ServerPlayerEntity player, BlockPos pos, Direction front) {
 		if (!(player.getWorld() instanceof ServerWorld world) || player.isBaby() || player.isSpectator() || Math.abs(player.getY() - pos.getY()) > 1.5
 				|| Intimacy.busy(player) || !world.getGameRules().getBoolean(Village.ADULT_RULE) || !Arousal.ready(player)) {
 			return;
 		}
-		List<DancerEntity> free = world.getEntitiesByClass(DancerEntity.class, new Box(pos).expand(SEARCH), DancerEntity::freeForStall);
-		if (free.isEmpty()) {
+		List<DancerEntity> there = stationed(world, pos, front);
+		if (there.isEmpty() || Intimacy.busy(there.get(0))) {
 			player.sendMessage(Text.translatable("message.golfgti.stall_none"), true);
 			return;
 		}
@@ -41,17 +60,13 @@ public final class Stall {
 			player.sendMessage(Text.translatable("message.golfgti.stall_short", PRICE), true);
 			return;
 		}
-		DancerEntity dancer = free.get(player.getRandom().nextInt(free.size()));
-		Direction behind = front.getOpposite();
-		Vec3d closet = new Vec3d(pos.getX() + 0.5 + 0.9 * behind.getOffsetX(), pos.getY(), pos.getZ() + 0.5 + 0.9 * behind.getOffsetZ());
-		dancer.enterStall(closet, behind.asRotation());
+		DancerEntity dancer = there.get(0);
 		if (!Intimacy.beginHole(player, dancer, pos, front, TICKS, whole -> {
-			dancer.leaveStall();
+			dancer.returnToStation();
 			if (whole && player.isAlive()) {
 				afterwards(player, dancer);
 			}
 		})) {
-			dancer.leaveStall();
 			player.sendMessage(Text.translatable("message.golfgti.stall_refund"), true);
 			return;
 		}
