@@ -614,6 +614,13 @@ def stall_window_elements():
     return [tiled_box(a, b, (0, 0), 16) for a, b in parts]
 
 
+def stall_hole_elements():
+    """The glory stall's wall: a panel two pixels thick flush with the front of the block, with an opening 10 pixels across from the ninth pixel
+    to the fifteenth. The rest of the block is open: the closed, dark space she is bent over into."""
+    parts = (((0, 0, 0), (16, 9, 2)), ((0, 15, 0), (16, 16, 2)), ((0, 9, 0), (3, 15, 2)), ((13, 9, 0), (16, 15, 2)))
+    return [tiled_box(a, b, (0, 0), 16) for a, b in parts]
+
+
 def stall_ledge_elements():
     """The ledge alone, three quarters of a block high."""
     return [tiled_box((0, 0, 0), (16, 12, 16), (0, 0), 16)]
