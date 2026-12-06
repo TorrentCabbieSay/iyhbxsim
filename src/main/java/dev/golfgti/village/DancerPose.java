@@ -21,8 +21,8 @@ public final class DancerPose {
 			case Intimacy.KNEEL_ON_HIM -> kneelOn(figure, beat);
 			case Intimacy.STRADDLE_HER -> straddle(figure);
 			case Intimacy.LYING -> lying(figure);
-			case HoleActs.HER -> carHer(figure, HoleActs.LEVEL, false, -HoleActs.SLIDE * beat);
-			case HoleActs.ANAL_HER -> carHer(figure, HoleActs.LEVEL, true, -HoleActs.SLIDE * beat);
+			case HoleActs.HER -> holeHer(figure, false, -HoleActs.SLIDE * beat);
+			case HoleActs.ANAL_HER -> holeHer(figure, true, -HoleActs.SLIDE * beat);
 			default -> CarActs.her(pose) ? carHer(figure, pose - Intimacy.BONNET_HER, false, 0f) : new float[DancerRig.JOINTS];
 		};
 		p[DancerRig.GROUND] = 1f;
@@ -293,6 +293,58 @@ public final class DancerPose {
 			return best != null ? best : new double[] {0.2, -CarActs.lean(level) - 0.5, -0.3, CarActs.lean(level)};
 		});
 		float[] p = carAt((float) s[3], (float) s[0], (float) s[1], (float) s[2]);
+		p[DancerRig.SLIDE] = slide;
+		DancerRig.ground(p, figure);
+		return p;
+	}
+
+	// ---------------------------------------------------------------- at the glory hole
+
+
+	/** How far her back is bent over at the hips (the waist and chest only a little) for it to be level, her head and chest through the wall in front of her. */
+	/** Her knees are a little bent at the hole: the rest of the way down to her sex being at the height of his is by standing with her feet apart, which keeps her knees back from the wall. */
+	private static final float KNEES = 0.2f;
+	private static final java.util.Map<Long, Double> HOLE = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final float BENT = FolkPose.bisect(angle -> {
+		float[] p = new float[DancerRig.JOINTS];
+		back(p, (float) angle);
+		Figure figure = Figure.of(0);
+		return DancerRig.point(p, figure, DancerRig.CHEST, 0, -6, 0)[0] - DancerRig.point(p, figure, DancerRig.HIPS, 0, 0, 0)[0];
+	}, 1.0, 2.4);
+
+	private static void back(float[] p, float total) {
+		p[DancerRig.HIP_P] = 0.9f * total;
+		p[DancerRig.WAIST_P] = 0.05f * total;
+		p[DancerRig.CHEST_P] = 0.05f * total;
+	}
+
+	private static float[] holeAt(float apart, float sway) {
+		float[] p = new float[DancerRig.JOINTS];
+		legs(p, -KNEES, 2f * KNEES, apart);
+		p[DancerRig.R_LEG_R] += sway;
+		p[DancerRig.L_LEG_R] += sway;
+		back(p, BENT);
+		look(p, BENT + 0.9f);
+		// Her arms stretched on before her, through the wall
+		arms(p, -3.0f, -0.05f, 0.12f, 0.05f);
+		p[DancerRig.GROUND] = 1f;
+		return p;
+	}
+
+	/**
+	 * Standing bent over at the hip with her back level, her feet on the floor. Her feet are apart as far as puts her sex (or for
+	 * the second her anus) at the height of what meets it, the same whatever her build: the taller the build, the wider.
+	 */
+	private static float[] holeHer(Figure figure, boolean anal, float slide) {
+		double squat = HOLE.computeIfAbsent((long) Math.round(figure.height() * 4096) << 1 | (anal ? 1 : 0), key -> {
+			double target = HoleActs.height(anal ? HoleActs.ANAL : HoleActs.VAGINAL);
+			return (double) FolkPose.bisect(s -> {
+				float[] p = holeAt((float) s, 0f);
+				DancerRig.ground(p, figure);
+				return (anal ? DancerRig.anus(p, figure) : DancerRig.crotch(p, figure))[0] - target;
+			}, 0.0, 1.2);
+		});
+		float[] p = holeAt((float) squat, 0f);
 		p[DancerRig.SLIDE] = slide;
 		DancerRig.ground(p, figure);
 		return p;

@@ -83,6 +83,8 @@ public class DancerEntity extends PathAwareEntity {
 	private static final TrackedData<Integer> MODE = DataTracker.registerData(DancerEntity.class, TrackedDataHandlerRegistry.INTEGER);
 	protected static final String[] NAMES = {"Sapphire", "Roxy", "Candy", "Lola", "Ruby", "Jade", "Misty", "Scarlett", "Amber", "Crystal", "Bella", "Kiki"};
 	private static final String VIP = "Vip";
+	/** Set on the dancer a club template puts at the glory hole of its stall; she keeps it, and where she is. */
+	private static final String GLORY_KEY = "Glory";
 	private static final String LOOK = "Look";
 	private static final String COSTUME = "Costume";
 	private static final String HOME = "PoleHome";
@@ -124,6 +126,11 @@ public class DancerEntity extends PathAwareEntity {
 	/** Where she was, and which way she faced, when she was put in the stall closet. */
 	private Vec3d stallFrom;
 	private float stallYaw;
+	/** The one kept at the glory hole of a restroom stall for good: where, which way, and the day her look was last chosen. */
+	private boolean glory;
+	private Vec3d gloryAt;
+	private float gloryYaw;
+	private long gloryDay = Long.MIN_VALUE;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -180,6 +187,10 @@ public class DancerEntity extends PathAwareEntity {
 		}
 		if (!this.settled) {
 			settle();
+		}
+		if (this.glory) {
+			holdStation();
+			return;
 		}
 		if (this.tips > 0 && ++this.sinceTip > DRESS_TICKS) {
 			this.tips = 0;
@@ -579,6 +590,68 @@ public class DancerEntity extends PathAwareEntity {
 
 	// ---------------------------------------------------------------- the stall
 
+	/** The one at the glory hole, who is kept there. */
+	public boolean isGlory() {
+		return this.glory;
+	}
+
+	/** A new dancer for the glory hole of a stall, bent over where it has her and turned to its wall. */
+	public static DancerEntity atGloryHole(ServerWorld world, Vec3d at, float yaw) {
+		DancerEntity dancer = Village.DANCER.create(world);
+		if (dancer == null) {
+			return null;
+		}
+		dancer.glory = true;
+		dancer.gloryAt = at;
+		dancer.gloryYaw = yaw;
+		dancer.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0f);
+		return world.spawnEntity(dancer) ? dancer : null;
+	}
+
+	/**
+	 * Kept where she stands, turned to the wall, bare below the waist (all of her but for what is through the wall, where it is
+	 * not seen), and bent over in her pose; with no name over her. Where the world allows no such thing she is not there to be seen.
+	 * Each day she is somebody else of the club's looks, so that who it is is never the same, and never told.
+	 */
+	private void holdStation() {
+		if (this.gloryAt == null) {
+			this.gloryAt = getPos();
+			this.gloryYaw = getYaw();
+		}
+		setMode(GLORY);
+		boolean adult = adult();
+		if (isInvisible() == adult) {
+			setInvisible(!adult);
+		}
+		long day = getWorld().getTimeOfDay() / 24000L;
+		int costume = adult ? NUDE : this.ownCostume;
+		if (day != this.gloryDay) {
+			this.gloryDay = day;
+			setAppearance(this.random.nextInt(LOOKS), costume);
+		} else if (costume() != costume) {
+			setAppearance(look(), costume);
+		}
+		if (getPos().squaredDistanceTo(this.gloryAt) > 1e-4) {
+			refreshPositionAndAngles(this.gloryAt.x, this.gloryAt.y, this.gloryAt.z, this.gloryYaw, 0f);
+		}
+		getNavigation().stop();
+		setVelocity(Vec3d.ZERO);
+		face(this.gloryYaw);
+		Intimacy.station(this, this.gloryYaw);
+	}
+
+	/** After a scene: back in her place and her pose. */
+	public void returnToStation() {
+		if (!this.glory) {
+			return;
+		}
+		setMode(GLORY);
+		if (this.gloryAt != null) {
+			refreshPositionAndAngles(this.gloryAt.x, this.gloryAt.y, this.gloryAt.z, this.gloryYaw, 0f);
+		}
+		setVelocity(Vec3d.ZERO);
+	}
+
 	/** Whether she is free to be put in the closet of a stall: a grown dancer of the club on her pole, with no guest, who is not on a street corner. */
 	public boolean freeForStall() {
 		return isAlive() && !isBaby() && this.settled && adult() && !(this instanceof StreetwalkerEntity) && mode() == ON_POLE && this.guest == null && !Intimacy.busy(this);
@@ -671,7 +744,7 @@ public class DancerEntity extends PathAwareEntity {
 	@Override
 	protected ActionResult interactMob(PlayerEntity player, Hand hand) {
 		ItemStack held = player.getStackInHand(hand);
-		if (!isAlive() || player.isSpectator()) {
+		if (!isAlive() || player.isSpectator() || this.glory) {
 			return ActionResult.PASS;
 		}
 		if (!held.isOf(Items.EMERALD)) {
@@ -739,6 +812,16 @@ public class DancerEntity extends PathAwareEntity {
 	public void writeCustomDataToNbt(NbtCompound nbt) {
 		super.writeCustomDataToNbt(nbt);
 		nbt.putBoolean(VIP, this.vip);
+		if (this.glory) {
+			nbt.putBoolean(GLORY_KEY, true);
+			nbt.putLong(GLORY_KEY + "Day", this.gloryDay);
+			if (this.gloryAt != null) {
+				nbt.putDouble(GLORY_KEY + "X", this.gloryAt.x);
+				nbt.putDouble(GLORY_KEY + "Y", this.gloryAt.y);
+				nbt.putDouble(GLORY_KEY + "Z", this.gloryAt.z);
+				nbt.putFloat(GLORY_KEY + "Yaw", this.gloryYaw);
+			}
+		}
 		if (this.chosen) {
 			nbt.putInt(LOOK, look());
 			nbt.putInt(COSTUME, this.ownCostume);
@@ -765,6 +848,14 @@ public class DancerEntity extends PathAwareEntity {
 	public void readCustomDataFromNbt(NbtCompound nbt) {
 		super.readCustomDataFromNbt(nbt);
 		this.vip = nbt.getBoolean(VIP);
+		this.glory = nbt.getBoolean(GLORY_KEY);
+		if (this.glory) {
+			this.gloryDay = nbt.contains(GLORY_KEY + "Day") ? nbt.getLong(GLORY_KEY + "Day") : Long.MIN_VALUE;
+			if (nbt.contains(GLORY_KEY + "X")) {
+				this.gloryAt = new Vec3d(nbt.getDouble(GLORY_KEY + "X"), nbt.getDouble(GLORY_KEY + "Y"), nbt.getDouble(GLORY_KEY + "Z"));
+				this.gloryYaw = nbt.getFloat(GLORY_KEY + "Yaw");
+			}
+		}
 		if (nbt.contains(LOOK)) {
 			this.ownCostume = Math.floorMod(nbt.getInt(COSTUME), COSTUMES);
 			setAppearance(nbt.getInt(LOOK), this.ownCostume);
@@ -786,7 +877,7 @@ public class DancerEntity extends PathAwareEntity {
 
 	@Override
 	public boolean isInvulnerableTo(DamageSource source) {
-		return ShopNpc.immune(source) || super.isInvulnerableTo(source);
+		return ShopNpc.immune(source) || this.glory && source.isOf(net.minecraft.entity.damage.DamageTypes.IN_WALL) || super.isInvulnerableTo(source);
 	}
 
 	@Override

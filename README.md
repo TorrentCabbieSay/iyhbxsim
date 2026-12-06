@@ -332,9 +332,24 @@ is not used up. Using the rope without a pass says where to get one.
   animals and monsters keep their vanilla sounds; shots also thud into flesh.
 - Since 1.67.0 every Vanilla Unicorn has its VIP area, and it is a place: stairs down to a central hall (lounge, host's bar), the
   stage of the VIP dancer, a passage beside it to a bedroom with a double bed (the dancer takes 120 emeralds, leads you there
-  and the scene starts on the bed), and a restroom with real toilets and cubicles. The east cubicle's wall is a stall window:
+  and the scene starts on the bed), and a restroom with real toilets and cubicles. The east cubicle's wall was a stall window until 1.68.0:
   use it and a free dancer of the club, unknown, takes the other side; her lower body shows through it, and you choose from behind,
   anal, your mouth or your hand. Clubs generated before 1.67.0 keep their old rooms (no bedroom, the old stall panel).
+- Since 1.68.0 **the glory stall** is a cubicle of the club's restroom with no toilet: only an opening in its back wall, and behind it
+  a closed dark closet. A dancer of the club stands bent over at it all day (a different one each day, never named), her buttocks
+  and legs to you and the rest of her through the wall, shifting her weight now and then. Use the wall and pay: you stand
+  behind her on both feet, her sex at the height of yours whatever her build; from behind, anal, your mouth or your hand.
+  **Relieve yourself** (key **N**, hold; set it under Controls): you take out your sex and make water for as long as the key is held
+  and there is something in your bladder (a small bar by the arousal bars shows it when it is fairly full; it fills in a quarter of an hour
+  and faster after a bottle, a potion or milk). The stream arcs where you look and leaves a puddle that grows, dries in a few minutes
+  and is washed away by rain. At a toilet it is the proper way and nobody minds; anywhere else, those who see it react: the shocked
+  back off and think the worse of you, the amused laugh, the bartender or a shopkeeper whose place it is scolds you and will not
+  serve you for a while and the second time puts you out of the door, and whoever is made water on is furious. It is not done with a
+  child anywhere near, and not at all in a world where the adult rule is off.
+  **Bare hands fight like brass knuckles** (**attack** at a creature or at the air, with nothing in your main hand; mining and the rest stay the game's own):
+  the same swings, thrusts and zones at three fifths of the harm, less push, and bones break and wounds open less readily. Grown villagers,
+  shopkeepers, the bartender and dancers hit back at fists and knuckles (not at blades or guns) by who they are: a bartender nearly
+  always, a shopkeeper often, a villager by sex and age, an old one or a dancer rarely; the others run, and some call for help.
 - Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
   position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
   within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him
