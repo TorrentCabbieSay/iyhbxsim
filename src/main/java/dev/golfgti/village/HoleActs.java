@@ -4,12 +4,13 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The acts at the opening of a stall panel: she is bent over on the far side, backed up to it, and he stands on his
- * side. Everything is reckoned along one line, "before", from the front face of the panel towards her, in blocks: the
- * panel is {@link #THICK} thick, the point where the two meet is {@link #CONTACT} before its front face and
- * {@link #CROTCH} high, whoever she is and whatever act it is. His pose is worked out so that what meets her (the tip of
- * his sex, his mouth, his hand) is at that point; hers is the pose bent over a shelf, and its place from her build.
- * Both are drawn from the one beat, so that they rock together.
+ * The acts at the glory hole of the restroom stall: she stands in the stall bent over at the hips, her feet on the floor,
+ * her back level and her head, arms and chest through the hole in the wall in front of her, out of sight; he stands
+ * behind her on his own two feet. Everything is reckoned along one line, "x", from the front face of the wall towards
+ * the hole, in blocks: the point where the two meet is at {@link #CONTACT} (so before the wall, as it is negative) and
+ * {@link #CROTCH} high at her sex, {@link #ANUS} at her anus, whoever she is and whatever the act. His pose is worked out so
+ * that what meets her (the tip of his sex, his mouth, his hand) is at that point, and hers (by {@link DancerPose}) so that her sex
+ * or her anus is, with her feet on the floor, whatever her build. Both are drawn from the one beat, so that they rock together.
  */
 public final class HoleActs {
 	/** His poses: the sex at her sex, at her anus, his mouth at her, his hand at her. Hers: bent over, and bent over for the second. */
@@ -17,18 +18,17 @@ public final class HoleActs {
 	public static final int HER = 40, ANAL_HER = 41;
 	/** The acts, as they are asked for in the position panel from {@link #FIRST_POSITION} up. */
 	public static final int VAGINAL = 0, ANAL = 1, MOUTH = 2, HAND = 3, ACTS = 4, FIRST_POSITION = 12;
-	/** The panel, the point of meeting before its front face, and the opening: half its width, and how high it is. */
-	public static final double THICK = 0.125, CONTACT = THICK + 0.005, HALF_WIDTH = 0.40, TOP = 0.9375;
-	/** How high the point of meeting is, at her sex and at her anus; the shelf she leans on is of the height of this level of bonnet. */
-	public static final float CROTCH = CarActs.CROTCH, ANUS = 0.74f;
-	public static final int LEVEL = 1;
-	/** How far before him his mouth and his hand are held to her, for him to be out of the way of the panel above the opening. */
-	private static final double MOUTH_REACH = 0.62, HAND_REACH = 0.58;
+	/** The wall, how deep the opening goes through it, and how wide and how high (from the floor) it is. */
+	public static final double THICK = 1.0, HALF_WIDTH = 0.4375, SILL = 0.5, TOP = 1.0;
+	/** Where they meet: how far before the face of the wall, and how high at her sex and at her anus. */
+	public static final double CONTACT = -0.40;
+	public static final float CROTCH = 0.73f, ANUS = 0.84f;
+	/** How far before him his mouth and his hand are held to her. */
+	private static final double MOUTH_REACH = 0.5, HAND_REACH = 0.55;
 	/** How far the two rock with the stroke, and the slide of her model, in its units, that does it. */
 	static final float ROCK = 0.01f, SLIDE = 0.16f;
-	private static final float BACK = 0.8f;
-	/** Where his face is, as height and before him, for the hand: leaning in, a hand's length from the window. */
-	private static final double[] HAND_FACE = {0.56, 0.38};
+	/** How far his knees are bent standing behind her: slightly. How far he leans over for his hand to reach her. */
+	private static final float KNEES = 0.2f, HAND_LEAN = 0.7f;
 
 	private static final Map<Long, double[]> SOLVED = new ConcurrentHashMap<>();
 
@@ -60,7 +60,7 @@ public final class HoleActs {
 		return hers(pose) || his(pose);
 	}
 
-	static float height(int act) {
+	public static float height(int act) {
 		return act == ANAL ? ANUS : CROTCH;
 	}
 
@@ -72,44 +72,41 @@ public final class HoleActs {
 		double[] s = solved(act, scale);
 		return switch (act) {
 			case MOUTH -> mouthAt(scale, (float) s[0], (float) s[1], beat);
-			case HAND -> handAt(scale, (float) s[0], (float) s[1], beat);
+			case HAND -> handAt(scale, beat);
 			default -> sexAt(scale, (float) s[0], beat);
 		};
 	}
 
 	// ---------------------------------------------------------------- his poses
 
-	private static float[] base(float squat, float lean, float back, float beat) {
+	private static float[] base(float squat, float lean, float beat) {
 		float[] r = FolkRig.stand();
-		FolkPose.legs(r, -squat, 2f * squat, 0.1f);
+		FolkPose.legs(r, -squat, 2f * squat, 0.25f);
 		FolkPose.lean(r, lean);
-		// Leaning back, the hips are thrust forward and the chest kept out of the panel above the opening
-		r[FolkRig.WAIST_P] -= back;
-		r[FolkRig.HIP_P] += -0.04f + (back > 0f ? 0.03f * beat : 0f);
-		FolkPose.look(r, 0.4f);
-		FolkPose.arms(r, 0.7f, 0f, 0.12f, 0.06f);
+		r[FolkRig.HIP_P] += 0.03f * beat;
+		FolkPose.look(r, 0.2f);
+		// His hands on her hips
+		FolkPose.arms(r, -0.9f, -0.5f, 0.2f, 0.1f);
 		r[FolkRig.LIFT_Z] = -ROCK * beat;
 		return r;
 	}
 
-	private static float[] sexAt(float scale, float squat, float beat) {
-		float[] r = base(squat, 0f, BACK, beat);
-		FolkPose.look(r, 0.1f);
+	/** Standing on both feet, leaning over her (or back) as far as puts the tip of his sex where the act has it. */
+	private static float[] sexAt(float scale, float lean, float beat) {
+		float[] r = base(KNEES, lean, beat);
 		FolkRig.ground(r, scale);
 		return r;
 	}
 
 	private static float[] mouthAt(float scale, float squat, float lean, float beat) {
-		float[] r = base(squat, lean, 0f, beat);
+		float[] r = base(squat, lean, beat);
 		FolkPose.look(r, 0.5f);
-		FolkPose.arms(r, 1.5f, 0f, 0.12f, 0.06f);
 		FolkRig.ground(r, scale);
 		return r;
 	}
 
-	private static float[] handAt(float scale, float squat, float lean, float beat) {
-		float[] r = mouthAt(scale, squat, lean, beat);
-		FolkPose.look(r, -0.1f);
+	private static float[] handAt(float scale, float beat) {
+		float[] r = base(KNEES, HAND_LEAN, beat);
 		FolkRig.ground(r, scale);
 		FolkActs.reachOne(r, scale, 0, CROTCH, HAND_REACH, 0.0);
 		return r;
@@ -117,26 +114,18 @@ public final class HoleActs {
 
 	private static double[] solved(int act, float scale) {
 		return SOLVED.computeIfAbsent((long) Math.round(scale * 4096) << 8 | act, key -> switch (act) {
-			case MOUTH -> {
-				double[] x = FolkPose.newton(v -> {
-					float[] r = mouthAt(scale, (float) v[0], (float) v[1], 0f);
-					double[] mouth = FolkPose.mouth(r, scale);
-					return new double[] {mouth[0] - CROTCH, mouth[1] - MOUTH_REACH};
-				}, new double[] {0.9, 0.5});
-				yield x;
-			}
-			case HAND -> FolkPose.newton(v -> {
-				// His face leans in beside the window, the arm reaching on through it
+			case MOUTH -> FolkPose.newton(v -> {
 				double[] mouth = FolkPose.mouth(mouthAt(scale, (float) v[0], (float) v[1], 0f), scale);
-				return new double[] {mouth[0] - HAND_FACE[0], mouth[1] - HAND_FACE[1]};
+				return new double[] {mouth[0] - CROTCH, mouth[1] - MOUTH_REACH};
 			}, new double[] {0.9, 0.5});
-			default -> new double[] {FolkPose.bisect(s -> FolkPose.sex(sexAt(scale, (float) s, 0f), scale, 2, FolkPose.ERECT)[0] - height(act), 0.0, 1.4)};
+			case HAND -> new double[] {0.0};
+			default -> new double[] {FolkPose.bisect(l -> FolkPose.sex(sexAt(scale, (float) l, 0f), scale, 2, FolkPose.ERECT)[0] - height(act), -1.0, 1.0)};
 		});
 	}
 
 	// ---------------------------------------------------------------- where things meet
 
-	/** What of him is at her, as height, before him and across, at this moment of the stroke. */
+	/** What of him is at her, as height, along from his own place and across, at this moment of the stroke. */
 	public static double[] his(int act, float beat, Size size) {
 		float[] r = FolkPose.rig(him(act), beat, FolkPose.MAN);
 		return switch (act) {
@@ -157,8 +146,13 @@ public final class HoleActs {
 		return his(act, 0f, size)[1] - hers(act, 0f, figure)[1];
 	}
 
-	/** How far before the front face of the panel his feet are, for what meets her to be at {@link #CONTACT}. */
+	/** Where along x his feet are, for what meets her to be at {@link #CONTACT}: before the face of the wall, so negative. */
 	public static double stand(int act) {
 		return CONTACT - his(act, 0f, Size.AVERAGE)[1];
+	}
+
+	/** Where along x her feet are in the stall, and so where the dancer is kept; for every build within a hand's breadth. */
+	public static double station() {
+		return CONTACT - hers(VAGINAL, 0f, Figure.of(0))[1];
 	}
 }
