@@ -67,8 +67,8 @@ public final class Intimacy {
 	public static final int SPREAD = 12;
 	/** On his knees and bowed low before her as she stands, his mouth to her. */
 	public static final int KNEEL_LOW = 13;
-	/** Standing behind one bent over, his feet apart so that he is no higher than she. */
-	public static final int STAND_BEHIND = 14;
+	/** Standing with a mouth at her, her hips still and her hands on the head of the one who kneels to her. */
+	public static final int RECEIVE = 14;
 
 	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
 	public static final int POSITIONS = 5;
@@ -89,14 +89,19 @@ public final class Intimacy {
 		return new Stage(HAND_RIGHT, HAND_LEFT, Place.SIDE, 0.75, ticks);
 	}
 
-	/** She kneels to him, as far off as her mouth reaches: a dancer, who is the taller, sits back on her heels. */
-	public static Stage oral(LivingEntity hers, int ticks) {
-		return new Stage(STAND, KNEEL, Place.FACING, hers instanceof DancerEntity dancer ? SceneFit.oralApart(Figure.of(dancer.look()).height()) : 0.84, ticks);
+	/** The size a body is drawn at: how far it kneels from one and the like are reckoned by it. */
+	private static float size(LivingEntity body) {
+		return body instanceof VillagerEntity ? FolkPose.scale(Person.female(body), Person.elder(body)) : FolkPose.MAN;
 	}
 
-	/** A dancer goes down on all fours and he kneels behind her; a villager, who has no knees to bend, bends over and he stands. */
+	/** She kneels to him, as far off as her mouth reaches: a dancer, who is the taller, sits back on her heels. */
+	public static Stage oral(LivingEntity hers, int ticks) {
+		return new Stage(STAND, KNEEL, Place.FACING, hers instanceof DancerEntity dancer ? SceneFit.oralApart(Figure.of(dancer.look()).height()) : FolkPose.oralApart(size(hers)), ticks);
+	}
+
+	/** She goes down on all fours and he kneels behind her. */
 	public static Stage behind(LivingEntity hers, int ticks) {
-		return hers instanceof DancerEntity ? new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.18, ticks) : new Stage(STAND_BEHIND, BENT, Place.FRONT, 0.18, ticks);
+		return new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.18, ticks);
 	}
 
 	public static Stage astride(int ticks) {
@@ -107,9 +112,12 @@ public final class Intimacy {
 	public static Stage licking(LivingEntity hers, int ticks) {
 		if (male(hers)) {
 			// To another man he kneels as one kneels to him
-			return new Stage(KNEEL, STAND, Place.FACING, 0.84, ticks);
+			return new Stage(KNEEL, STAND, Place.FACING, FolkPose.oralApart(FolkPose.MAN), ticks);
 		}
-		return new Stage(KNEEL_LOW, STAND, Place.FACING, hers instanceof DancerEntity ? 0.915 : 0.885, ticks);
+		if (hers instanceof DancerEntity) {
+			return new Stage(KNEEL_LOW, STAND, Place.FACING, 0.915, ticks);
+		}
+		return new Stage(KNEEL_LOW, RECEIVE, Place.FACING, FolkPose.LOW_REACH + FolkPose.crotchReach(size(hers)), ticks);
 	}
 
 	public static Stage missionary(int ticks) {
