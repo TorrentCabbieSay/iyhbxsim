@@ -111,6 +111,7 @@ public class DancerEntity extends PathAwareEntity {
 	private boolean touchPaid;
 	/** Or to have her. */
 	private boolean morePaid;
+	private boolean dominaPaid;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -333,6 +334,33 @@ public class DancerEntity extends PathAwareEntity {
 		face(this.homeYaw);
 	}
 
+	/** A guest of the VIP room pays her to give the orders: she takes the emeralds and comes over. */
+	public void domina(ServerPlayerEntity player) {
+		if (!this.vip || !this.settled || !adult() || !isAlive() || isBaby() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
+			return;
+		}
+		if (mode() != ON_POLE) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			return;
+		}
+		if (!Arousal.ready(player)) {
+			return;
+		}
+		if (!player.getAbilities().creativeMode) {
+			if (player.getInventory().count(Items.EMERALD) < Dominance.PRICE) {
+				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), Dominance.PRICE), true);
+				return;
+			}
+			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), Dominance.PRICE, player.playerScreenHandler.getCraftingInput());
+		}
+		this.dominaPaid = true;
+		this.guest = player;
+		this.timer = WALK_TICKS;
+		setMode(COMING);
+		playSound(Club.TIP, 0.7f, 1.0f);
+		player.sendMessage(Text.translatable("message.golfgti.streetwalker_coming", getDisplayName()), true);
+	}
+
 	private void come() {
 		if (!hasGuest(12.0)) {
 			leave();
@@ -356,6 +384,21 @@ public class DancerEntity extends PathAwareEntity {
 				leave();
 				return;
 			}
+			if (this.dominaPaid) {
+				this.dominaPaid = false;
+				if (this.guest instanceof ServerPlayerEntity guest && Dominance.begin(guest, this, whole -> leave())) {
+					this.timer = 2400;
+					setMode(PRIVATE);
+					face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
+					return;
+				}
+				// It could not be: she goes, and he has his emeralds back
+				if (this.guest != null && !this.guest.getAbilities().creativeMode) {
+					this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Dominance.PRICE));
+				}
+				leave();
+				return;
+			}
 			this.timer = DANCE_TICKS;
 			setMode(PRIVATE);
 			treat(this.guest);
@@ -363,6 +406,7 @@ public class DancerEntity extends PathAwareEntity {
 				this.touchPaid = false;
 				face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
 				this.guest.swingHand(Hand.MAIN_HAND, true);
+				Arousal.add(this.guest, 12);
 				this.guest.sendMessage(Text.translatable("message.golfgti.dancer_touch", getDisplayName()), false);
 				if (getWorld() instanceof ServerWorld world) {
 					world.sendEntityStatus(this, TOUCH);
@@ -419,6 +463,12 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void leave() {
+		if (this.dominaPaid) {
+			this.dominaPaid = false;
+			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {
+				this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Dominance.PRICE));
+			}
+		}
 		if (this.morePaid) {
 			this.morePaid = false;
 			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {
@@ -451,6 +501,7 @@ public class DancerEntity extends PathAwareEntity {
 		if (getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.8, player.getZ(), 6, 0.3, 0.2, 0.3, 0.0);
 		}
+		Arousal.add(player, 6);
 		player.sendMessage(Text.translatable("message.golfgti.private_dance"), true);
 	}
 
@@ -465,6 +516,10 @@ public class DancerEntity extends PathAwareEntity {
 				return ActionResult.PASS;
 			}
 			if (player instanceof ServerPlayerEntity guest && this.settled) {
+				if (player.isSneaking()) {
+					domina(guest);
+					return ActionResult.success(getWorld().isClient);
+				}
 				if (mode() == ON_POLE) {
 					ServerPlayNetworking.send(guest, new OpenDancerChoicePayload(getId(), look(), costume(), adult(), List.of(this.lookNames)));
 				} else {

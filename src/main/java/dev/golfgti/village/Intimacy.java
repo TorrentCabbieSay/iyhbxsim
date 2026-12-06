@@ -51,6 +51,9 @@ public final class Intimacy {
 	public static final AttachmentType<Integer> UNDRESSED = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("undressed"));
 
+	/** 1 on whoever is tied to the bed by the other's wish: the arms are over the head. */
+	public static final AttachmentType<Integer> TIED = AttachmentRegistry.<Integer>builder()
+			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("tied"));
 	public static final int KISS = 1;
 	/** Hand in hand: the other is on this one's right, or on its left. */
 	public static final int HAND_RIGHT = 2;
@@ -99,6 +102,8 @@ public final class Intimacy {
 	public static final int POSITIONS = 10;
 	/** One more, offered where a car is near: bent over its bonnet. */
 	public static final int CAR_POSITION = 10;
+	/** Not an act: the player asks for the other to be tied to the bed, or untied. */
+	public static final int TIE_POSITION = 11;
 	/**
 	 * When the last act of a scene began to build to its end, and what each of the two does in it, as {@link Pace#code}
 	 * has it; 0 where it is not building.
@@ -228,6 +233,11 @@ public final class Intimacy {
 		/** The act that builds to a climax, or -1; once it has begun to build, the ticks it has been building. */
 		int finale = -1;
 		boolean risen;
+		boolean spent;
+		/** One body alone at a wall, whom nobody sees: the other is not drawn. */
+		boolean solo;
+		boolean scaled;
+		boolean tied;
 		int rise;
 		int risingFrom;
 		int hisCostume = -1;
@@ -253,7 +263,7 @@ public final class Intimacy {
 	static List<Sighting> sightings(ServerWorld world) {
 		List<Sighting> seen = new ArrayList<>();
 		for (Scene scene : SCENES) {
-			if (scene.stripped && scene.rooted && scene.his.getWorld() == world && scene.hers.getWorld() == world) {
+			if (scene.stripped && scene.rooted && !scene.solo && scene.his.getWorld() == world && scene.hers.getWorld() == world) {
 				seen.add(new Sighting(scene.his, scene.hers, scene.at));
 			}
 		}
@@ -312,6 +322,10 @@ public final class Intimacy {
 		body.setAttached(POSE, PoseBits.pack(pose, rooted, yaw, choice, woman));
 	}
 
+	public static boolean tied(Entity entity) {
+		return entity.getAttachedOrElse(TIED, 0) != 0;
+	}
+
 	public static boolean undressed(Entity entity) {
 		return entity.getAttachedOrElse(UNDRESSED, 0) != 0;
 	}
@@ -351,6 +365,9 @@ public final class Intimacy {
 		if (undress && !his.getWorld().getGameRules().getBoolean(Village.ADULT_RULE)) {
 			return false;
 		}
+		if (undress && !Arousal.ready(his, hers)) {
+			return false;
+		}
 		Scene scene = new Scene();
 		scene.his = his;
 		scene.hers = hers;
@@ -373,7 +390,8 @@ public final class Intimacy {
 			scene.choice = his instanceof ServerPlayerEntity || hers instanceof ServerPlayerEntity;
 			arrange(scene);
 			toBed(scene);
-			for (LivingEntity each : List.of(his, hers)) {
+			asks(scene);
+for (LivingEntity each : List.of(his, hers)) {
 				if (each instanceof ServerPlayerEntity player) {
 					player.sendMessage(Text.translatable("message.golfgti.love_hint"), true);
 				}
@@ -421,7 +439,13 @@ public final class Intimacy {
 		}
 		List<Stage> all = new ArrayList<>(scene.stages);
 		Stage act = all.get(last);
-		all.set(last, new Stage(act.his(), act.hers(), act.place(), act.apart(), act.ticks() + Pace.EXTRA));
+		int base = act.ticks();
+		if (!scene.scaled) {
+			// How worked up the player is shortens the build, how little lengthens it; once, so the choice of an act does not compound it
+			base = Desire.scaled(base, Arousal.of(scene.his, scene.hers));
+			scene.scaled = true;
+		}
+		all.set(last, new Stage(act.his(), act.hers(), act.place(), act.apart(), base + Pace.EXTRA));
 		scene.stages = all;
 		scene.finale = last;
 	}
@@ -446,6 +470,10 @@ public final class Intimacy {
 	/** The player in a scene asks for one of the positions: the time that was left is spent in it. */
 	public static void choose(ServerPlayerEntity player, int position) {
 		Scene scene = BUSY.get(player);
+		if (position == TIE_POSITION) {
+			tie(player, scene);
+			return;
+		}
 		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
 		if (scene == null || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
 				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
@@ -500,6 +528,68 @@ public final class Intimacy {
 		arrange(scene);
 		scene.stage = -1;
 		scene.left = 0;
+	}
+
+	/** On a bed, a dancer or a grown villager of the right temperament may ask the player to be tied to it. */
+	private static void asks(Scene scene) {
+		if (!scene.bed || !scene.choice) {
+			return;
+		}
+		LivingEntity other = scene.his instanceof ServerPlayerEntity ? scene.hers : scene.his;
+		ServerPlayerEntity player = (ServerPlayerEntity) (other == scene.hers ? scene.his : scene.hers);
+		int chance = other instanceof DancerEntity ? 30 : other instanceof VillagerEntity ? switch (Onlookers.temperament(Person.bits(other))) {
+			case Onlookers.AMUSED -> 35;
+			case Onlookers.INDIFFERENT -> 12;
+			default -> 0;
+		} : 0;
+		if (!other.isBaby() && player.getRandom().nextInt(100) < chance) {
+			scene.tied = true;
+			other.setAttached(TIED, 1);
+			player.sendMessage(Text.translatable("message.golfgti.tie_asks", other.getDisplayName()), false);
+		}
+	}
+
+	/** The player ties the other to the bed or unties them: they lie with their arms over their head. */
+	private static void tie(ServerPlayerEntity player, Scene scene) {
+		if (scene == null || !scene.choice || scene.his != player || !scene.undress || scene.solo || scene.hers.isBaby()
+				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity)) {
+			return;
+		}
+		if (!scene.bed) {
+			player.sendMessage(Text.translatable("message.golfgti.tie_bed"), true);
+			return;
+		}
+		scene.tied = !scene.tied;
+		if (scene.tied) {
+			scene.hers.setAttached(TIED, 1);
+		} else {
+			scene.hers.removeAttached(TIED);
+		}
+		player.sendMessage(Text.translatable(scene.tied ? "message.golfgti.tied" : "message.golfgti.untied", scene.hers.getDisplayName()), true);
+	}
+
+	/**
+	 * One player alone at a wall, at the hole of a panel: the same act as with a partner standing before him, but the
+	 * other is not drawn and nobody sees. False if he cannot begin.
+	 */
+	static boolean beginSolo(ServerPlayerEntity player, Vec3d at, float yaw, int ticks, Consumer<Boolean> after) {
+		if (busy(player) || !player.isAlive() || player.isSpectator() || !player.getWorld().getGameRules().getBoolean(Village.ADULT_RULE) || !Arousal.ready(player)) {
+			return false;
+		}
+		Scene scene = new Scene();
+		scene.his = player;
+		scene.hers = player;
+		scene.at = at;
+		scene.yaw = yaw;
+		scene.solo = true;
+		scene.undress = true;
+		scene.rooted = true;
+		scene.after = after;
+		scene.stages = List.of(new Stage(STAND, KNEEL, Place.FACING, 0.5, ticks));
+		arrange(scene);
+		SCENES.add(scene);
+		BUSY.put(player, scene);
+		return true;
 	}
 
 	/** The two come away from the car, to where they were: it is let go. */
@@ -697,11 +787,22 @@ public final class Intimacy {
 			scene.rise = rise;
 			scene.risingFrom = scene.age;
 			scene.his.setAttached(CLIMAX, Pace.code(world.getTime(), rise, (who & Pace.HIS) != 0, (who & Pace.HERS) != 0));
-			scene.hers.setAttached(CLIMAX, Pace.code(world.getTime(), rise, (who & Pace.HERS) != 0, (who & Pace.HIS) != 0));
+			if (!scene.solo) {
+				scene.hers.setAttached(CLIMAX, Pace.code(world.getTime(), rise, (who & Pace.HERS) != 0, (who & Pace.HIS) != 0));
+			}
 		}
 		int c = tau - rise;
 		if (c < 0 || c >= Pace.CLIMAX) {
 			return;
+		}
+		if (!scene.spent && c >= 2) {
+			scene.spent = true;
+			if ((who & Pace.HIS) != 0) {
+				Arousal.climax(scene.his);
+			}
+			if ((who & Pace.HERS) != 0 && !scene.solo) {
+				Arousal.climax(scene.hers);
+			}
 		}
 		float stroke = Pace.stroke(timeOf(world), tau, rise);
 		for (int side = 0; side < 2; side++) {
@@ -719,7 +820,7 @@ public final class Intimacy {
 			if (c == 2 || c == 32) {
 				world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 1.9, scene.at.z, 4, 0.35, 0.15, 0.35, 0.0);
 			}
-			if (!man || Arrays.binarySearch(SPURTS, c) < 0) {
+			if (!man || scene.solo || Arrays.binarySearch(SPURTS, c) < 0) {
 				continue;
 			}
 			int pose = side == 0 ? stage.his() : stage.hers();
@@ -766,6 +867,11 @@ public final class Intimacy {
 			scene.car.holdForScene();
 		}
 		scene.age++;
+		if (scene.age % 20 == 0 && scene.stripped && !scene.risen) {
+			// The way to it warms them
+			Arousal.add(his, 2);
+			Arousal.add(hers, 2);
+		}
 		boolean entered = false;
 		if (scene.stage < 0 || --scene.left <= 0) {
 			if (++scene.stage >= scene.stages.size()) {
@@ -783,9 +889,12 @@ public final class Intimacy {
 				strip(hers, male(hers));
 			}
 			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick, !male(hers));
-			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick, !male(his));
+			if (!scene.solo) {
+				pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick, !male(his));
+			}
 			// Each act has its own end to build to
 			scene.risen = false;
+			scene.spent = false;
 			his.removeAttached(CLIMAX);
 			hers.removeAttached(CLIMAX);
 			entered = true;
@@ -820,7 +929,9 @@ public final class Intimacy {
 			case OVER, UNDER -> scene.at;
 			default -> scene.at.add(right.multiply(stage.apart() / 2));
 		};
-		hold(hers, eased(scene, hers, scene.hersFrom, second), hersYaw, entered, low);
+		if (!scene.solo) {
+			hold(hers, eased(scene, hers, scene.hersFrom, second), hersYaw, entered, low);
+		}
 		if (scene.glanceAt != null && scene.age < scene.glanceUntil && his instanceof VillagerEntity) {
 			float toward = (float) (MathHelper.atan2(scene.glanceAt.z - his.getZ(), scene.glanceAt.x - his.getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f;
 			his.setHeadYaw(toward);
@@ -852,7 +963,7 @@ public final class Intimacy {
 		return from.add(to.subtract(from).multiply(t * t * (3 - 2 * t)));
 	}
 
-	private static boolean lying(int pose) {
+	public static boolean lying(int pose) {
 		return pose == LYING || pose == ASLEEP || pose == ASTRIDE || pose == OVER || pose == SPREAD || pose == SIXTY_UNDER || pose == SIXTY_UNDER_BACK;
 	}
 
@@ -894,6 +1005,8 @@ public final class Intimacy {
 		scene.his.removeAttached(CLIMAX);
 		scene.hers.removeAttached(CLIMAX);
 		scene.hers.removeAttached(POSE);
+		scene.his.removeAttached(TIED);
+		scene.hers.removeAttached(TIED);
 		if (scene.undress) {
 			dress(scene.his, scene.hisCostume);
 			dress(scene.hers, scene.hersCostume);

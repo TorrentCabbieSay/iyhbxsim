@@ -174,7 +174,7 @@ public final class Village {
 	/** Everything of the village work that goes into the creative tab, in the order shown. */
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
 			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
-			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM,
+			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM, Club.GLORYHOLE_ITEM,
 			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG, STREETWALKER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {
@@ -206,6 +206,10 @@ public final class Village {
 		Courtship.init();
 		Couples.init();
 		Onlookers.init();
+		Arousal.init();
+		Orgy.init();
+		Dominance.init();
+		Safeword.init();
 		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());

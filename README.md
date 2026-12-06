@@ -314,6 +314,17 @@ is not used up. Using the rope without a pass says where to get one.
   or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
   partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
   `vanillaUnicornAdult` is off.
+- Since 1.65.0 the club's scenes have a pulse and a way out. A small **Arousal** bar (pink) and **Stamina** bar (blue) show in
+  the club, in a scene, or while arousal lasts: watching dancers, a lap dance, touching, watching a couple and foreplay raise
+  arousal, and the higher it is the shorter the build to the end; a climax spends stamina and a new undressed scene will not
+  start below a quarter of it (it comes back with time, faster fed, much faster asleep). **After closing** (about 22:30 game
+  time) the club's grown dancers and patrons pair off, up to six pairs; walk up to a free one with an empty hand to start your
+  own, and to another when it ends. Nobody is shocked. The **stall panel** (craft: eight dark oak planks in a ring; one stands
+  in a stall of the VIP room) is used from its front: a short anonymous act, afterwards you are told who it was now and then.
+  **Sneak + use on a VIP dancer** (10 emeralds) has her give orders (sneak, hold still, look at the floor, look at her,
+  crouch-walk to her) with a countdown; a miss is punished with a crack, a moment slowed and at most half a heart, three misses
+  end it, and doing them all ends in a scene. On a bed a partner may ask to be tied (arms over the head), or ask for it in the
+  position menu. The **Safeword** key (End, rebindable) ends any scene, session or wall at once with no penalty.
 - Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
   position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
   within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him

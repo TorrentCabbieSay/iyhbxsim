@@ -87,6 +87,10 @@ public final class Onlookers {
 		if (world.getTime() % EVERY != 0) {
 			return;
 		}
+		// On the club's night nobody is shocked
+		if (Orgy.active(world)) {
+			return;
+		}
 		List<Intimacy.Sighting> seen = Intimacy.sightings(world);
 		if (seen.isEmpty()) {
 			if (world.getTime() % 200 == 0) {
@@ -230,6 +234,7 @@ public final class Onlookers {
 				watch.noticed = false;
 			}
 			watch.ticks += EVERY;
+			Arousal.add(player, 1);
 			if (watch.ticks >= NOTICED && !watch.noticed) {
 				watch.noticed = true;
 				noticed(world, player, he, she);

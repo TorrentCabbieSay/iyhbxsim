@@ -109,6 +109,15 @@ public final class LovePose {
 			held.since = time;
 		}
 		float[] to = FolkActs.tensed(FolkPose.rig(pose, moment.beat(), scale), pose, moment.tension(), moment.shudder());
+		if (Intimacy.tied(entity) && Intimacy.lying(pose)) {
+			// Tied to the bed: the arms are stretched out over the head
+			for (int side = 0; side < 2; side++) {
+				to[FolkRig.arm(side, FolkRig.PITCH)] = -3.0f;
+				to[FolkRig.arm(side, FolkRig.BEND)] = -0.05f;
+				to[FolkRig.arm(side, FolkRig.YAW)] = 0f;
+				to[FolkRig.arm(side, FolkRig.ROLL)] = (side == 0 ? 1f : -1f) * 0.15f;
+			}
+		}
 		float amount = time < held.since ? 1f : ease(MathHelper.clamp((time - held.since) / BLEND, 0f, 1f));
 		if (amount >= 1f) {
 			return to;

@@ -390,6 +390,16 @@ def stage_curtain():
     recipe("stage_curtain", ["WWW", "WWW"], {"W": "red_wool"}, 6)
 
 
+def gloryhole():
+    """A stall panel with a hole in it, against the back of its block."""
+    save(club_art.gloryhole_sheet(), "block", "gloryhole.png")
+    model("gloryhole", {"all": "gloryhole"}, club_art.gloryhole_elements())
+    facing_state("gloryhole")
+    block_item("gloryhole")
+    loot("gloryhole")
+    recipe("gloryhole", ["PPP", "P P", "PPP"], {"P": "dark_oak_planks"}, 1)
+
+
 def icon_item(name, sprite):
     """A 32x32 item icon from the shared pixel-art toolkit, with its generated-item model."""
     save(sprite.image(), "item", name + ".png")
@@ -445,6 +455,33 @@ NAMES = {
     "message.golfgti.streetwalker_coming": ("%s takes your emeralds and comes over", "%s берёт изумруды и подходит"),
     "message.golfgti.streetwalker_refund": ("%s gives your emeralds back", "%s возвращает изумруды"),
     "message.golfgti.streetwalker_done": ("%s leaves you feeling wonderful", "После %s вы чувствуете себя прекрасно"),
+    "block.golfgti.gloryhole": ("Stall Panel", "Перегородка с отверстием"),
+    "key.golfgti.safeword": ("Safeword (ends any scene at once)", "Стоп-слово (мгновенно прекращает любую сцену)"),
+    "golfgti.position.11.man": ("Tie them to the bed / untie", "Привязать к кровати / развязать"),
+    "golfgti.position.11.woman": ("Tie them to the bed / untie", "Привязать к кровати / развязать"),
+    "message.golfgti.too_tired": ("Too tired for that: rest, sleep or eat first", "Нет сил: отдохните, поспите или поешьте"),
+    "message.golfgti.spent": ("Spent", "Опустошение"),
+    "message.golfgti.safeword": ("Safeword: it ends here, no harm done", "Стоп-слово: всё прекращено, без последствий"),
+    "message.golfgti.tie_asks": ("%s asks you to tie them to the bed", "%s просит привязать её к кровати"),
+    "message.golfgti.tied": ("%s is tied to the bed", "%s привязана к кровати"),
+    "message.golfgti.untied": ("%s is untied", "%s развязана"),
+    "message.golfgti.tie_bed": ("It needs a bed", "Нужна кровать"),
+    "message.golfgti.orgy_begins": ("The club has closed, and the floor pairs off. Walk up to someone free with an empty hand", "Клуб закрылся, и зал разбивается на пары. Подойдите к свободной с пустой рукой"),
+    "message.golfgti.orgy_ends": ("The night is over; everyone dresses", "Ночь кончилась; все одеваются"),
+    "message.golfgti.gloryhole_who": ("It was %s on the other side", "По ту сторону был(а) %s"),
+    "message.golfgti.gloryhole_unknown": ("You never find out who it was", "Вы так и не узнали, кто это был"),
+    "message.golfgti.dominatrix_begins": ("%s gives the orders: do as she says, in time. Crouch to kneel", "%s отдаёт приказы: делайте, как сказано, вовремя"),
+    "message.golfgti.dominatrix_pleased": ("%s is pleased with you", "%s вами довольна"),
+    "message.golfgti.dominatrix_bored": ("%s has lost interest", "%s потеряла интерес"),
+    "message.golfgti.order": ("%s (%ss)", "%s (%s с)"),
+    "message.golfgti.order_failed": ("Too slow. Punished: %s tries left", "Слишком медленно. Наказание: осталось попыток %s"),
+    "golfgti.order.kneel": ("Kneel: sneak", "На колени: присядьте"),
+    "golfgti.order.still": ("Do not move", "Не двигаться"),
+    "golfgti.order.floor": ("Look at the floor", "Смотреть в пол"),
+    "golfgti.order.look": ("Look at her", "Смотреть на неё"),
+    "golfgti.order.crawl": ("Crouch-walk to her", "Подползти к ней"),
+    "golfgti.arousal": ("Arousal", "Возбуждение"),
+    "golfgti.stamina": ("Stamina", "Выносливость"),
     "block.golfgti.velvet_rope": ("Velvet Rope", "Бархатный канат"),
     "item.golfgti.vip_pass": ("Vanilla Unicorn VIP Pass", "VIP-пропуск «Vanilla Unicorn»"),
     "item.golfgti.champagne": ("Champagne", "Шампанское"),
@@ -512,7 +549,7 @@ def names():
 
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
-                  unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain,
+                  unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain, gloryhole,
                   car_dealer, garage_mechanic, bartender, dancer):
         build()
     for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg", "streetwalker_spawn_egg"):

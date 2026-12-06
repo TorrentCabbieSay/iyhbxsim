@@ -466,6 +466,13 @@ def vip_room(p, X0, X1, Z0, Z1):
     p.put(8, -3, 7, "minecraft:gold_block")
     p.put(8, -2, 7, "minecraft:red_carpet")
     p.fill(11, 14, -3, -3, 7, 9, "minecraft:magenta_carpet")
+    # a stall in the north-east corner, walled in but for a doorway on its west side, with a panel with a hole between it and the lounge
+    p.fill(14, 14, -3, -1, 2, 6, brick)
+    p.fill(12, 12, -3, -1, 2, 3, brick); p.fill(12, 12, -3, -1, 5, 6, brick)
+    p.fill(13, 13, -3, -1, 2, 2, brick)
+    p.fill(13, 13, -2, -1, 6, 6, brick)
+    p.decor(13, -3, 6, "gloryhole", "south")
+    p.lantern(13, -1, 4, True)
 
 
 def main():
