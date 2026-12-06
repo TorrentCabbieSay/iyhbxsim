@@ -1,20 +1,26 @@
 """The people of the villages: a skin for every look of CitizenModel, the same person with nothing on, and what each trade wears.
 
+A sheet is 128x128 and the model reads it as 64x64, two pixels to a model unit, as the dancers' sheets are. Heads are
+painted as they always were and laid on the finer sheet with the eyes, the mouth and the nose worked over; bodies are
+painted point by point on the body (tools/folk_art.py). Children have clothes and no other body.
+
 Needs Pillow and numpy; run it with  python tools/gen_citizens.py  (or through tools/regen_all.py).
 Writes into src/main/resources/assets/golfgti/textures/entity/citizen/.
 """
 import os
 import sys
 
+import numpy as np
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import folk_art as fa
 from pixelart import tone
-from skin_art import ARM, BODY, HEAD, LEG, Skin, face, hair
+from skin_art import BODY, HEAD, Skin, face, hair
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "golfgti", "textures", "entity", "citizen")
 
-# The boxes CitizenModel adds to the biped, where they lie on the sheet
-SHAFT, SAC = (44, 32, 2, 4, 2), (44, 40, 3, 2, 2)
-BUST, SKIRT, BUN, LONG, CANE = (0, 32, 6, 3, 2), (0, 38, 8, 7, 4), (24, 32, 4, 4, 2), (24, 40, 8, 5, 1), (56, 16, 1, 13, 1)
+# The boxes of the first sheet, 64x64, on which the heads are still painted before they are laid on the new one
+BUN, LONG = (24, 32, 4, 4, 2), (24, 40, 8, 5, 1)
 
 PALE, FAIR, TAN, OLIVE, BROWN, DARK = (240, 204, 176), (228, 184, 148), (206, 156, 112), (186, 140, 100), (150, 100, 68), (104, 68, 48)
 BLACK, CHESTNUT, BLOND, GINGER, GREY, WHITE, SAND = (34, 30, 30), (92, 56, 34), (212, 176, 96), (176, 88, 40), (150, 150, 152), (226, 226, 222), (160, 124, 78)
@@ -81,124 +87,159 @@ def head(s, p, female, age):
     s.band(LONG, 4, 4, hr, -0.18)
 
 
-def clothed(s, p, female, skirt):
-    skin, top, bottom, shoes, accent = p["skin"], p["top"], p["bottom"], p["shoes"], p["accent"]
-    s.box(*BODY, top)
-    s.on(BODY, "front", 3, 0, 4, 0, skin, -0.06)
-    style = p["style"]
-    if style == "shirt":
-        s.px(BODY, "front", 2, 0, tone(top, 0.25)); s.px(BODY, "front", 5, 0, tone(top, 0.12))
-        for y in (2, 4, 6, 8):
-            s.px(BODY, "front", 4, y, tone(top, -0.3))
-        s.on(BODY, "front", 1, 3, 2, 4, top, -0.12)
-    elif style == "vest":
-        for face_name in ("front", "back"):
-            s.on(BODY, face_name, 0, 0, 1, 9, accent, 0.0, "cloth"); s.on(BODY, face_name, 6, 0, 7, 9, accent, -0.06, "cloth")
-        s.on(BODY, "back", 2, 0, 5, 9, accent, -0.04, "cloth")
-        s.band(BODY, 0, 9, accent, -0.05, "cloth", ("left", "right"))
-        s.px(BODY, "front", 1, 4, (222, 184, 70)); s.px(BODY, "front", 1, 7, (222, 184, 70))
-    elif style == "stripes":
-        for y in range(1, 10, 2):
-            s.band(BODY, y, y, accent, 0.0)
-    elif style == "dress":
-        s.on(BODY, "front", 2, 0, 5, 0, skin, -0.04)
-        s.on(BODY, "front", 2, 1, 5, 1, accent, 0.0); s.px(BODY, "front", 3, 1, skin); s.px(BODY, "front", 4, 1, tone(skin, -0.06))
-        s.band(BODY, 8, 8, accent, -0.05)
-    if not skirt:
-        s.band(BODY, 10, 11, bottom, -0.04)
-        s.on(BODY, "front", 0, 9, 7, 9, (40, 32, 28), 0.0); s.on(BODY, "back", 0, 9, 7, 9, (40, 32, 28), -0.05)
-        s.px(BODY, "front", 3, 9, (214, 180, 80)); s.px(BODY, "front", 4, 9, (190, 150, 60))
-    s.box(*ARM, top)
-    if style == "stripes":
-        for y in range(1, 9, 2):
-            s.band(ARM, y, y, accent, 0.0)
-    s.band(ARM, 5 if p["short"] else 10, 11, skin, 0.0, "skin")
-    s.on(ARM, "bottom", 0, 0, 3, 3, skin, -0.05)
-    if skirt:
-        s.box(*LEG, p["stocking"] or skin, "skin")
-    else:
-        s.box(*LEG, bottom)
-        s.on(LEG, "front", 1, 0, 1, 8, bottom, 0.1)
-    s.band(LEG, 10, 11, shoes, 0.0)
-    s.on(LEG, "front", 0, 10, 3, 10, shoes, 0.25)
-    s.on(LEG, "bottom", 0, 0, 3, 3, shoes, -0.3)
-    s.box(*SKIRT, bottom)
-    s.band(SKIRT, 6, 6, accent if style == "dress" else bottom, -0.15)
-    for x in (1, 4, 6):
-        s.on(SKIRT, "front", x, 1, x, 5, bottom, -0.12); s.on(SKIRT, "back", x, 1, x, 5, bottom, -0.14)
-    s.box(*BUST, top)
-    if style == "dress":
-        s.on(BUST, "front", 1, 0, 4, 0, accent, 0.0)
-    s.on(BUST, "bottom", 0, 0, 5, 1, top, -0.25)
+# How one body is unlike another, by name: muscle, fat, hair on the body, and a farmhand's tan
+BODIES = {
+    "man_0": (0.5, 0.3, 0.4, False), "man_1": (0.85, 0.5, 1.0, True), "man_2": (0.95, 0.15, 0.3, False), "man_3": (0.3, 0.2, 0.15, False),
+    "woman_0": (0.2, 0.55, 0.0, False), "woman_1": (0.3, 0.35, 0.0, False), "woman_2": (0.2, 0.8, 0.0, True), "woman_3": (0.35, 0.15, 0.0, False),
+    "elder_man_0": (0.2, 0.75, 0.8, True), "elder_man_1": (0.35, 0.4, 0.6, True),
+    "elder_woman_0": (0.1, 0.6, 0.0, False), "elder_woman_1": (0.15, 0.4, 0.0, True),
+}
 
 
-def bare(s, p, female, age):
-    """The same person with nothing on. A woman as the dancers are, with a patch of hair; a man with his sex under his, modelled small."""
-    skin, hr = p["skin"], p["hair"]
-    for box in (BODY, ARM, LEG):
-        s.box(*box, skin, "skin")
-    s.on(ARM, "bottom", 0, 0, 3, 3, skin, -0.05)
-    s.on(LEG, "bottom", 0, 0, 3, 3, skin, -0.2)
-    s.on(LEG, "front", 1, 5, 2, 5, skin, -0.08)                       # knee
-    s.on(BODY, "front", 2, 0, 5, 0, skin, -0.07)                      # collar bones
-    s.px(BODY, "front", 3, 7, tone(skin, -0.18)); s.px(BODY, "front", 4, 7, tone(skin, -0.1))
-    s.px(BODY, "front", 0, 9, tone(skin, -0.1)); s.px(BODY, "front", 7, 9, tone(skin, -0.16))     # the creases of the hips
-    s.px(BODY, "front", 1, 10, tone(skin, -0.1)); s.px(BODY, "front", 6, 10, tone(skin, -0.16))
-    s.on(BODY, "back", 3, 1, 4, 8, skin, -0.07)                       # spine
-    s.on(BODY, "back", 3, 10, 4, 11, skin, -0.16)
-    s.on(BODY, "back", 0, 11, 7, 11, skin, -0.1)
-    s.box(*BUST, skin, "skin")
-    s.on(BUST, "bottom", 0, 0, 5, 1, skin, -0.2)
-    if female:
-        areola = (min(255, skin[0] - 24), int(skin[1] * 0.62), int(skin[2] * 0.62))
-        s.px(BUST, "front", 1, 1, areola); s.px(BUST, "front", 4, 1, areola)
-        s.on(BUST, "front", 0, 2, 5, 2, skin, -0.1)
-        s.on(BODY, "front", 1, 5, 6, 5, skin, -0.06)
-        s.on(BODY, "front", 3, 11, 4, 11, hr, -0.05)
-    else:
-        # hair above; what hangs under it is two small boxes of CitizenModel, on a sheet twice as fine as the body's
-        flesh = (max(0, skin[0] - 12), int(skin[1] * 0.82), int(skin[2] * 0.82))
-        tip = (min(255, flesh[0] + 6), int(flesh[1] * 0.8), int(flesh[2] * 0.86))
-        s.on(BODY, "front", 3, 10, 4, 10, hr, -0.05)
-        s.px(BODY, "front", 2, 10, tone(hr, 0.1)); s.px(BODY, "front", 5, 10, tone(hr, -0.1))
-        s.on(BODY, "front", 3, 11, 4, 11, hr, -0.12)
-        s.box(*SHAFT, flesh, "skin")
-        for side in ("front", "back", "left", "right"):
-            s.on(SHAFT, side, 0, 0, 1, 0, flesh, -0.12)               # in the shadow of the hair
-            s.on(SHAFT, side, 0, 2, 1, 2, flesh, -0.16)               # the fold of the foreskin
-            s.on(SHAFT, side, 0, 3, 1, 3, tip, 0.0)
-        s.px(SHAFT, "front", 0, 1, tone(flesh, 0.12)); s.px(SHAFT, "front", 0, 3, tone(tip, 0.14))
-        s.px(SHAFT, "left", 1, 1, tone(flesh, -0.2))                  # a vein
-        s.on(SHAFT, "bottom", 0, 0, 1, 1, tip, -0.08)
-        s.px(SHAFT, "bottom", 0, 0, tone(tip, -0.3))
-        sac = tone(flesh, -0.1)
-        s.box(*SAC, sac, "skin")
-        for side in ("front", "back"):
-            s.px(SAC, side, 1, 0, tone(sac, -0.16)); s.px(SAC, side, 1, 1, tone(sac, -0.22))   # the seam between the two
-            s.px(SAC, side, 0, 0, tone(sac, 0.1))
-        s.on(SAC, "bottom", 0, 0, 2, 1, sac, -0.22)
-        s.px(SAC, "front", 2, 1, tone(hr, 0.25))
-        s.on(BODY, "front", 1, 3, 6, 3, skin, -0.1)
-        s.px(BODY, "front", 3, 3, tone(skin, -0.02)); s.px(BODY, "front", 4, 3, tone(skin, -0.02))
-        s.px(BODY, "front", 1, 2, tone(skin, -0.2)); s.px(BODY, "front", 6, 2, tone(skin, -0.24))
-        if age == "elder":
-            s.on(BODY, "front", 2, 8, 5, 8, skin, -0.1)               # a belly
-        elif p["beard"]:
-            for x, y in ((3, 1), (4, 2), (3, 4), (4, 5)):
-                s.px(BODY, "front", x, y, tone(skin, -0.22))
+def seed_of(name):
+    return sum((i + 1) * ord(c) for i, c in enumerate(name)) % 9973
+
+
+def lay(sheet, old, src, dest):
+    """Lays a block of the 64-pixel sheet on this one, each pixel as four."""
+    ox, oy, ow, oh = src
+    block = np.repeat(np.repeat(old.a[oy:oy + oh, ox:ox + ow], 2, axis=0), 2, axis=1)
+    sheet.a[dest[1] * 2:dest[1] * 2 + oh * 2, dest[0] * 2:dest[0] * 2 + ow * 2] = block
+
+
+def refine_face(sheet, p, female):
+    """The eyes, the mouth and the nose of a head laid on the finer sheet, worked over at its pixels."""
+    x0, y0, _, _ = fa.rects(fa.HEAD)["front"]
+    skin, eye, hr = p["skin"], p["eye"], p["hair"]
+    lips = (184, 76, 84) if female else (150, 80, 72)
+
+    def put(x, y, c):
+        sheet.put(x0 + x, y0 + y, c)
+
+    for iris, white, lid in ((4, 2, range(2, 6)), (10, 12, range(10, 14))):
+        # the lid above the eye, and for a woman the lash
+        for x in lid:
+            put(x, 7, tone(hr, -0.55) if female else tone(skin, -0.16))
+            put(x, 10, tone(skin, -0.05))
+        if female:
+            put(2 if iris == 4 else 13, 6, tone(hr, -0.5))
+        put(white, 8, (246, 247, 250))
+        put(white, 9, tone((236, 238, 242), -0.1))
+        put(iris, 8, tone(eye, 0.12))
+        put(iris + 1, 8, tone(eye, 0.35))
+        put(iris, 9, tone(eye, -0.55))
+        put(iris + 1, 9, tone(eye, -0.35))
+    put(5, 8, (252, 252, 255))
+    put(11, 8, (252, 252, 255))
+    # the bridge of the nose lit and the nostrils in shadow
+    for y in (9, 10):
+        put(7, y, tone(skin, 0.06))
+        put(8, y, tone(skin, -0.02))
+    put(6, 11, tone(skin, -0.2))
+    put(9, 11, tone(skin, -0.22))
+    put(7, 11, tone(skin, -0.12))
+    put(8, 11, tone(skin, -0.16))
+    # the mouth: the upper lip in shadow, the lower lit, the corners drawn in
+    for x in range(6, 10):
+        put(x, 12, tone(lips, -0.14))
+        put(x, 13, tone(lips, 0.06))
+    put(7, 13, tone(lips, 0.3))
+    put(5, 12, tone(skin, -0.14))
+    put(10, 12, tone(skin, -0.16))
+
+
+class Old:
+    """The painting calls of the first generator, a unit of its sheet to a cell, laid on this sheet two pixels to the unit."""
+
+    VIRTUAL = {HEAD: ((fa.HEAD, 0),), BODY: ((fa.CHEST, 0), (fa.PELVIS, 8))}
+
+    def __init__(self):
+        self.sheet = fa.Sheet()
+
+    def cells(self, box, face, x, y):
+        pieces = self.VIRTUAL[box]
+        if face in ("top", "bottom"):
+            real, row = (pieces[0] if face == "top" else pieces[-1])[0], 0
+        else:
+            real, row = pieces[0][0], y
+            for candidate, offset in pieces:
+                if y >= offset:
+                    real, row = candidate, y - offset
+        fx0, fy0, fw, fh = fa.rects(real)[face]
+        for dy in range(2):
+            for dx in range(2):
+                px, py = x * 2 + dx, row * 2 + dy
+                if px < fw and py < fh:
+                    yield fx0 + px, fy0 + py
+
+    def put(self, box, face, x, y, c):
+        for px, py in self.cells(box, face, x, y):
+            self.sheet.put(px, py, c)
+
+    def on(self, box, face, x0, y0, x1, y1, base, lit=0.0, texture=None):
+        w, h, d = box[2], box[3], box[4]
+        fw, fh = {"front": (w, h), "back": (w, h), "left": (d, h), "right": (d, h), "top": (w, d), "bottom": (w, d)}[face]
+        for y in range(max(0, y0), min(fh - 1, y1) + 1):
+            for x in range(max(0, x0), min(fw - 1, x1) + 1):
+                f = lit
+                if texture == "cloth":
+                    f += 0.035 if (x + y) % 2 == 0 else -0.02
+                if face in ("front", "back"):
+                    f += 0.08 - 0.18 * (x / max(1, fw - 1))
+                self.put(box, face, x, y, tone(base, f))
+
+    def px(self, box, face, x, y, colour):
+        self.put(box, face, x, y, colour)
+
+    def band(self, box, y0, y1, base, lit=0.0, texture="cloth", faces=("front", "back", "left", "right")):
+        for face in faces:
+            self.on(box, face, 0, y0, 99, y1, base, lit, texture)
+
+    def image(self):
+        return self.sheet.image()
+
+
+def bare_body(sheet, name, p, female, age):
+    muscle, fat, hairy, tan = BODIES[name]
+    b = fa.Build(p["skin"], p["hair"], female, age == "elder", muscle, fat, hairy, tan, seed_of(name))
+    for part in fa.PARTS:
+        fa.paint(sheet, part, lambda *a, part=part: fa.skin_body(b, part, *a))
+    fa.paint_box(sheet, fa.BUST, lambda *a: fa.bare_bust(b, *a))
+    fa.paint_box(sheet, fa.CHEEK, lambda *a: fa.bare_cheek(b, *a))
+    fa.paint_box(sheet, fa.CLEFT, lambda *a: fa.bare_cleft(b, *a))
+    fa.paint_box(sheet, fa.SHAFT, lambda *a: fa.bare_shaft(b, *a))
+    fa.paint_box(sheet, fa.SAC, lambda *a: fa.bare_sac(b, *a))
+
+
+def clothed_body(sheet, name, p, female, age, skirt):
+    c = fa.Clothes(dict(p, skirt=skirt), female, age == "child", seed_of(name))
+    for part in fa.PARTS:
+        fa.paint(sheet, part, lambda *a, part=part: fa.cloth_body(c, part, *a))
+    fa.paint_box(sheet, fa.BUST, lambda *a: fa.cloth_bust(c, *a))
+    # Never seen on one dressed, and painted as what is over it
+    fa.paint_box(sheet, fa.CHEEK, fa.cloth_plain(c.bottom))
+    fa.paint_box(sheet, fa.CLEFT, fa.cloth_plain(c.bottom))
+    fa.paint_box(sheet, fa.SHAFT, fa.cloth_plain(c.skin))
+    fa.paint_box(sheet, fa.SAC, fa.cloth_plain(c.skin))
+    fa.paint_box(sheet, fa.SKIRT, lambda *a: fa.cloth_skirt(c, *a))
 
 
 def person(name, stripped=False):
     female, age, skirt, p = PEOPLE[name]
-    s = Skin()
-    head(s, p, female, age)
+    old = Skin()
+    head(old, p, female, age)
+    sheet = fa.Sheet()
+    lay(sheet, old, (0, 0, 32, 16), (0, 0))
+    lay(sheet, old, (24, 32, 12, 6), (48, 36))
+    lay(sheet, old, (24, 40, 18, 6), (0, 44))
+    refine_face(sheet, p, female)
     if stripped:
-        bare(s, p, female, age)
+        bare_body(sheet, name, p, female, age)
     else:
-        clothed(s, p, female, skirt)
-    s.box(*CANE, (116, 80, 46), "skin")
-    s.on(CANE, "front", 0, 0, 0, 1, (70, 48, 30), 0.0)
-    return s.image()
+        clothed_body(sheet, name, p, female, age, skirt)
+    # A cane: a stick with its handle
+    fa.paint_box(sheet, fa.CANE, lambda face, x, y, w, h: tone((116, 80, 46) if y > 3 else (70, 48, 30), fa.lit(face, x, y, w, h)))
+    return sheet.image()
 
 
 # trade: (hat, apron, sash). CitizenRenderer.JOBS lists the same names.
@@ -223,7 +264,7 @@ JOBS = {
 
 def job(name):
     hat, apron, sash = JOBS[name]
-    s = Skin()
+    s = Old()
     if hat:
         s.on(HEAD, "top", 0, 0, 7, 7, hat, 0.05, "cloth")
         for side in ("front", "back", "left", "right"):
@@ -264,6 +305,7 @@ def main():
     os.makedirs(os.path.join(OUT, "job"), exist_ok=True)
     for name, (female, age, skirt, p) in PEOPLE.items():
         person(name).save(os.path.join(OUT, name + ".png"))
+        # Children are never undressed
         if age != "child":
             person(name, stripped=True).save(os.path.join(OUT, name + "_bare.png"))
     for name in JOBS:

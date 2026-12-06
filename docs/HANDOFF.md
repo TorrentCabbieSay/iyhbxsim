@@ -1146,3 +1146,20 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   bits 9 to 11) and `Person.suited` let `Couples.pair` marry two men or two women; `Couples.leads` picks which of
   two alike the couple is ticked from; two women get kiss and `licking`. Position labels are now said to the
   player ("Their mouth on you"). Not seen in game.
+- 1.62.0: the villagers on the dancers' standard. `CitizenModel` is still a `BipedEntityModel` but jointed: the
+  pelvis hangs from a waist and carries cheeks, a cleft strip, the skirt, sex and sac; thighs and shins, upper
+  arms and forearms; a bust of two boxes; held items follow the hand through the elbow (`setArmAngle`). Every
+  anatomical part is shown only on one `grown` (and bare, but for the bust); children have no bare sheet
+  (`CitizenSkinsTest`). Sheets are 128x128 read as 64x64, painted by `tools/folk_art.py` from
+  `tools/gen_citizens.py`; the left limbs share the right's pixels. `FolkRig` (joints, forward kinematics) and
+  `FolkPose` (the poses and their fits) are pure and in main; `LovePose.rig` puts them on villagers and on the
+  undressed player (`BarePlayerLayer`); `FolkFitTest` meets the two of every position within 0.05 of a block and
+  keeps what rests on the ground within 0.03 of it. `STAND_BEHIND` is gone (a villager goes on all fours like a
+  dancer); `RECEIVE` (14) is a woman standing still over one kneeling to her. The client blends between poses
+  over 14 ticks and the server eases the two who are not players to their places over 10 (`Intimacy.eased`).
+  `LovePose.beat` is slightly irregular, for the dancers too. Not done: soft-body bounce for the villagers' new
+  parts; faces and clothes only partly repainted.
+  The dancer's anus was painted on the faces of her cheeks that touch, where nothing shows. Now a part `cleft`
+  (uv 56,25) sits between them, set back; the cheeks are narrower by `PARTED` and stand off the middle, by
+  `PARTED_BENT` more as `HIP_P` grows; `dancer_art.CLEFT` paints the strip (dressed: what the inner edge of a
+  cheek wears), with the anus low on its back face when nude. None of 1.62.0 was seen in game.

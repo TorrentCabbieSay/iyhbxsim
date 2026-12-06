@@ -1,7 +1,8 @@
 package dev.golfgti.client.render;
 
+import dev.golfgti.village.FolkPose;
+import dev.golfgti.village.FolkRig;
 import dev.golfgti.village.Intimacy;
-import dev.golfgti.village.Person;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.MinecraftClient;
@@ -11,20 +12,34 @@ import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 /**
- * How a player or a villager is drawn in each pose of {@link Intimacy}: where the whole figure is put, and how its
- * limbs lie. The dancers have joints of their own and are posed in DancerModel.
+ * How a player or a villager is drawn in each pose of {@link Intimacy}. A villager, and a player undressed for a
+ * scene, whose body is a villager's, is posed on the joints of {@link FolkRig} as {@link FolkPose} has it; a player
+ * in her own clothes, in a kiss, hand in hand or asleep, has what a body without joints can do. The dancers have
+ * joints of their own and are posed in DancerModel.
  */
 public final class LovePose {
 	/** Entities the local player is kept from being pushed about by, while they are in a pose. */
 	private static final Map<Entity, Boolean> GHOSTS = new WeakHashMap<>();
 	private static Perspective before;
-	/** How far back the legs of one on its knees lie, there being no knees to bend, and how far forward he bows who kneels to her, in degrees. */
-	private static final float FOLDED = 1.35f, LOW_LEAN = 70.2f;
+	/** How long one pose takes to pass into the next, in ticks. */
+	private static final float BLEND = 14f;
+	/** How far a player in her clothes leans to a kiss, in degrees, to meet a mouth of the jointed figures, and the turn of the arm of one holding a hand. */
+	private static final float KISS_LEAN = 4.3f, HAND_ROLL = 0.14f;
+
+	/** The pose an entity was in and the one it is in, and the time it came into this one. */
+	private static final class Held {
+		int pose;
+		int was;
+		float since = -1000f;
+	}
+
+	private static final Map<Entity, Held> HELD = new WeakHashMap<>();
 
 	private LovePose() {
 	}
@@ -34,9 +49,49 @@ public final class LovePose {
 		return entity.getWorld().getTime() % 24000 + tickDelta;
 	}
 
-	/** One to and fro of the hips, -1 to 1. */
+	/** One to and fro of the hips, -1 to 1: not quite the same each time, as no two are. */
 	public static float beat(float time) {
-		return MathHelper.sin(time * 0.42f);
+		float swell = 0.9f + 0.1f * MathHelper.sin(time * 0.0213f + 1f);
+		return swell * MathHelper.sin(time * 0.42f + 0.3f * MathHelper.sin(time * 0.047f));
+	}
+
+	private static float ease(float t) {
+		return t * t * (3f - 2f * t);
+	}
+
+	/** Whether this one is drawn on joints: a villager, or a player whose body is one's. */
+	private static boolean jointed(LivingEntity entity, EntityModel<?> model) {
+		return model instanceof CitizenModel || entity instanceof PlayerEntity && Intimacy.undressed(entity);
+	}
+
+	/** How big a body is drawn: a player as a man, a villager as CitizenRenderer has it. */
+	public static float scaleOf(LivingEntity entity) {
+		if (entity instanceof VillagerEntity villager) {
+			CitizenModel.Look look = CitizenModel.look(villager);
+			return FolkPose.scale(look.female(), look.elder());
+		}
+		return FolkPose.MAN;
+	}
+
+	/**
+	 * The joints of one in a pose, this size, at this moment: the pose it is in passing from the one it was in. Its own
+	 * breath and beat are the pair's, so that the two keep time.
+	 */
+	public static float[] rig(LivingEntity entity, float scale, float animationProgress) {
+		float time = time(entity, animationProgress - MathHelper.floor(animationProgress));
+		Held held = HELD.computeIfAbsent(entity, key -> new Held());
+		int pose = Intimacy.pose(entity);
+		if (held.pose != pose) {
+			held.was = held.pose;
+			held.pose = pose;
+			held.since = time;
+		}
+		float[] to = FolkPose.rig(pose, beat(time), scale);
+		float amount = time < held.since ? 1f : ease(MathHelper.clamp((time - held.since) / BLEND, 0f, 1f));
+		if (amount >= 1f) {
+			return to;
+		}
+		return FolkRig.blend(held.was == 0 ? FolkRig.stand() : FolkPose.rig(held.was, beat(time), scale), to, amount);
 	}
 
 	/** Called with the creature's own turn already applied. */
@@ -50,74 +105,46 @@ public final class LovePose {
 			// A player looking about turns; its figure stays as the scene has it
 			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(bodyYaw - heading));
 		}
-		float beat = beat(time(entity, tickDelta));
+		if (jointed(entity, model)) {
+			float[] rig = rig(entity, scaleOf(entity), tickDelta);
+			matrices.translate(0f, rig[FolkRig.LIFT_Y], rig[FolkRig.LIFT_Z]);
+			if (rig[FolkRig.TILT] != 0f) {
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(rig[FolkRig.TILT]));
+			}
+			return;
+		}
 		switch (pose) {
-			case Intimacy.KNEEL -> {
-				// Down on folded legs and leaning to him from the hips, mouth at his sex; a man is a little the
-				// taller and kneels as much the further off
-				matrices.translate(0f, 0.28f, tall(entity) ? 0.06f : 0f);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-kneelLean(entity)));
+			case Intimacy.KISS -> {
+				// Bowed from the hips to where the others' mouths are
+				matrices.translate(0f, 0.7f, 0f);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-KISS_LEAN));
 				matrices.translate(0f, -0.7f, 0f);
-			}
-			case Intimacy.KNEEL_LOW -> {
-				// As low, and bowed until his mouth is between her legs
-				matrices.translate(0f, 0.277f, 0f);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-LOW_LEAN));
-				matrices.translate(0f, -0.7f, 0f);
-			}
-			// His sex as high as hers is on all fours before him
-			case Intimacy.KNEEL_BEHIND -> matrices.translate(0f, -0.44f, -0.05f * beat);
-			case Intimacy.STAND -> matrices.translate(0f, 0f, -0.04f * beat);
-			// Lower by what his feet apart take off his height
-			case Intimacy.STAND_BEHIND -> matrices.translate(0f, -0.11f, -0.05f * beat);
-			case Intimacy.BENT -> {
-				// Bent over at the hips, which stay where they were
-				matrices.translate(0f, 0.7f, 0.02f * beat);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-78f));
-				matrices.translate(0f, -0.7f, 0f);
-			}
-			case Intimacy.LYING -> {
-				// On his back, his sex where he stood: under the one astride him
-				matrices.translate(0f, 0.13f, -0.74f);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
 			}
 			case Intimacy.ASLEEP -> {
 				// On its back, its hips where it stood
 				matrices.translate(0f, 0.13f, -0.7f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
 			}
-			case Intimacy.SPREAD -> {
-				matrices.translate(0f, 0.13f, -0.7f + 0.02f * beat);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
-			}
-			case Intimacy.OVER -> {
-				// Face down over the one under, held off on its arms, back from her by what brings his sex to hers
-				matrices.translate(0f, -0.34f - 0.04f * beat, 0.15f - 0.05f * beat);
-				matrices.translate(0f, 0.7f, 0f);
-				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-74f));
-				matrices.translate(0f, -0.7f, 0f);
-			}
-			// From short of the tip of his sex down to its root
-			case Intimacy.ASTRIDE -> matrices.translate(0f, -0.39f + 0.04f * beat, 0f);
 			default -> {
 			}
 		}
 	}
 
-	/** How far forward, in degrees, one kneeling to him leans: the taller the further. */
-	private static float kneelLean(Entity entity) {
-		return tall(entity) ? 43.5f : 40.5f;
-	}
-
-	/** Of a man's height: a player, or a villager who is one. The village women are drawn a little smaller. */
-	private static boolean tall(Entity entity) {
-		return entity instanceof PlayerEntity || !Person.female(entity);
-	}
-
-	/** Called once the model is posed. */
+	/** Called once the model is posed: what a body without joints can do, and the head of one that has a body of its own. */
 	public static void pose(BipedEntityModel<?> model, LivingEntity entity, float animationProgress) {
 		int pose = Intimacy.pose(entity);
-		if (pose == 0) {
+		if (pose == 0 || model instanceof CitizenModel) {
+			return;
+		}
+		if (entity instanceof PlayerEntity && Intimacy.undressed(entity)) {
+			float[] head = FolkRig.joint(rig(entity, scaleOf(entity), animationProgress), FolkRig.HEAD);
+			model.head.pivotX = head[0];
+			model.head.pivotY = head[1];
+			model.head.pivotZ = head[2];
+			model.head.pitch = head[3];
+			model.head.yaw = head[4];
+			model.head.roll = head[5];
+			model.hat.copyTransform(model.head);
 			return;
 		}
 		float beat = beat(time(entity, animationProgress - MathHelper.floor(animationProgress)));
@@ -142,131 +169,20 @@ public final class LovePose {
 				model.head.yaw = 0.22f;
 			}
 			case Intimacy.HAND_RIGHT -> {
-				model.rightArm.pitch = 0f;
-				model.rightArm.roll = 0.55f;
+				model.rightArm.pitch = -0.1f;
+				model.rightArm.roll = HAND_ROLL;
 				model.head.yaw = 0.35f;
 			}
 			case Intimacy.HAND_LEFT -> {
-				model.leftArm.pitch = 0f;
-				model.leftArm.roll = -0.55f;
+				model.leftArm.pitch = -0.1f;
+				model.leftArm.roll = -HAND_ROLL;
 				model.head.yaw = -0.35f;
-			}
-			case Intimacy.KNEEL -> {
-				// Her legs folded back under her, her hands on his hips, her face to his sex
-				float lean = kneelLean(entity) * MathHelper.RADIANS_PER_DEGREE;
-				model.rightLeg.pitch = FOLDED - lean;
-				model.leftLeg.pitch = FOLDED - lean;
-				model.rightArm.pitch = -2.0f;
-				model.leftArm.pitch = -2.0f;
-				model.rightArm.yaw = -0.2f;
-				model.leftArm.yaw = 0.2f;
-				model.head.pitch = 0.3f - lean + 0.1f * beat;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.KNEEL_LOW -> {
-				// Bowed before her, his hands at her legs, his head thrown back to her
-				float lean = LOW_LEAN * MathHelper.RADIANS_PER_DEGREE;
-				model.rightLeg.pitch = FOLDED - lean;
-				model.leftLeg.pitch = FOLDED - lean;
-				model.rightArm.pitch = -2.1f;
-				model.leftArm.pitch = -2.1f;
-				model.rightArm.yaw = -0.2f;
-				model.leftArm.yaw = 0.2f;
-				model.head.pitch = -0.35f - lean + 0.06f * beat;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.KNEEL_BEHIND -> {
-				model.rightLeg.pitch = FOLDED;
-				model.leftLeg.pitch = FOLDED;
-				model.rightArm.pitch = -0.5f;
-				model.leftArm.pitch = -0.5f;
-				model.head.pitch = 0.35f;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.STAND -> {
-				model.rightArm.pitch = -0.75f;
-				model.leftArm.pitch = -0.75f;
-				model.rightArm.yaw = -0.15f;
-				model.leftArm.yaw = 0.15f;
-				model.head.pitch = 0.4f;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.STAND_BEHIND -> {
-				// His feet back and apart, his hands on her hips
-				model.rightLeg.pitch = 0.45f;
-				model.leftLeg.pitch = 0.45f;
-				model.rightLeg.roll = 0.45f;
-				model.leftLeg.roll = -0.45f;
-				model.rightArm.pitch = -0.75f;
-				model.leftArm.pitch = -0.75f;
-				model.rightArm.yaw = -0.15f;
-				model.leftArm.yaw = 0.15f;
-				model.head.pitch = 0.4f;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.BENT -> {
-				// Legs and arms straight down to the ground under a back laid flat
-				model.rightLeg.pitch = -1.36f;
-				model.leftLeg.pitch = -1.36f;
-				model.rightArm.pitch = -1.36f;
-				model.leftArm.pitch = -1.36f;
-				model.head.pitch = -0.9f + 0.06f * beat;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.LYING -> {
-				model.rightArm.pitch = -0.75f;
-				model.leftArm.pitch = -0.75f;
-				model.rightArm.roll = 0.12f;
-				model.leftArm.roll = -0.12f;
-				model.rightLeg.roll = 0.08f;
-				model.leftLeg.roll = -0.08f;
-				model.head.pitch = 0.25f;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.SPREAD -> {
-				// Legs up and apart about the one over, arms up to their shoulders
-				model.rightLeg.pitch = -1.2f - 0.05f * beat;
-				model.leftLeg.pitch = -1.2f - 0.05f * beat;
-				model.rightLeg.yaw = 0.8f;
-				model.leftLeg.yaw = -0.8f;
-				model.rightArm.pitch = -1.1f;
-				model.leftArm.pitch = -1.1f;
-				model.rightArm.roll = 0.3f;
-				model.leftArm.roll = -0.3f;
-				model.head.pitch = 0.2f - 0.08f * beat;
-				model.head.yaw = 0f;
-			}
-			case Intimacy.OVER -> {
-				// Arms straight down to the ground, legs out behind to it and a little apart
-				model.rightArm.pitch = -1.3f;
-				model.leftArm.pitch = -1.3f;
-				model.rightArm.roll = 0.25f;
-				model.leftArm.roll = -0.25f;
-				model.rightLeg.pitch = -0.08f;
-				model.leftLeg.pitch = -0.08f;
-				model.rightLeg.roll = 0.1f;
-				model.leftLeg.roll = -0.1f;
-				model.head.pitch = -0.7f + 0.06f * beat;
-				model.head.yaw = 0f;
 			}
 			case Intimacy.ASLEEP -> {
 				model.rightArm.pitch = 0f;
 				model.leftArm.pitch = 0f;
 				model.head.pitch = 0f;
 				model.head.yaw = 0.5f;
-			}
-			case Intimacy.ASTRIDE -> {
-				// Knees wide, hands on the chest under her
-				model.rightLeg.pitch = -1.41f;
-				model.leftLeg.pitch = -1.41f;
-				model.rightLeg.yaw = 0.6f;
-				model.leftLeg.yaw = -0.6f;
-				model.rightArm.pitch = -0.85f - 0.08f * beat;
-				model.leftArm.pitch = -0.85f - 0.08f * beat;
-				model.rightArm.yaw = -0.2f;
-				model.leftArm.yaw = 0.2f;
-				model.head.pitch = 0.3f - 0.1f * beat;
-				model.head.yaw = 0f;
 			}
 			default -> {
 			}

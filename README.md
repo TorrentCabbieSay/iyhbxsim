@@ -314,6 +314,11 @@ is not used up. Using the rope without a pass says where to get one.
   or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
   partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
   `vanillaUnicornAdult` is off.
+- Since 1.62.0 the villagers are drawn as people on the dancers' standard: a jointed figure with a waist, elbows
+  and knees, a bust of two, hips and cheeks when bare, and skins painted at two pixels to the unit. In a scene
+  they kneel on the ground, go on all fours, kneel astride, lie with their knees up and hold each other, ease
+  from one position to the next, and keep a slightly uneven rhythm. Children are never undressed. A dancer's
+  cheeks now stand a little apart, further as she bends, and bare her anus is seen between them.
 - Since 1.61.0 you are a man in every scene, and whom you court is up to you: a man courted kisses you, makes
   love with you and stays with you as a woman does, the two of you taking the same positions (with him, "your
   mouth on them" is you on your knees to him). One villager in eight looks to its own sex, and such two pair
