@@ -2,7 +2,9 @@ package dev.golfgti.client.render;
 
 import dev.golfgti.village.FolkPose;
 import dev.golfgti.village.FolkRig;
+import dev.golfgti.village.FolkActs;
 import dev.golfgti.village.Intimacy;
+import dev.golfgti.village.Pace;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.MinecraftClient;
@@ -51,8 +53,27 @@ public final class LovePose {
 
 	/** One to and fro of the hips, -1 to 1: not quite the same each time, as no two are. */
 	public static float beat(float time) {
-		float swell = 0.9f + 0.1f * MathHelper.sin(time * 0.0213f + 1f);
-		return swell * MathHelper.sin(time * 0.42f + 0.3f * MathHelper.sin(time * 0.047f));
+		return Pace.beat(time);
+	}
+
+	/**
+	 * How one in a pose is moving and held at a moment: the time it keeps, the stroke of its hips (quickening and deepening
+	 * as the last act builds to its end), and, if it is the one the act brings to the end, how tensed and how shuddering.
+	 */
+	public record Moment(float time, float beat, float tension, float shudder) {
+	}
+
+	public static Moment moment(Entity entity, float tickDelta) {
+		float time = time(entity, tickDelta);
+		int code = entity.getAttachedOrElse(Intimacy.CLIMAX, 0);
+		if (code == 0) {
+			return new Moment(time, Pace.beat(time), 0f, 0f);
+		}
+		long now = entity.getWorld().getTime();
+		int rise = Pace.rise(code);
+		float tau = now - Pace.start(code, now) + tickDelta;
+		boolean self = Pace.self(code);
+		return new Moment(time, Pace.stroke(time, tau, rise), self ? Pace.tension(tau, rise) : 0f, self ? Pace.shudder(tau, rise) : 0f);
 	}
 
 	private static float ease(float t) {
@@ -78,7 +99,8 @@ public final class LovePose {
 	 * breath and beat are the pair's, so that the two keep time.
 	 */
 	public static float[] rig(LivingEntity entity, float scale, float animationProgress) {
-		float time = time(entity, animationProgress - MathHelper.floor(animationProgress));
+		Moment moment = moment(entity, animationProgress - MathHelper.floor(animationProgress));
+		float time = moment.time();
 		Held held = HELD.computeIfAbsent(entity, key -> new Held());
 		int pose = Intimacy.pose(entity);
 		if (held.pose != pose) {
@@ -86,12 +108,12 @@ public final class LovePose {
 			held.pose = pose;
 			held.since = time;
 		}
-		float[] to = FolkPose.rig(pose, beat(time), scale);
+		float[] to = FolkActs.tensed(FolkPose.rig(pose, moment.beat(), scale), pose, moment.tension(), moment.shudder());
 		float amount = time < held.since ? 1f : ease(MathHelper.clamp((time - held.since) / BLEND, 0f, 1f));
 		if (amount >= 1f) {
 			return to;
 		}
-		return FolkRig.blend(held.was == 0 ? FolkRig.stand() : FolkPose.rig(held.was, beat(time), scale), to, amount);
+		return FolkRig.blend(held.was == 0 ? FolkRig.stand() : FolkPose.rig(held.was, moment.beat(), scale), to, amount);
 	}
 
 	/** Called with the creature's own turn already applied. */

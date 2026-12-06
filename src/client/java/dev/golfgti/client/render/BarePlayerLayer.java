@@ -46,7 +46,7 @@ public class BarePlayerLayer extends FeatureRenderer<AbstractClientPlayerEntity,
 		boolean man = Intimacy.man(player);
 		float[] rig = LovePose.rig(player, FolkPose.MAN, animationProgress);
 		this.body.put(rig);
-		this.body.show(man ? MAN_LOOK : WOMAN_LOOK, true, true, Intimacy.roused(player), CitizenModel.parted(rig));
+		this.body.show(man ? MAN_LOOK : WOMAN_LOOK, true, true, Intimacy.sexTurn(player), CitizenModel.parted(rig));
 		VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(man ? MAN : WOMAN));
 		this.body.drawBody(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
 	}

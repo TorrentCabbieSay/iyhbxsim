@@ -6,33 +6,50 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
 
-/** In a scene: how the two are to go on with it. Set to one side, so that they are seen past it. */
+/**
+ * In a scene: how the two are to go on with it. The acts are in two columns, named for who the player is with, and the
+ * panel is set to one side, so that the two are seen past it.
+ */
 public class PositionScreen extends Screen {
-	private static final int WIDTH = 150;
+	private static final int HEADER = 34, FOOTER = 10, PAD = 8;
 
 	private int left;
 	private int top;
+	private int wide;
 	private int tall;
 
 	public PositionScreen() {
 		super(Text.translatable("golfgti.position.title"));
 	}
 
+	/** The width of the panel: two columns of buttons, as wide as the screen lets them be. */
+	private int panelWidth() {
+		return 2 * this.wide + 3 * PAD;
+	}
+
 	@Override
 	protected void init() {
-		this.tall = 34 + (Intimacy.POSITIONS + 1) * 22 + 10;
-		this.left = this.width - WIDTH - 16;
+		int rows = (Intimacy.POSITIONS + 1) / 2;
+		this.wide = MathHelper.clamp((this.width - 16 - 3 * PAD) / 2, 80, 172);
+		// Each row as tall as the screen has room for, down to a button that can still be read
+		int step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (rows + 1), 14, 22);
+		this.tall = HEADER + (rows + 1) * step + FOOTER;
+		this.left = Math.max(4, this.width - panelWidth() - 16);
 		this.top = Math.max(4, (this.height - this.tall) / 2);
+		boolean woman = this.client != null && this.client.player != null && Intimacy.partnerIsWoman(this.client.player);
 		for (int i = 0; i < Intimacy.POSITIONS; i++) {
 			int position = i;
-			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.position." + i), pressed -> {
+			int x = this.left + PAD + (i % 2) * (this.wide + PAD);
+			int y = this.top + HEADER + (i / 2) * step;
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.position." + i + (woman ? ".woman" : ".man")), pressed -> {
 				ClientPlayNetworking.send(new ScenePositionPayload(position));
 				close();
-			}, this.left + 10, this.top + 34 + i * 22, WIDTH - 20, 20));
+			}, x, y, this.wide, step - 2));
 		}
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.position.keep"), pressed -> close(),
-				this.left + 10, this.top + 34 + Intimacy.POSITIONS * 22 + 4, WIDTH - 20, 20));
+				this.left + PAD, this.top + HEADER + rows * step + 2, panelWidth() - 2 * PAD, step - 2));
 	}
 
 	@Override
@@ -45,14 +62,14 @@ public class PositionScreen extends Screen {
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		// The world is left clear behind it
-		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left, this.top, WIDTH, this.tall);
-		GuiKit.nine(context, GuiKit.BAND, this.left + 6, this.top + 5, WIDTH - 12, 20);
+		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left, this.top, panelWidth(), this.tall);
+		GuiKit.nine(context, GuiKit.BAND, this.left + 6, this.top + 5, panelWidth() - 12, 20);
 	}
 
 	@Override
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.left + WIDTH / 2, this.top + 11, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.left + panelWidth() / 2, this.top + 11, 0xFFFFFF);
 	}
 
 	@Override
