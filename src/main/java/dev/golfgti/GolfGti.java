@@ -340,7 +340,7 @@ public class GolfGti implements ModInitializer {
 		return List.copyOf(items);
 	}
 
-	private static SoundEvent sound(String name) {
+	public static SoundEvent sound(String name) {
 		Identifier id = id(name);
 		return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
 	}
@@ -380,6 +380,8 @@ public class GolfGti implements ModInitializer {
 		});
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register(dev.golfgti.combat.Melee::guard);
 		dev.golfgti.combat.Trauma.register();
+		dev.golfgti.combat.Voice.init();
+		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register(dev.golfgti.combat.Voice::died);
 		dev.golfgti.entity.Drag.register();
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> dev.golfgti.combat.Trauma.hurt(entity, source, taken));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> dev.golfgti.combat.Trauma.loaded(entity));

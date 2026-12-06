@@ -189,6 +189,9 @@ public final class Wounds {
 			} else if (body instanceof ServerPlayerEntity player && bleeding(body) == 2) {
 				player.sendMessage(Text.translatable("golfgti.msg.bleeding_deep"), true);
 			}
+			if (body.isAlive()) {
+				dev.golfgti.combat.Voice.suffer(body);
+			}
 		}
 	}
 }

@@ -165,6 +165,7 @@ public final class Trauma {
 		CorpseEntity.bleed(world, at, 12);
 		CorpseEntity.splash(world, body.getX(), body.getY(), body.getZ(), 0.35f);
 		world.playSound(null, at.x, at.y, at.z, GolfGti.GORE_SPLAT, body.getSoundCategory(), 1f, 1f);
+		Voice.maimed(body);
 		if ((part & ARMS) != 0 && body instanceof MobEntity mob) {
 			// With the arm goes what its hand held
 			EquipmentSlot slot = part == CorpseEntity.ARM_R ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
@@ -262,6 +263,7 @@ public final class Trauma {
 
 	/** After any harm that was really done. */
 	public static void hurt(LivingEntity body, DamageSource source, float taken) {
+		Voice.hurt(body, source, taken);
 		if (body instanceof ServerPlayerEntity && body.isAlive() && taken >= MAULED && source.getAttacker() instanceof MobEntity) {
 			// A mob's blow or shot that goes in this far leaves a wound to be dressed
 			Wounds.open(body, taken);
