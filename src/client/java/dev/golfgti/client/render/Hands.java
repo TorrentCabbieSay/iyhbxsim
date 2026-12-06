@@ -59,7 +59,7 @@ public final class Hands {
 			matrices.pop();
 		} else if (item instanceof WeaponItem weapon && weapon.kind != WeaponItem.Kind.BRASS_KNUCKLES) {
 			arm(renderer, player, main, main, HAFT, 0f, matrices, consumers, light);
-		} else if (item instanceof DynamiteItem) {
+		} else if (item instanceof DynamiteItem || item instanceof dev.golfgti.combat.MolotovItem) {
 			arm(renderer, player, main, main, STICK, 0f, matrices, consumers, light);
 		}
 	}

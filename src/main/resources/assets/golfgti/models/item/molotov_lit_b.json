@@ -1,0 +1,7 @@
+{
+ "credit": "tools/gen_molotov.py",
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "golfgti:item/molotov_lit_b"
+ }
+}
