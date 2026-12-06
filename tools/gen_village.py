@@ -342,6 +342,8 @@ def vanilla_unicorn(pal):
     p = Plan("vanilla_unicorn", pal)
     X0, X1, Z0, Z1 = 5, 15, 1, 11
     forecourt(p, 4, 12)
+    # the VIP rooms run under the apron: its top is stone brick whatever the village, for gravel or sand would fall into them
+    p.fill(2, 4, 0, 0, 0, 12, "minecraft:stone_bricks")
     # red carpet from the street to the door, between rope posts with lamps on the last pair
     p.fill(1, 4, 1, 1, 6, 6, "minecraft:red_carpet")
     for x in (2, 4):
@@ -410,13 +412,121 @@ def vanilla_unicorn(pal):
 
 
 def vip_room(p, X0, X1, Z0, Z1):
-    """The club's VIP room, under its floor: down a stair along the south wall, past a velvet rope by the door."""
+    """The club's VIP area, under its floor and the apron before it. Club coordinates; the floor row is y = -4, the rooms y = -3..-1,
+    and the club's own floor (y = 0) is their ceiling:
+
+        x      3 4 5 6 7 8 9 10 11 12 13 14 15
+        z1-2   restroom: cubicles, the glory one at x 7 | closet | apron | stage (podium, pole, curtain), x 13..15 z 1..3
+        z3     cubicle doors                             wall     seats
+        z4-5   washroom, basins | wall | alcove (x 10..12, z 4) | passage x 13, z 4..6, beside the stage
+        z6     wall, door at x 8                                 | bedroom door (13,7)
+        z7-11  central hall x 3..11: lounge, the host's bar, stairs down along z 10 | bedroom x 13..15 z 8..11, double bed at x 14, 15
+
+    The cellar is a template of its own with its whole shell in it: floor, four walls and (under the club and the stone-brick
+    apron) the club's own floor as ceiling, so the rooms cannot open into caves or water."""
     pal = p.pal
-    brick, sofa = "minecraft:polished_blackstone_bricks", "minecraft:crimson_stairs"
-    p.fill(X0, X1, -4, -1, Z0, Z1, brick)
-    p.fill(X0 + 1, X1 - 1, -4, -4, Z0 + 1, Z1 - 1, "minecraft:polished_blackstone")
-    p.clear(X0 + 1, X1 - 1, -3, -1, Z0 + 1, Z1 - 1)
-    # the stairwell is walled off from the club; the only way in is the corner by the door, across the rope
+    brick, floor = "minecraft:polished_blackstone_bricks", "minecraft:polished_blackstone"
+    tile, tile2, wall_q = "minecraft:white_concrete", "minecraft:light_gray_concrete", "minecraft:smooth_quartz"
+    sofa = "minecraft:crimson_stairs"
+    door = "minecraft:dark_oak_door"
+
+    def put_door(x, z, facing):
+        for half, dy in (("lower", 0), ("upper", 1)):
+            p.put(x, -3 + dy, z, door, {"facing": facing, "half": half, "hinge": "left", "open": "false", "powered": "false"})
+
+    def hang(x, y, z, block="minecraft:lantern"):
+        p.put(x, y, z, block, {"hanging": "true", "waterlogged": "false"})
+
+    # the shell: everything solid, the floor row under the rooms; the rooms are cut out of it
+    p.fill(2, 16, -4, -1, 0, 12, brick)
+    p.fill(3, 15, -4, -4, 1, 11, floor)
+    # the hall, the alcove before the stage, the apron along it
+    p.clear(3, 11, -3, -1, 7, 11)
+    p.clear(10, 11, -3, -1, 4, 6)
+    p.clear(10, 12, -3, -1, 4, 4)
+    p.clear(12, 12, -3, -1, 1, 3)
+    # the stage in the north-east corner: a podium, a pole, a velvet drop, seats on the apron
+    p.clear(13, 15, -3, -1, 1, 3)
+    p.fill(13, 15, -3, -3, 1, 3, "minecraft:purpur_block")
+    for z in (1, 3):
+        p.put(13, -3, z, "minecraft:pearlescent_froglight", {"axis": "y"})
+    for y in (-2, -1):
+        p.decor(14, y, 2, "dance_pole")
+    for z in (1, 2, 3):
+        for y in (-2, -1):
+            p.decor(15, y, z, "stage_curtain")
+    p.npc("dancer", 14.5 - 0.6, -2, 2.5, -90.0, vip=True)
+    p.put(12, -1, 2, "golfgti:stage_light", {"facing": "east", "colour": "0"})
+    for z in (1, 2, 3):
+        p.stairs(12, -3, z, "west", block=sofa)
+    p.put(10, -3, 4, "golfgti:club_speaker", {"facing": "east", "on": "true"})
+    p.fill(10, 11, -3, -3, 5, 6, "minecraft:red_carpet")
+    p.put(11, -3, 4, "minecraft:red_carpet")
+    p.put(11, -3, 6, "minecraft:jukebox", {"has_record": "false"})
+    # the passage beside the stage, and the bedroom at the end of it
+    p.clear(13, 13, -3, -1, 4, 7)
+    p.fill(13, 13, -3, -3, 4, 7, "minecraft:red_carpet")
+    p.put(13, -1, 7, brick)
+    hang(13, -1, 5)
+    p.put(13, 0, 5, "minecraft:pearlescent_froglight", {"axis": "y"})
+    p.clear(13, 15, -3, -1, 8, 11)
+    p.fill(13, 15, -4, -4, 8, 11, "minecraft:crimson_planks")
+    p.fill(13, 15, -3, -3, 8, 9, "minecraft:red_carpet")
+    for x in (14, 15):
+        p.put(x, -3, 10, "minecraft:magenta_bed", {"facing": "south", "occupied": "false", "part": "foot"})
+        p.put(x, -3, 11, "minecraft:magenta_bed", {"facing": "south", "occupied": "false", "part": "head"})
+    p.put(13, -3, 11, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.put(13, -2, 11, "minecraft:pink_candle", {"candles": "3", "lit": "true", "waterlogged": "false"})
+    p.put(13, -3, 10, "minecraft:pink_carpet")
+    hang(14, -1, 9, "minecraft:soul_lantern")
+    # the restroom in the north-west: three cubicles with doors, a washroom with basins, tiles
+    p.fill(3, 9, -3, -1, 1, 6, wall_q)
+    for x in (3, 5, 7):
+        p.clear(x, x, -3, -1, 1, 2)
+        p.put(x, -3, 1, "golfgti:toilet", {"facing": "south"})
+        hang(x, -1, 2)
+        put_door(x, 3, "south")
+    p.clear(3, 8, -3, -1, 4, 5)
+    p.fill(3, 8, -4, -4, 1, 5, tile)
+    for x in range(3, 9):
+        for z in range(1, 6):
+            if (x + z) % 2:
+                p.put(x, -4, z, tile2)
+    for z in (4, 5):
+        p.put(3, -3, z, "minecraft:water_cauldron", {"level": "3"})
+        p.put(2, -2, z, "minecraft:tinted_glass")
+    hang(5, -1, 4); hang(8, -1, 5)
+    # the way in from the hall
+    p.clear(8, 8, -3, -1, 6, 6)
+    put_door(8, 6, "north")
+    p.put(8, -1, 6, wall_q)
+    # the glory cubicle's east wall holds a panel with a window, and behind it a closed closet
+    # (one block wide, as the acts are fitted for it; the window block's own back half and the ledge after it are where she leans)
+    p.clear(9, 10, -3, -1, 2, 2)
+    p.put(8, -3, 2, "golfgti:stall_window", {"facing": "west"})
+    p.put(9, -3, 2, "golfgti:stall_ledge", {"facing": "west"})
+    hang(10, -1, 2, "minecraft:soul_lantern")
+    # the hall: a lounge about a low table, the host's bar in the south-west corner, light
+    p.fill(7, 10, -3, -3, 8, 9, "minecraft:red_carpet")
+    for x in (7, 8, 9):
+        p.stairs(x, -3, 7, "north", block=sofa)
+    p.stairs(6, -3, 8, "west", block=sofa)
+    p.put(8, -3, 8, "minecraft:gold_block")
+    p.put(8, -2, 8, "minecraft:red_carpet")
+    for x in range(3, 6):
+        p.put(x, -3, 9, pal["counter"])
+    for z in (9, 10, 11):
+        p.put(6, -3, z, pal["counter"])
+    p.put(6, -3, 9, "minecraft:gold_block")
+    p.put(3, -3, 11, "minecraft:barrel", {"facing": "up", "open": "false"})
+    p.lantern(4, -2, 9, False)
+    p.npc("bartender", 4.5, -3, 10.5, 180.0, vip=True)
+    p.put(11, -3, 10, "minecraft:red_carpet")
+    for x, z in ((5, 8), (9, 8), (4, 7), (11, 8)):
+        hang(x, -1, z)
+    for x, z in ((12, 8), (12, 10), (5, 12), (9, 12)):
+        p.put(x, -2, z, "minecraft:ochre_froglight", {"axis": "y"})
+    # the stairs down from the club: along the south wall, past a velvet rope by the door
     p.fill(7, 10, 1, 4, 9, 9, pal["wall"])
     p.fill(10, 10, 1, 4, 10, 10, pal["wall"])
     p.decor(6, 1, 9, "velvet_rope", "north")
@@ -429,50 +539,6 @@ def vip_room(p, X0, X1, Z0, Z1):
         for y in range(-3, -k):
             p.put(x, y, 10, brick)
     p.lantern(8, 4, 10, True)
-    # light: froglights in the walls, and in the ceiling where the stage and the bar hide them upstairs
-    for x, z in ((X0, 4), (X0, 8), (X1, 7), (X1, 9), (8, Z0), (12, Z0), (12, Z1), (14, Z1)):
-        p.put(x, -2, z, "minecraft:ochre_froglight", {"axis": "y"})
-    for x, z in ((13, 7), (13, 9), (8, 2)):
-        p.put(x, 0, z, "minecraft:pearlescent_froglight", {"axis": "y"})
-    # a podium with a pole and a dancer of its own, sofas before it
-    p.fill(12, 14, -3, -3, 3, 5, "minecraft:purpur_block")
-    for z in (3, 5):
-        p.put(12, -3, z, "minecraft:pearlescent_froglight", {"axis": "y"})
-    for y in (-2, -1):
-        p.decor(13, y, 4, "dance_pole")
-    p.npc("dancer", 13.5 - 0.6, -2, 4.5, -90.0, vip=True)
-    for z in (3, 4, 5):
-        for y in (-2, -1):
-            p.decor(14, y, z, "stage_curtain")
-    p.put(11, -1, 4, "golfgti:stage_light", {"facing": "east", "colour": "0"})
-    p.put(14, -3, 6, "golfgti:club_speaker", {"facing": "west", "on": "true"})
-    for z in (3, 4, 5):
-        p.stairs(10, -3, z, "west", block=sofa)
-    # the host's bar in the corner, shut in as the barman is upstairs
-    for x in range(6, 9):
-        p.put(x, -3, 4, pal["counter"])
-    for z in (2, 3):
-        p.put(9, -3, z, pal["counter"])
-    p.put(9, -3, 4, "minecraft:gold_block")
-    p.put(6, -3, 2, "minecraft:barrel", {"facing": "up", "open": "false"})
-    p.lantern(6, -2, 4, False)
-    p.npc("bartender", 7.5, -3, 3.0, 0.0, vip=True)
-    # a lounge: sofas along two walls about a low table, on a red carpet
-    p.fill(7, 9, -3, -3, 6, 8, "minecraft:red_carpet")
-    for z in range(6, 10):
-        p.stairs(6, -3, z, "west", block=sofa)
-    for x in (7, 8, 9):
-        p.stairs(x, -3, 9, "south", block=sofa)
-    p.put(8, -3, 7, "minecraft:gold_block")
-    p.put(8, -2, 7, "minecraft:red_carpet")
-    p.fill(11, 14, -3, -3, 7, 9, "minecraft:magenta_carpet")
-    # a stall in the north-east corner, walled in but for a doorway on its west side, with a panel with a hole between it and the lounge
-    p.fill(14, 14, -3, -1, 2, 6, brick)
-    p.fill(12, 12, -3, -1, 2, 3, brick); p.fill(12, 12, -3, -1, 5, 6, brick)
-    p.fill(13, 13, -3, -1, 2, 2, brick)
-    p.fill(13, 13, -2, -1, 6, 6, brick)
-    p.decor(13, -3, 6, "gloryhole", "south")
-    p.lantern(13, -1, 4, True)
 
 
 def main():
