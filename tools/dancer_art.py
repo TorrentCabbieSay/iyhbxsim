@@ -607,7 +607,14 @@ def skin(look, costume):
                 return tone(col, -0.12)
             if c == "nude" and face == ("left" if side == 0 else "right"):
                 # The side that faces the other cheek: in shadow, deeper further in and lower down
-                return tone(col, -0.2 - 0.04 * (x if side == 0 else w - 1 - x) - 0.02 * y)
+                # Of the sheet, the edge of this face next the front one is the edge next her body
+                deep = w - 1 - x if side == 0 else x
+                if deep >= w - 2 and y in (4, 5):
+                    # Her anus, deep in the cleft: a small dark pucker, half of it on each cheek
+                    return tuple((3 * a + b) // 4 for a, b in zip(tone(col, -0.62), (120, 50, 55)))
+                if deep >= w - 2 and y in (3, 6) or deep == w - 3 and y in (4, 5):
+                    return tone(col, -0.34 - 0.04 * deep - 0.02 * y)                                  # the skin drawn in about it
+                return tone(col, -0.2 - 0.04 * deep - 0.02 * y)
             return col
         part(BUTT[side], lambda cc, face, x, y, w, h, side=side: butt(cc, side, face, x, y, w, h), cheek)
     part(ARM, arm, body=body_arm)

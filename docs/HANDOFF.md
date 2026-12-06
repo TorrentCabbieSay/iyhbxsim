@@ -1121,3 +1121,6 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `Intimacy.choose` spends the time left in the one position. New poses `OVER`/`SPREAD` (`Place.UNDER`: he is
   turned about over her) and stage `licking`. Sounds `love_*` and `bed_creak` are in `gen_sounds.py` (run with
   the names to regenerate) and were checked by subtitle only, not by ear. Not done: chair, table, bath, car.
+- 1.60.1: the nude dancer sheets have an anus: `dancer_art.skin` paints it on the faces of the two buttocks that
+  face each other, at the edge next her body (half on each), and the cleft's shadow now deepens toward the body
+  rather than away from it. Checked on the sheet, not in game.
