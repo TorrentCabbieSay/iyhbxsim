@@ -42,6 +42,12 @@ public final class Club {
 					new double[][] {{0, 0, 14, 16, 16, 16}}));
 	public static final Item STAGE_CURTAIN_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stage_curtain"), new BlockItem(STAGE_CURTAIN, new Item.Settings()));
 
+	/** A wall panel with a hole at the height of the hips, for the stalls of the club. */
+	public static final Block GLORYHOLE = Registry.register(Registries.BLOCK, GolfGti.id("gloryhole"),
+			new dev.golfgti.block.GloryholeBlock(AbstractBlock.Settings.create().strength(1.0f).sounds(BlockSoundGroup.WOOD).nonOpaque(),
+					new double[][] {{0, 0, 12, 16, 6, 16}, {0, 12, 12, 16, 16, 16}, {0, 6, 12, 5, 12, 16}, {11, 6, 12, 16, 12, 16}}));
+	public static final Item GLORYHOLE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("gloryhole"), new BlockItem(GLORYHOLE, new Item.Settings()));
+
 	public static final BlockEntityType<StageLightBlockEntity> STAGE_LIGHT_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("stage_light"),
 			BlockEntityType.Builder.<StageLightBlockEntity>create(StageLightBlockEntity::new, STAGE_LIGHT).build(null));
 	public static final BlockEntityType<ClubSpeakerBlockEntity> SPEAKER_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("club_speaker"),

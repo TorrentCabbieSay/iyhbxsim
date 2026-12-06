@@ -275,6 +275,14 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
 		if (love != 0) {
 			love(love, LovePose.moment(dancer, age - MathHelper.floor(age)), Figure.of(dancer.look()), p);
+			if (dev.golfgti.village.Intimacy.tied(dancer) && dev.golfgti.village.Intimacy.lying(love)) {
+				p[R_ARM_P] = -3.0f;
+				p[L_ARM_P] = -3.0f;
+				p[R_ARM_R] = 0.15f;
+				p[L_ARM_R] = -0.15f;
+				p[R_ELBOW] = -0.05f;
+				p[L_ELBOW] = -0.05f;
+			}
 			apply(p, age, dancer.look());
 			bounce(dancer, age);
 			return;

@@ -577,3 +577,29 @@ def drum_elements():
     for cx, cz, w in ((5.75, 5.75, 3.0), (10.75, 10.25, 2.2)):
         E += octagon("y", cx, cz, w, 15.2, 16.0, steel, steel, lambda v: steel)
     return E
+
+
+# ---------------------------------------------------------------- the stall panel
+
+def gloryhole_sheet():
+    """16x16: dark laminate with a worn brass-less rim of lighter wear about where the hole is."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+    rnd_ = random.Random(61)
+    for x in range(16):
+        for y in range(16):
+            v = rnd_.choice((-4, -2, 0, 0, 2, 4))
+            base = (62, 46, 56) if (x // 4 + y // 8) % 2 == 0 else (56, 41, 51)
+            put(img, x, y, tuple(max(0, min(255, c + v)) for c in base))
+    for x in range(16):                                      # the seams between boards
+        put(img, x, 7, (34, 24, 32))
+        put(img, x, 15, (34, 24, 32))
+    for y in range(16):
+        put(img, 0, y, (74, 56, 66))
+    return img
+
+
+def gloryhole_elements():
+    """A panel four pixels thick against the back of the block, with a hole 6 wide and 6 high at the height of the hips."""
+    back = 12
+    parts = (((0, 0, back), (16, 6, 16)), ((0, 12, back), (16, 16, 16)), ((0, 6, back), (5, 12, 16)), ((11, 6, back), (16, 12, 16)))
+    return [tiled_box(a, b, (0, 0), 16) for a, b in parts]
