@@ -271,7 +271,7 @@ public final class Courtship {
 				} else if (villager.getWorld().isSkyVisible(villager.getBlockPos().up())) {
 					say(player, villager, "court_public");
 				} else {
-					scene(player, villager, hers -> List.of(Intimacy.kiss(50), Intimacy.oral(150), Intimacy.behind(hers, 190), Intimacy.astride(230)), true, whole -> {
+					scene(player, villager, hers -> List.of(Intimacy.kiss(50), Intimacy.oral(hers, 150), Intimacy.behind(hers, 190), Intimacy.astride(230)), true, whole -> {
 						if (whole && player.isAlive() && villager.isAlive()) {
 							like(villager, player, 5);
 							player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));

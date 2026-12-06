@@ -342,7 +342,7 @@ public class DancerEntity extends PathAwareEntity {
 			getNavigation().stop();
 			if (this.morePaid) {
 				PlayerEntity guest = this.guest;
-				if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
+				if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(this, 150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
 					if (whole && guest.isAlive()) {
 						treat(guest);
 						guest.sendMessage(Text.translatable("message.golfgti.streetwalker_done", getDisplayName()), true);

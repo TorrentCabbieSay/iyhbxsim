@@ -135,8 +135,8 @@ public class StreetwalkerEntity extends DancerEntity {
 	private boolean shown() {
 		PlayerEntity client = this.client;
 		int service = this.service;
-		List<Intimacy.Stage> stages = service == Services.QUICK ? List.of(Intimacy.oral(120), Intimacy.behind(this, 160))
-				: List.of(Intimacy.kiss(60), Intimacy.oral(150), Intimacy.behind(this, 190), Intimacy.astride(230));
+		List<Intimacy.Stage> stages = service == Services.QUICK ? List.of(Intimacy.oral(this, 120), Intimacy.behind(this, 160))
+				: List.of(Intimacy.kiss(60), Intimacy.oral(this, 150), Intimacy.behind(this, 190), Intimacy.astride(230));
 		return Intimacy.begin(client, this, stages, true, true, whole -> {
 			if (whole && client.isAlive()) {
 				treat(client, service);

@@ -6,6 +6,7 @@ import dev.golfgti.village.Bounce;
 import dev.golfgti.village.Club;
 import dev.golfgti.village.DancerEntity;
 import dev.golfgti.village.Figure;
+import dev.golfgti.village.SceneFit;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -264,7 +265,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		float[] p = this.pose;
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
 		if (love != 0) {
-			love(love, LovePose.time(dancer, age - MathHelper.floor(age)), p);
+			love(love, LovePose.time(dancer, age - MathHelper.floor(age)), Figure.of(dancer.look()).height(), p);
 			apply(p, age, dancer.look());
 			bounce(dancer, age);
 			return;
@@ -667,29 +668,54 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	}
 
 	/** Her part in each act of {@link dev.golfgti.village.Intimacy}; LovePose has the other's. */
-	private static void love(int pose, float time, float[] p) {
+	private static void love(int pose, float time, float height, float[] p) {
 		java.util.Arrays.fill(p, 0f);
 		float beat = LovePose.beat(time);
 		switch (pose) {
 			case dev.golfgti.village.Intimacy.KNEEL -> {
-				// Upright on her knees before him, her hands on his hips, her head working
-				p[HIP_P] = 0.12f;
-				p[WAIST_P] = 0.1f + 0.1f * beat;
-				p[HEAD_P] = 0.05f + 0.16f * beat;
-				p[R_ARM_P] = -1.25f;
-				p[L_ARM_P] = -1.25f;
+				// Sitting back on her heels before him and leaning to him as far as brings her mouth to his sex,
+				// her hands on his thighs, her head working
+				float lean = SceneFit.kneelLean(height);
+				p[HIP_P] = SceneFit.HIP_SHARE * lean;
+				p[WAIST_P] = SceneFit.WAIST_SHARE * lean + 0.02f * beat;
+				p[CHEST_P] = SceneFit.CHEST_SHARE * lean;
+				p[HEAD_P] = SceneFit.FACE_DOWN - lean + 0.05f * beat;
+				p[R_ARM_P] = -1.1f - lean;
+				p[L_ARM_P] = -1.1f - lean;
 				p[R_ARM_R] = 0.12f;
 				p[L_ARM_R] = -0.12f;
-				p[R_ELBOW] = -0.3f;
-				p[L_ELBOW] = -0.3f;
-				p[R_KNEE] = MathHelper.HALF_PI;
-				p[L_KNEE] = MathHelper.HALF_PI;
-				p[R_LEG_R] = 0.15f;
-				p[L_LEG_R] = -0.15f;
-				p[RAISE] = -1.6f;
+				p[R_ELBOW] = -0.6f;
+				p[L_ELBOW] = -0.6f;
+				p[R_LEG_P] = SceneFit.KNEEL_THIGH;
+				p[L_LEG_P] = SceneFit.KNEEL_THIGH;
+				p[R_KNEE] = SceneFit.KNEEL_KNEE;
+				p[L_KNEE] = SceneFit.KNEEL_KNEE;
+				p[R_LEG_R] = SceneFit.KNEEL_APART;
+				p[L_LEG_R] = -SceneFit.KNEEL_APART;
+				p[RAISE] = SceneFit.KNEEL_RAISE;
+			}
+			case dev.golfgti.village.Intimacy.STAND -> {
+				// Standing over him as he kneels to her, her knees bent and apart to bring her down to his mouth,
+				// her hands on his head, her eyes on him
+				float squat = SceneFit.squat(height);
+				p[HIP_P] = -0.1f + 0.04f * beat;
+				p[WAIST_P] = 0.1f;
+				p[HEAD_P] = 0.5f - 0.08f * beat;
+				p[R_ARM_P] = -0.5f;
+				p[L_ARM_P] = -0.5f;
+				p[R_ARM_R] = 0.1f;
+				p[L_ARM_R] = -0.1f;
+				p[R_ELBOW] = -0.2f;
+				p[L_ELBOW] = -0.2f;
+				p[R_LEG_P] = -squat;
+				p[L_LEG_P] = -squat;
+				p[R_KNEE] = 2f * squat;
+				p[L_KNEE] = 2f * squat;
+				p[R_LEG_R] = SceneFit.STAND_APART;
+				p[L_LEG_R] = -SceneFit.STAND_APART;
 			}
 			case dev.golfgti.village.Intimacy.BENT -> {
-				// On all fours, rocked forward and back, her back hollowed
+				// On all fours, rocked forward and back, her back hollowed, her knees apart about his
 				float thigh = -0.25f * beat;
 				p[HIP_P] = 1.45f;
 				p[HIP_R] = 0.06f * beat;
@@ -706,13 +732,14 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_LEG_P] = thigh;
 				p[R_KNEE] = MathHelper.HALF_PI - thigh;
 				p[L_KNEE] = MathHelper.HALF_PI - thigh;
-				p[R_LEG_R] = 0.22f;
-				p[L_LEG_R] = -0.22f;
+				p[R_LEG_R] = 0.4f;
+				p[L_LEG_R] = -0.4f;
 				p[RAISE] = -1.6f;
 			}
 			case dev.golfgti.village.Intimacy.SPREAD -> {
-				// On her back under him, her knees up and apart about him, her arms up to his shoulders
-				float thigh = -0.9f - 0.06f * beat;
+				// On her back under him, her knees up and apart about him, her arms up to his shoulders. Her legs
+				// hang from her hips and not from her back, so up is past level
+				float thigh = -2.4f - 0.06f * beat;
 				float knee = 1.0f;
 				float apart = 0.5f;
 				p[HIP_P] = -1.5f;
@@ -730,13 +757,13 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_KNEE] = knee;
 				p[R_LEG_R] = apart;
 				p[L_LEG_R] = -apart;
-				// Her hips on the ground, whatever her legs would have had them at
-				p[RAISE] = 11f - (THIGH + SHIN - (THIGH * MathHelper.cos(thigh) + SHIN * MathHelper.cos(thigh + knee)) * MathHelper.cos(apart));
+				p[RAISE] = lain(thigh, knee, apart);
 			}
 			case dev.golfgti.village.Intimacy.ASTRIDE -> {
-				// Kneeling astride him, sinking to him and rising, her hands on his chest
+				// Kneeling astride him, her knees on the ground either side of him, sinking onto him and rising,
+				// her hands on his chest
 				float sit = 0.5f + 0.5f * beat;
-				float thigh = -0.55f - 0.4f * sit;
+				float thigh = SceneFit.astrideThigh(sit, height);
 				p[HIP_P] = -0.1f - 0.12f * sit;
 				p[WAIST_P] = 0.15f + 0.1f * sit;
 				p[CHEST_P] = -0.1f;
@@ -751,14 +778,32 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_LEG_P] = thigh;
 				p[R_KNEE] = MathHelper.HALF_PI - thigh;
 				p[L_KNEE] = MathHelper.HALF_PI - thigh;
-				p[R_LEG_R] = 0.6f;
-				p[L_LEG_R] = -0.6f;
-				// Over a body lying under her, not on the floor
-				p[RAISE] = -5.2f;
+				p[R_LEG_R] = SceneFit.ASTRIDE_APART;
+				p[L_LEG_R] = -SceneFit.ASTRIDE_APART;
+				p[RAISE] = -SceneFit.KNEE;
+			}
+			case dev.golfgti.village.Intimacy.LYING, dev.golfgti.village.Intimacy.ASLEEP -> {
+				// On her back, her legs out before her
+				float thigh = -1.5f;
+				float apart = 0.06f;
+				p[HIP_P] = -1.5f;
+				p[HEAD_P] = 0.1f;
+				p[R_ARM_R] = 0.1f;
+				p[L_ARM_R] = -0.1f;
+				p[R_LEG_P] = thigh;
+				p[L_LEG_P] = thigh;
+				p[R_LEG_R] = apart;
+				p[L_LEG_R] = -apart;
+				p[RAISE] = lain(thigh, 0f, apart);
 			}
 			default -> embrace(time, p);
 		}
 		p[GROUND] = 1f;
+	}
+
+	/** What puts her hips on the ground as she lies, whatever her legs would have had them at. */
+	private static float lain(float thigh, float knee, float apart) {
+		return 11f - (THIGH + SHIN - (THIGH * MathHelper.cos(thigh) + SHIN * MathHelper.cos(thigh + knee)) * MathHelper.cos(apart));
 	}
 
 	private static float ease(float t) {
