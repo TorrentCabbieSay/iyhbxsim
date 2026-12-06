@@ -3,6 +3,8 @@ package dev.golfgti.client.render;
 import dev.golfgti.GolfGti;
 import dev.golfgti.village.DancerEntity;
 import dev.golfgti.village.Figure;
+import dev.golfgti.village.HoleActs;
+import dev.golfgti.village.Intimacy;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
@@ -47,6 +49,12 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 	protected void scale(DancerEntity dancer, MatrixStack matrices, float amount) {
 		float height = Figure.of(dancer.look()).height();
 		matrices.scale(height, height, height);
+	}
+
+	/** Nobody is told who is at the window of a stall: her name is not shown there. */
+	@Override
+	protected boolean hasLabel(DancerEntity dancer) {
+		return dancer.mode() != DancerEntity.GLORY && !HoleActs.hers(Intimacy.pose(dancer)) && super.hasLabel(dancer);
 	}
 
 	@Override

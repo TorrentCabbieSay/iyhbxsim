@@ -8,6 +8,8 @@ public final class Tipping {
 	public static final int TOUCH = 45;
 	/** And for going all the way with him. */
 	public static final int MORE = 90;
+	/** And for being taken to the bedroom, and having her there on the bed. */
+	public static final int BED = 120;
 
 	private Tipping() {
 	}

@@ -48,6 +48,23 @@ public final class Club {
 					new double[][] {{0, 0, 12, 16, 6, 16}, {0, 12, 12, 16, 16, 16}, {0, 6, 12, 5, 12, 16}, {11, 6, 12, 16, 12, 16}}));
 	public static final Item GLORYHOLE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("gloryhole"), new BlockItem(GLORYHOLE, new Item.Settings()));
 
+	/**
+	 * The stall panel of the clubs of 1.67.0: two pixels thick, flush with its front, a window 12.8 pixels across (the opening of HoleActs) from the floor to
+	 * 15 pixels up, and at its back a ledge three quarters of a block high. The one on the far side shows through the window.
+	 */
+	public static final Block STALL_WINDOW = Registry.register(Registries.BLOCK, GolfGti.id("stall_window"),
+			new dev.golfgti.block.StallWindowBlock(AbstractBlock.Settings.create().strength(1.0f).sounds(BlockSoundGroup.WOOD).nonOpaque(),
+					new double[][] {{0, 15, 0, 16, 16, 2}, {0, 0, 0, 1.6, 15, 2}, {14.4, 0, 0, 16, 15, 2}, {0, 0, 10, 16, 12, 16}}));
+	public static final Item STALL_WINDOW_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stall_window"), new BlockItem(STALL_WINDOW, new Item.Settings()));
+	public static final Block STALL_LEDGE = Registry.register(Registries.BLOCK, GolfGti.id("stall_ledge"),
+			new VillageDecorBlock(AbstractBlock.Settings.create().strength(1.0f).sounds(BlockSoundGroup.WOOD).nonOpaque(), false, new double[][] {{0, 0, 0, 16, 12, 16}}));
+	public static final Item STALL_LEDGE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stall_ledge"), new BlockItem(STALL_LEDGE, new Item.Settings()));
+	/** A toilet: the bowl and its seat, the cistern behind. Facing north it has its back to the south. */
+	public static final Block TOILET = Registry.register(Registries.BLOCK, GolfGti.id("toilet"),
+			new VillageDecorBlock(AbstractBlock.Settings.create().strength(1.5f).sounds(BlockSoundGroup.STONE).nonOpaque(), false,
+					new double[][] {{3.5, 0, 1.5, 12.5, 10, 12}, {3.5, 6, 11, 12.5, 16, 16}}));
+	public static final Item TOILET_ITEM = Registry.register(Registries.ITEM, GolfGti.id("toilet"), new BlockItem(TOILET, new Item.Settings()));
+
 	public static final BlockEntityType<StageLightBlockEntity> STAGE_LIGHT_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("stage_light"),
 			BlockEntityType.Builder.<StageLightBlockEntity>create(StageLightBlockEntity::new, STAGE_LIGHT).build(null));
 	public static final BlockEntityType<ClubSpeakerBlockEntity> SPEAKER_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE, GolfGti.id("club_speaker"),
@@ -73,6 +90,12 @@ public final class Club {
 		ServerPlayNetworking.registerGlobalReceiver(ChooseDancerPayload.ID, (payload, context) -> {
 			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
 				dancer.choose(context.player(), payload.look(), payload.costume());
+			}
+		});
+		PayloadTypeRegistry.playC2S().register(dev.golfgti.net.BedroomDancerPayload.ID, dev.golfgti.net.BedroomDancerPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.BedroomDancerPayload.ID, (payload, context) -> {
+			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
+				dancer.bedroom(context.player());
 			}
 		});
 		PayloadTypeRegistry.playC2S().register(TouchDancerPayload.ID, TouchDancerPayload.CODEC);

@@ -1154,5 +1154,19 @@
   "subtitles.golfgti.voice_pant": "Тяжёлое дыхание",
   "subtitles.golfgti.flesh_shot": "Пуля попадает в тело",
   "subtitles.golfgti.body_fall": "Падает тело",
-  "subtitles.golfgti.blood_drip": "Капает кровь"
+  "subtitles.golfgti.blood_drip": "Капает кровь",
+  "block.golfgti.stall_window": "Перегородка с окном",
+  "block.golfgti.stall_ledge": "Полка кабинки",
+  "block.golfgti.toilet": "Унитаз",
+  "golfgti.dancer.bedroom": "В спальню: %s изумрудов",
+  "message.golfgti.bedroom_follow": "%s берёт вас за руку: идите за ней в спальню",
+  "message.golfgti.bedroom_none": "В этом клубе нет спальни",
+  "message.golfgti.bedroom_refund": "%s не смогла вас туда отвести: изумруды возвращены",
+  "message.golfgti.stall_none": "По ту сторону сейчас никого нет",
+  "message.golfgti.stall_short": "Это стоит %s изумрудов",
+  "message.golfgti.stall_refund": "Не вышло: изумруды возвращены",
+  "golfgti.position.glory.0": "Сзади",
+  "golfgti.position.glory.1": "Сзади, в анус",
+  "golfgti.position.glory.2": "Твой рот на ней",
+  "golfgti.position.glory.3": "Твоя рука на ней"
 }

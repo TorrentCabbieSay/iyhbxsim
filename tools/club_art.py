@@ -603,3 +603,49 @@ def gloryhole_elements():
     back = 12
     parts = (((0, 0, back), (16, 6, 16)), ((0, 12, back), (16, 16, 16)), ((0, 6, back), (5, 12, 16)), ((11, 6, back), (16, 12, 16)))
     return [tiled_box(a, b, (0, 0), 16) for a, b in parts]
+
+
+# ---------------------------------------------------------------- the stall window and the toilet
+
+def stall_window_elements():
+    """A panel two pixels thick flush with the front of the block (the player's side), with a window 12.8 pixels across from the floor to the
+    fifteenth pixel up, and at the back a ledge three quarters of a block high for the one on the far side to lean on."""
+    parts = (((0, 15, 0), (16, 16, 2)), ((0, 0, 0), (1.6, 15, 2)), ((14.4, 0, 0), (16, 15, 2)), ((0, 0, 10), (16, 12, 16)))
+    return [tiled_box(a, b, (0, 0), 16) for a, b in parts]
+
+
+def stall_ledge_elements():
+    """The ledge alone, three quarters of a block high."""
+    return [tiled_box((0, 0, 0), (16, 12, 16), (0, 0), 16)]
+
+
+def toilet_sheet():
+    """16x16: porcelain (top left), the seat (top right), the water in the bowl (bottom left), a steel flush plate (bottom right)."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+    rnd_ = random.Random(77)
+    for x in range(16):
+        for y in range(16):
+            v = rnd_.choice((-2, -1, 0, 0, 0, 1, 2))
+            if y < 8:
+                base = (236, 238, 240) if x < 8 else (96, 70, 52)
+            else:
+                base = (58, 98, 140) if x < 8 else (168, 172, 178)
+            put(img, x, y, tuple(max(0, min(255, c + v)) for c in base))
+    return img
+
+
+def toilet_elements():
+    """A bowl on a pedestal, a seat about it, a cistern with a lid behind it. Drawn facing north: the cistern is at the back (south)."""
+    def solid(frm, to, uv):
+        return box(frm, to, {s: uv for s in NORMALS})
+
+    porcelain, seat, water, steel = [0, 0, 8, 8], [8, 0, 16, 8], [0, 8, 8, 16], [8, 8, 16, 16]
+    E = [solid((5, 0, 4), (11, 5, 12), porcelain),                         # pedestal
+         solid((4, 5, 2), (12, 9, 12), porcelain),                         # the bowl
+         solid((5.5, 8.6, 3.5), (10.5, 9.1, 10), water)]                   # the water, a hair under the rim
+    for frm, to in (((3.5, 9, 1.5), (5.5, 10, 11.5)), ((10.5, 9, 1.5), (12.5, 10, 11.5)), ((5.5, 9, 1.5), (10.5, 10, 3.5)), ((5.5, 9, 10), (10.5, 10, 11.5))):
+        E.append(solid(frm, to, seat))                                     # the seat is a ring of four
+    E += [solid((4, 6, 11.5), (12, 15, 16), porcelain),                    # the cistern
+          solid((3.5, 15, 11), (12.5, 16, 16), porcelain),                 # its lid
+          solid((7, 12, 10.9), (9, 14, 11.5), steel)]                      # the flush plate on its front
+    return E
