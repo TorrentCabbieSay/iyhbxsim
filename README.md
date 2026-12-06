@@ -297,8 +297,8 @@ is not used up. Using the rope without a pass says where to get one.
 - Point a weapon of this mod at a villager (a gun within 12 blocks, a blade or hammer within 4) and it stops
   with its hands up; a child hides its head in its arms. After a moment a menu asks what to do with it:
   **rob** (it drops emeralds, more the better its trade, once a day), **kill**, **strip** (an adult goes naked
-  from then on, as the club's dancers do, and leaves a leather tunic and trousers; as with them no more is
-  drawn than a patch of hair, and a child is never stripped) or **let go**. Robbing and stripping are held against you in the village as a blow
+  from then on, as the club's dancers do, and leaves a leather tunic and trousers; a woman is drawn as they
+  are, with a patch of hair, a man with his sex showing under his, and a child is never stripped) or **let go**. Robbing and stripping are held against you in the village as a blow
   would be. Closing the menu lets the villager go; let go, it runs.
 - Since 1.57.0 more than the vehicles has been redone. The machete, fire axe, sledgehammer and brass knuckles
   are solid models in the hand, not flat sprites; the club's speaker, stage lights, pole, curtain, rope and the

@@ -132,7 +132,7 @@ def clothed(s, p, female, skirt):
 
 
 def bare(s, p, female, age):
-    """The same person with nothing on. As with the dancers, no more is drawn than a patch of hair."""
+    """The same person with nothing on. A woman as the dancers are, with a patch of hair; a man with his sex under his."""
     skin, hr = p["skin"], p["hair"]
     for box in (BODY, ARM, LEG):
         s.box(*box, skin, "skin")
@@ -143,7 +143,6 @@ def bare(s, p, female, age):
     s.px(BODY, "front", 3, 7, tone(skin, -0.18)); s.px(BODY, "front", 4, 7, tone(skin, -0.1))
     s.px(BODY, "front", 0, 9, tone(skin, -0.1)); s.px(BODY, "front", 7, 9, tone(skin, -0.16))     # the creases of the hips
     s.px(BODY, "front", 1, 10, tone(skin, -0.1)); s.px(BODY, "front", 6, 10, tone(skin, -0.16))
-    s.on(BODY, "front", 3, 11, 4, 11, hr, -0.05)
     s.on(BODY, "back", 3, 1, 4, 8, skin, -0.07)                       # spine
     s.on(BODY, "back", 3, 10, 4, 11, skin, -0.16)
     s.on(BODY, "back", 0, 11, 7, 11, skin, -0.1)
@@ -154,7 +153,13 @@ def bare(s, p, female, age):
         s.px(BUST, "front", 1, 1, areola); s.px(BUST, "front", 4, 1, areola)
         s.on(BUST, "front", 0, 2, 5, 2, skin, -0.1)
         s.on(BODY, "front", 1, 5, 6, 5, skin, -0.06)
+        s.on(BODY, "front", 3, 11, 4, 11, hr, -0.05)
     else:
+        # hair above, and what hangs under it: the legs' inner edges carry the lower part
+        flesh = (max(0, skin[0] - 14), int(skin[1] * 0.8), int(skin[2] * 0.8))
+        s.on(BODY, "front", 3, 10, 4, 10, hr, -0.05)
+        s.px(BODY, "front", 3, 11, flesh); s.px(BODY, "front", 4, 11, tone(flesh, -0.1))
+        s.px(LEG, "front", 3, 0, tone(flesh, -0.04)); s.px(LEG, "front", 3, 1, tone(flesh, -0.2))
         s.on(BODY, "front", 1, 3, 6, 3, skin, -0.1)
         s.px(BODY, "front", 3, 3, tone(skin, -0.02)); s.px(BODY, "front", 4, 3, tone(skin, -0.02))
         s.px(BODY, "front", 1, 2, tone(skin, -0.2)); s.px(BODY, "front", 6, 2, tone(skin, -0.24))

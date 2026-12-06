@@ -1094,3 +1094,5 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   reads. It now saves it as `GolfWho`, and `GolfBare` for one stripped; `CorpseRenderer` puts both on the body it draws.
   Bodies left before 1.58.1 carry neither and keep a look of their own.
 - 1.58.1: Kill from the menu leaves a body (`CorpseEntity.leave`) if the gun's own shot has not already left one; before, the villager simply died.
+- 1.58.2: a stripped man's sheet has his sex drawn: hair on row 10 of the body's front, flesh on row 11 and on the
+  top two pixels of the legs' inner edge (the left leg is the right one mirrored, so one column does for both).
