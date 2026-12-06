@@ -59,6 +59,14 @@ public final class Club {
 	public static final Block STALL_LEDGE = Registry.register(Registries.BLOCK, GolfGti.id("stall_ledge"),
 			new VillageDecorBlock(AbstractBlock.Settings.create().strength(1.0f).sounds(BlockSoundGroup.WOOD).nonOpaque(), false, new double[][] {{0, 0, 0, 16, 12, 16}}));
 	public static final Item STALL_LEDGE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stall_ledge"), new BlockItem(STALL_LEDGE, new Item.Settings()));
+	/**
+	 * The wall of the glory stall of 1.68.0: a panel two pixels thick flush with its front, with an opening 10 pixels across from the 9th pixel to the 15th
+	 * (the opening of HoleActs); what is behind it is the closed space she is bent over into.
+	 */
+	public static final Block STALL_HOLE = Registry.register(Registries.BLOCK, GolfGti.id("stall_hole"),
+			new dev.golfgti.block.StallHoleBlock(AbstractBlock.Settings.create().strength(1.0f).sounds(BlockSoundGroup.WOOD).nonOpaque(),
+					new double[][] {{0, 0, 0, 16, 9, 2}, {0, 15, 0, 16, 16, 2}, {0, 9, 0, 3, 15, 2}, {13, 9, 0, 16, 15, 2}}));
+	public static final Item STALL_HOLE_ITEM = Registry.register(Registries.ITEM, GolfGti.id("stall_hole"), new BlockItem(STALL_HOLE, new Item.Settings()));
 	/** A toilet: the bowl and its seat, the cistern behind. Facing north it has its back to the south. */
 	public static final Block TOILET = Registry.register(Registries.BLOCK, GolfGti.id("toilet"),
 			new VillageDecorBlock(AbstractBlock.Settings.create().strength(1.5f).sounds(BlockSoundGroup.STONE).nonOpaque(), false,
