@@ -120,6 +120,13 @@ public final class DancerRig {
 		return point(p, figure, HIPS, 0, 0, -1);
 	}
 
+	/** Where her anus is: at the top of the cleft between her cheeks, which DancerModel sets turned by the pitch of the cheeks and as deep as her hips are. */
+	public static double[] anus(float[] p, Figure figure) {
+		double hips = figure.hips();
+		double y = 0.9 * hips, z = hips;
+		return point(p, figure, HIPS, 0, -3.2 + y * Math.cos(0.32) - z * Math.sin(0.32), 0.2 + y * Math.sin(0.32) + z * Math.cos(0.32));
+	}
+
 	/** The end of a forearm, where a hand is. */
 	public static double[] hand(float[] p, Figure figure, int side) {
 		return point(p, figure, side == 0 ? R_FORE : L_FORE, 0, 5.5, 0);
