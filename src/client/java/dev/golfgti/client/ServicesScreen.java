@@ -1,6 +1,7 @@
 package dev.golfgti.client;
 
 import dev.golfgti.net.ChooseServicePayload;
+import dev.golfgti.village.Familiarity;
 import dev.golfgti.village.Services;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
@@ -19,12 +20,14 @@ public class ServicesScreen extends Screen {
 	private static final int FIGURE = 76;
 
 	private final int walker;
+	private final int tier;
 	private int left;
 	private int top;
 
-	public ServicesScreen(int walker) {
+	public ServicesScreen(int walker, int tier) {
 		super(Text.translatable("entity.golfgti.streetwalker"));
 		this.walker = walker;
+		this.tier = tier;
 	}
 
 	private LivingEntity figure() {
@@ -42,12 +45,13 @@ public class ServicesScreen extends Screen {
 		int width = WIDTH - FIGURE - 20;
 		for (int i = 0; i < Services.COUNT; i++) {
 			int service = i;
-			Text label = Text.translatable("golfgti.streetwalker.offer", Text.translatable("golfgti.streetwalker.service." + Services.key(i)), Services.price(i));
+			int price = Familiarity.price(Services.price(i), this.tier);
+			Text label = Text.translatable("golfgti.streetwalker.offer", Text.translatable("golfgti.streetwalker.service." + Services.key(i)), price);
 			ButtonWidget button = SkinButton.of(SkinButton.DARK, label, pressed -> {
 				ClientPlayNetworking.send(new ChooseServicePayload(this.walker, service));
 				close();
 			}, x, this.top + 34 + i * 24, width, 20);
-			button.active = free || emeralds >= Services.price(i);
+			button.active = free || emeralds >= price;
 			addDrawableChild(button);
 		}
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.streetwalker.leave"), pressed -> close(), x, this.top + 34 + Services.COUNT * 24 + 6, width, 20));
@@ -66,6 +70,7 @@ public class ServicesScreen extends Screen {
 		super.render(context, mouseX, mouseY, delta);
 		LivingEntity figure = figure();
 		context.drawCenteredTextWithShadow(this.textRenderer, figure == null ? this.title : figure.getDisplayName(), this.width / 2, this.top + 11, 0xFFFFFF);
+		TierLabel.draw(context, this.textRenderer, this.tier, this.left + WIDTH - 12, this.top + 11);
 		if (figure != null) {
 			InventoryScreen.drawEntity(context, this.left + 8, this.top + 30, this.left + FIGURE, this.top + HEIGHT - 8, 42, 0.0625f, mouseX, mouseY, figure);
 		}

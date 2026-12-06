@@ -28,6 +28,7 @@ import net.minecraft.world.World;
  */
 public class StreetwalkerEntity extends DancerEntity {
 	private static final String LOOK = "StreetLook";
+	private static final String OUTFIT = "Outfit";
 	private static final String CORNER = "Corner";
 	private static final String PASSING = "Passing";
 	private static final double REACH = 6.0;
@@ -46,6 +47,9 @@ public class StreetwalkerEntity extends DancerEntity {
 	private Vec3d corner;
 	private PlayerEntity client;
 	private int service;
+	/** What she wears, by its number among {@link Costumes#STREET}, and what the client paid for the service. */
+	private int outfit = -1;
+	private int paid;
 	private int timer;
 	private int rest;
 
@@ -66,9 +70,13 @@ public class StreetwalkerEntity extends DancerEntity {
 			return;
 		}
 		if (!this.ready) {
-			if (costume() != STREET_COSTUME) {
-				setAppearance(this.random.nextInt(LOOKS), STREET_COSTUME);
+			if (this.outfit < 0) {
+				this.outfit = this.random.nextInt(Costumes.STREET.length);
 			}
+			if (costume() != Costumes.street(this.outfit)) {
+				setAppearance(this.random.nextInt(LOOKS), Costumes.street(this.outfit));
+			}
+			giveCharacter();
 			if (!hasCustomName()) {
 				setCustomName(Text.literal(NAMES[this.random.nextInt(NAMES.length)]));
 			}
@@ -77,6 +85,7 @@ public class StreetwalkerEntity extends DancerEntity {
 			}
 			this.ready = true;
 		}
+		tickCharacter();
 		switch (mode()) {
 			case COMING -> come();
 			case EMBRACE -> serve();
@@ -109,7 +118,7 @@ public class StreetwalkerEntity extends DancerEntity {
 		if (!hasClient(12.0) || --this.timer <= 0 && squaredDistanceTo(this.client) >= 16.0) {
 			// He went off, or she could not get to him: what he paid is his again
 			if (this.client instanceof ServerPlayerEntity player && player.isAlive() && !player.getAbilities().creativeMode) {
-				player.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Services.price(this.service)));
+				player.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, this.paid));
 				player.sendMessage(Text.translatable("message.golfgti.streetwalker_refund", getDisplayName()), true);
 			}
 			done();
@@ -180,6 +189,8 @@ public class StreetwalkerEntity extends DancerEntity {
 			world.spawnParticles(ParticleTypes.HEART, player.getX(), player.getY() + 1.8, player.getZ(), 4 + 4 * service, 0.3, 0.2, 0.3, 0.0);
 		}
 		player.sendMessage(Text.translatable("message.golfgti.streetwalker_done", getDisplayName()), true);
+		befriend(player, this.paid);
+		say(player, Lines.Situation.SERVICE_END, false);
 	}
 
 	private void done() {
@@ -203,10 +214,11 @@ public class StreetwalkerEntity extends DancerEntity {
 			return;
 		}
 		if (mode() != STREET || this.rest > 0) {
-			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			busy(player);
 			return;
 		}
-		int price = Services.price(service);
+		// Her price is her own for this client: what the screen showed is not trusted
+		int price = priceFor(player, Services.price(service));
 		if (!player.getAbilities().creativeMode) {
 			if (player.getInventory().count(Items.EMERALD) < price) {
 				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), price), true);
@@ -216,6 +228,7 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		this.client = player;
 		this.service = service;
+		this.paid = price;
 		this.timer = WALK_TICKS;
 		setMode(COMING);
 		playSound(Club.TIP, 0.7f, 1.0f);
@@ -229,9 +242,10 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		if (player instanceof ServerPlayerEntity guest && this.ready) {
 			if (mode() == STREET && this.rest <= 0) {
-				ServerPlayNetworking.send(guest, new OpenServicesPayload(getId()));
+				say(guest, Lines.Situation.GREET, false);
+				ServerPlayNetworking.send(guest, new OpenServicesPayload(getId(), tierOf(guest)));
 			} else {
-				player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+				busy(player);
 			}
 		}
 		return ActionResult.success(getWorld().isClient);
@@ -243,6 +257,7 @@ public class StreetwalkerEntity extends DancerEntity {
 		nbt.putBoolean(PASSING, this.passing);
 		if (this.ready) {
 			nbt.putInt(LOOK, look());
+			nbt.putInt(OUTFIT, this.outfit);
 			nbt.putDouble(CORNER + "X", this.corner.x);
 			nbt.putDouble(CORNER + "Y", this.corner.y);
 			nbt.putDouble(CORNER + "Z", this.corner.z);
@@ -254,7 +269,9 @@ public class StreetwalkerEntity extends DancerEntity {
 		super.readCustomDataFromNbt(nbt);
 		this.passing = nbt.getBoolean(PASSING);
 		if (nbt.contains(LOOK)) {
-			setAppearance(nbt.getInt(LOOK), STREET_COSTUME);
+			// One saved before there were outfits wears the first, as she always did
+			this.outfit = nbt.contains(OUTFIT) ? Math.floorMod(nbt.getInt(OUTFIT), Costumes.STREET.length) : 0;
+			setAppearance(nbt.getInt(LOOK), Costumes.street(this.outfit));
 			this.corner = new Vec3d(nbt.getDouble(CORNER + "X"), nbt.getDouble(CORNER + "Y"), nbt.getDouble(CORNER + "Z"));
 		}
 	}

@@ -14,7 +14,7 @@ import net.minecraft.util.math.RotationAxis;
 public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel> {
 	/** One skin a look and a costume, in the orders of {@link DancerEntity#look()} and {@link DancerEntity#costume()}: tools/dancer_art.py. */
 	private static final String[] LOOKS = {"blonde", "brunette", "raven", "red", "ebony", "silver"};
-	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street"};
+	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street", "latex", "showgirl", "cowgirl", "dress", "trench", "leather"};
 	private static final Identifier[][] TEXTURES = new Identifier[LOOKS.length][COSTUMES.length];
 
 	static {
@@ -37,7 +37,7 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 			float x = -MathHelper.sin(yaw) * DancerEntity.POLE;
 			float z = MathHelper.cos(yaw) * DancerEntity.POLE;
 			matrices.translate(x, 0f, z);
-			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(DancerModel.turn(DancerModel.time(dancer, animationProgress))));
+			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(DancerModel.turn(DancerModel.time(dancer, animationProgress), dancer.routine())));
 			matrices.translate(-x, 0f, -z);
 		}
 		super.setupTransforms(dancer, matrices, animationProgress, bodyYaw, tickDelta, scale);

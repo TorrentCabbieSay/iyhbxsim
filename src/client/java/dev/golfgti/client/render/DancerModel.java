@@ -3,6 +3,7 @@ package dev.golfgti.client.render;
 import dev.golfgti.GolfGti;
 import dev.golfgti.client.ClubSound;
 import dev.golfgti.village.Bounce;
+import dev.golfgti.village.Choreography;
 import dev.golfgti.village.Club;
 import dev.golfgti.village.DancerEntity;
 import dev.golfgti.village.Figure;
@@ -44,14 +45,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	/** A leg from hip to sole, and the height the hips stand at. */
 	private static final float THIGH = 6f, SHIN = 7f, STANDING = 24f - THIGH - SHIN;
 
-	// The routines at the pole, in the order danced: stepping round it, a spin, a wave down her body, a climb,
+	// The moves at the pole, which of them a dancer makes in what order being a matter of her {@link Choreography}: stepping round it, a spin, a wave down her body, a climb,
 	// a twerk, hanging back from it with a leg swung up, a drop to the floor, and work on her knees
 	private static final int ROUND = 0, SPIN = 1, WAVE = 2, CLIMB = 3, TWERK = 4, LEAN = 5, FLOOR = 6, KNEEL = 7, PRIVATE = 8, LAP_DANCE = 9;
-	// Each lasts a whole number of sways, so that the beat runs on unbroken from one into the next
-	private static final int[] LENGTH = {200, 125, 150, 150, 150, 150, 200, 250};
-	/** Degrees a tick each one goes round the pole. */
-	private static final float[] SPEED = {2.25f, 9f, 1.2f, 3f, 0.8f, 1.6f, 0.8f, 0.5f};
-	private static final int CYCLE = 1375;
 	/** A sway from side to side and back is two beats of the music, a step to each. */
 	private static final float SWAY = 2f * Club.BEAT;
 	/** She is furthest over on the beat, not passing through the middle. */
@@ -232,7 +228,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	 * sways from the others', and all go by the music while it is heard.
 	 */
 	public static float time(DancerEntity dancer, float age) {
-		return beat(age) + SWAY * Math.floorMod(dancer.getId() * 97, Math.round(CYCLE / SWAY));
+		return beat(age) + SWAY * Math.floorMod(dancer.getId() * 97, Math.round(Choreography.cycle(dancer.routine()) / SWAY));
 	}
 
 	/** The time a dance goes by: the music's where it is heard, and her own age where it is not. */
@@ -241,20 +237,18 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	}
 
 	/** How far round the pole she has gone by then, in degrees: the routines turn at different speeds. */
-	public static float turn(float time) {
-		float full = 0f;
-		for (int i = 0; i < LENGTH.length; i++) {
-			full += LENGTH[i] * SPEED[i];
-		}
-		float rounds = MathHelper.floor(time / CYCLE);
-		float within = time - rounds * CYCLE;
-		float angle = rounds * full;
-		for (int i = 0; i < LENGTH.length; i++) {
-			if (within < LENGTH[i]) {
-				return angle + within * SPEED[i];
+	public static float turn(float time, int routine) {
+		int[] order = Choreography.order(routine);
+		int cycle = Choreography.cycle(routine);
+		float rounds = MathHelper.floor(time / cycle);
+		float within = time - rounds * cycle;
+		float angle = rounds * Choreography.full(routine);
+		for (int move : order) {
+			if (within < Choreography.LENGTH[move]) {
+				return angle + within * Choreography.SPEED[move];
 			}
-			angle += LENGTH[i] * SPEED[i];
-			within -= LENGTH[i];
+			angle += Choreography.LENGTH[move] * Choreography.SPEED[move];
+			within -= Choreography.LENGTH[move];
 		}
 		return angle;
 	}
@@ -263,7 +257,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	public void setAngles(DancerEntity dancer, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
 		float[] p = this.pose;
 		switch (dancer.mode()) {
-			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
+			case DancerEntity.ON_POLE -> atPole(time(dancer, age), dancer.routine());
 			case DancerEntity.PRIVATE -> routine(PRIVATE, beat(age), p);
 			case DancerEntity.LAP -> routine(LAP_DANCE, beat(age), p);
 			case DancerEntity.STREET -> corner(dancer, limbAngle, limbDistance, age, p);
@@ -301,7 +295,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			float heading = yaw * MathHelper.RADIANS_PER_DEGREE;
 			float x = -MathHelper.sin(heading) * DancerEntity.POLE * 16f;
 			float z = MathHelper.cos(heading) * DancerEntity.POLE * 16f;
-			m.translate(x, 0f, z).rotateY(turn(time(dancer, age)) * MathHelper.RADIANS_PER_DEGREE).translate(-x, 0f, -z);
+			m.translate(x, 0f, z).rotateY(turn(time(dancer, age), dancer.routine()) * MathHelper.RADIANS_PER_DEGREE).translate(-x, 0f, -z);
 		}
 		m.rotateY((180f - yaw) * MathHelper.RADIANS_PER_DEGREE).scale(-1f, -1f, 1f).scale(figure.height()).translate(0f, -24.016f + this.base.pivotY, 0f);
 		m.rotateZYX(this.hips.roll, this.hips.yaw, this.hips.pitch);
@@ -380,17 +374,19 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	}
 
 	/** The pose of the routine she is in, passing into the next one over its last moments. */
-	private void atPole(float time) {
-		float within = time - MathHelper.floor(time / CYCLE) * CYCLE;
-		int which = 0;
-		while (within >= LENGTH[which]) {
-			within -= LENGTH[which];
-			which++;
+	private void atPole(float time, int routine) {
+		int[] order = Choreography.order(routine);
+		int cycle = Choreography.cycle(routine);
+		float within = time - MathHelper.floor(time / cycle) * cycle;
+		int step = 0;
+		while (step < order.length - 1 && within >= Choreography.LENGTH[order[step]]) {
+			within -= Choreography.LENGTH[order[step]];
+			step++;
 		}
-		routine(which, within, this.pose);
-		float left = LENGTH[which] - within;
+		routine(order[step], within, this.pose);
+		float left = Choreography.LENGTH[order[step]] - within;
 		if (left < BLEND) {
-			routine((which + 1) % LENGTH.length, -left, this.next);
+			routine(order[(step + 1) % order.length], -left, this.next);
 			float t = 1f - left / BLEND;
 			t = t * t * (3f - 2f * t);
 			for (int i = 0; i < JOINTS; i++) {
@@ -452,7 +448,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			}
 			case CLIMB -> {
 				// Hand over hand up the pole, knees gripping it, a moment at the top and a slide down
-				float u = MathHelper.clamp(t / LENGTH[CLIMB], 0f, 1f);
+				float u = MathHelper.clamp(t / Choreography.LENGTH[CLIMB], 0f, 1f);
 				float up = u < 0.6f ? ease(u / 0.6f) : u < 0.75f ? 1f : 1f - ease((u - 0.75f) / 0.25f);
 				float reach = up < 1f && u < 0.6f ? MathHelper.sin(beat * 1.4f) : 0f;
 				p[LIFT] = -3f - 14f * up;
