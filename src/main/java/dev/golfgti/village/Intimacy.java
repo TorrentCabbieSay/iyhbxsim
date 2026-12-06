@@ -84,6 +84,12 @@ public final class Intimacy {
 	public static final int STRADDLE_HER = 23;
 	/** On his back for a sixty-nine with a dancer over him, his head thrown further back for her longer body. */
 	public static final int SIXTY_UNDER_BACK = 24;
+	/**
+	 * On a car: he stands close behind her, his knees bent, and she is bent over the bonnet with her hands flat on it.
+	 * Hers is one of {@link CarActs#LEVELS}, from this id up, for the height of the bonnet.
+	 */
+	public static final int BONNET_HIM = 25;
+	public static final int BONNET_HER = 32;
 
 	/**
 	 * The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them: their
@@ -91,6 +97,8 @@ public final class Intimacy {
 	 * your hand on them, you making water on them, and them on you.
 	 */
 	public static final int POSITIONS = 10;
+	/** One more, offered where a car is near: bent over its bonnet. */
+	public static final int CAR_POSITION = 10;
 	/**
 	 * When the last act of a scene began to build to its end, and what each of the two does in it, as {@link Pace#code}
 	 * has it; 0 where it is not building.
@@ -156,7 +164,7 @@ public final class Intimacy {
 		if (body instanceof DancerEntity dancer) {
 			return ActFit.Subject.dancer(Figure.of(dancer.look()));
 		}
-		return ActFit.Subject.folk(size(body), male(body));
+		return ActFit.Subject.folk(size(body), male(body), Size.of(body));
 	}
 
 	/** Head to feet: he on his back, they over him, each mouth at the other's sex. */
@@ -225,6 +233,48 @@ public final class Intimacy {
 		int hisCostume = -1;
 		int hersCostume = -1;
 		Consumer<Boolean> after;
+		/** The car the two are on, held still while they are, where it was and which way it faced; and where they were before. */
+		dev.golfgti.entity.GolfEntity car;
+		Vec3d carAt;
+		float carYaw;
+		Vec3d homeAt;
+		float homeYaw;
+		boolean homeBed;
+		/** Where the man of the two turns his head to, until the scene's age is this: caught watching. */
+		Vec3d glanceAt;
+		int glanceUntil;
+	}
+
+	/** A scene in which they are undressed, as another may see it: who, and where. */
+	public record Sighting(LivingEntity his, LivingEntity hers, Vec3d at) {
+	}
+
+	/** The scenes now on in a world in which the two are undressed and in the act. */
+	static List<Sighting> sightings(ServerWorld world) {
+		List<Sighting> seen = new ArrayList<>();
+		for (Scene scene : SCENES) {
+			if (scene.stripped && scene.rooted && scene.his.getWorld() == world && scene.hers.getWorld() == world) {
+				seen.add(new Sighting(scene.his, scene.hers, scene.at));
+			}
+		}
+		return seen;
+	}
+
+	/** Breaks off the scene that a body is in, as if one of the two had stopped: they dress. */
+	static void interrupt(LivingEntity body) {
+		Scene scene = BUSY.get(body);
+		if (scene != null) {
+			end(scene, false);
+		}
+	}
+
+	/** Has the man of the scene that a body is in turn his head to a point, for some ticks. */
+	static void glance(LivingEntity body, Vec3d at, int ticks) {
+		Scene scene = BUSY.get(body);
+		if (scene != null) {
+			scene.glanceAt = at;
+			scene.glanceUntil = scene.age + ticks;
+		}
 	}
 
 	private static final List<Scene> SCENES = new ArrayList<>();
@@ -412,14 +462,62 @@ public final class Intimacy {
 		if (ticks < 20) {
 			return;
 		}
-		Stage chosen = act(position, scene.hers, ticks);
-		if (chosen == null) {
-			return;
+		Stage rest = scene.stages.get(scene.stages.size() - 1);
+		Stage chosen;
+		if (position == CAR_POSITION) {
+			CarScene.Spot spot = CarScene.find(player, scene.hers);
+			if (spot == null) {
+				player.sendMessage(Text.translatable("message.golfgti.no_car"), true);
+				return;
+			}
+			chosen = new Stage(BONNET_HIM, BONNET_HER + spot.level(), Place.FRONT, spot.apart(), ticks);
+			if (scene.car == null) {
+				scene.homeAt = scene.at;
+				scene.homeYaw = scene.yaw;
+				scene.homeBed = scene.bed;
+			} else {
+				scene.car.releaseFromScene();
+			}
+			scene.car = spot.car();
+			scene.carAt = spot.car().getPos();
+			scene.carYaw = spot.car().getYaw();
+			scene.at = spot.at();
+			scene.yaw = spot.yaw();
+			scene.bed = false;
+			// They stand side by side after, hand in hand, and do not lie in the road
+			rest = hands(80);
+		} else {
+			chosen = act(position, scene.hers, ticks);
+			if (chosen == null) {
+				return;
+			}
+			if (scene.car != null) {
+				leaveCar(scene);
+				rest = asleep(100);
+			}
 		}
-		scene.stages = List.of(chosen, scene.stages.get(scene.stages.size() - 1));
+		scene.stages = List.of(chosen, rest);
 		arrange(scene);
 		scene.stage = -1;
 		scene.left = 0;
+	}
+
+	/** The two come away from the car, to where they were: it is let go. */
+	private static void leaveCar(Scene scene) {
+		if (scene.car != null) {
+			scene.car.releaseFromScene();
+			scene.car = null;
+			scene.at = scene.homeAt;
+			scene.yaw = scene.homeYaw;
+			scene.bed = scene.homeBed;
+		}
+	}
+
+	/** Whether the car of a scene is still as the two were put to it: there, whole, empty, and where it was. */
+	private static boolean carHolds(Scene scene) {
+		dev.golfgti.entity.GolfEntity car = scene.car;
+		return !car.isRemoved() && car.isAlive() && car.getWorld() == scene.his.getWorld() && !car.isOverturned() && !car.hasPassengers()
+				&& car.getPos().squaredDistanceTo(scene.carAt) < 0.25 && Math.abs(MathHelper.wrapDegrees(car.getYaw() - scene.carYaw)) < 10f;
 	}
 
 	/** What a dancer has on, to be put back on her; for the kiss she is down to her skirt. */
@@ -572,6 +670,9 @@ public final class Intimacy {
 	/** Where what a man spills lands, on the other as they are in the position: the mouth of one at his sex, the belly of one over or under him, the back of one on all fours. */
 	private static double[] landing(int pose, float scale) {
 		float[] rig = FolkPose.rig(pose, 0f, scale);
+		if (CarActs.her(pose)) {
+			return FolkActs.back(rig, scale);
+		}
 		return switch (pose) {
 			case KNEEL, SIXTY_OVER, SIXTY_OVER_MAN, SIXTY_UNDER, SIXTY_UNDER_BACK -> FolkPose.mouth(rig, scale);
 			case BENT -> FolkActs.back(rig, scale);
@@ -623,7 +724,7 @@ public final class Intimacy {
 			}
 			int pose = side == 0 ? stage.his() : stage.hers();
 			int theirs = side == 0 ? stage.hers() : stage.his();
-			Vec3d tip = spot.of(ActFit.tip(pose, stroke, size(body)));
+			Vec3d tip = spot.of(ActFit.tip(pose, stroke, size(body), Size.of(body)));
 			Vec3d goal = beside.of(landing(theirs, drawn(with)));
 			net.minecraft.util.math.random.Random random = body.getRandom();
 			for (int i = 0; i < 6; i++) {
@@ -656,6 +757,13 @@ public final class Intimacy {
 			// Broken off while they lie together after, it was had whole
 			end(scene, scene.rest && scene.stage == scene.stages.size() - 1);
 			return;
+		}
+		if (scene.car != null) {
+			if (!carHolds(scene)) {
+				end(scene, false);
+				return;
+			}
+			scene.car.holdForScene();
 		}
 		scene.age++;
 		boolean entered = false;
@@ -713,6 +821,10 @@ public final class Intimacy {
 			default -> scene.at.add(right.multiply(stage.apart() / 2));
 		};
 		hold(hers, eased(scene, hers, scene.hersFrom, second), hersYaw, entered, low);
+		if (scene.glanceAt != null && scene.age < scene.glanceUntil && his instanceof VillagerEntity) {
+			float toward = (float) (MathHelper.atan2(scene.glanceAt.z - his.getZ(), scene.glanceAt.x - his.getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f;
+			his.setHeadYaw(toward);
+		}
 		if (scene.age % 25 == 0 && stage.his() != ASLEEP && his.getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 2.0, scene.at.z, 1, 0.3, 0.15, 0.3, 0.0);
 		}
@@ -771,6 +883,10 @@ public final class Intimacy {
 	}
 
 	private static void end(Scene scene, boolean whole) {
+		if (scene.car != null) {
+			scene.car.releaseFromScene();
+			scene.car = null;
+		}
 		SCENES.remove(scene);
 		BUSY.remove(scene.his);
 		BUSY.remove(scene.hers);

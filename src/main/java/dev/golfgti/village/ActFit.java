@@ -7,13 +7,21 @@ package dev.golfgti.village;
  */
 public final class ActFit {
 	/** Who the player is with: a dancer of this build (else null), the size a villager is drawn at, and whether the partner is a man. */
-	public record Subject(Figure dancer, float scale, boolean man) {
+	public record Subject(Figure dancer, float scale, boolean man, Size sex) {
+		public Subject(Figure dancer, float scale, boolean man) {
+			this(dancer, scale, man, Size.AVERAGE);
+		}
+
 		public static Subject dancer(Figure figure) {
 			return new Subject(figure, figure.height(), false);
 		}
 
 		public static Subject folk(float scale, boolean man) {
 			return new Subject(null, scale, man);
+		}
+
+		public static Subject folk(float scale, boolean man, Size sex) {
+			return new Subject(null, scale, man, sex);
 		}
 	}
 
@@ -73,8 +81,13 @@ public final class ActFit {
 
 	/** The tip of a man's sex in a pose, as the player or a villager man is drawn: how high, how far before him and to the left. */
 	public static double[] tip(int pose, float beat, float scale) {
+		return tip(pose, beat, scale, Size.AVERAGE);
+	}
+
+	/** The same of a man whose sex is of this size. */
+	public static double[] tip(int pose, float beat, float scale, Size size) {
 		float[] rig = FolkPose.rig(pose, beat, scale);
-		return FolkPose.sex(rig, scale, 2, pose == Intimacy.STRADDLE_HIM ? FolkActs.HELD : FolkPose.ERECT);
+		return FolkPose.sex(rig, scale, 2, pose == Intimacy.STRADDLE_HIM ? FolkActs.HELD : FolkPose.ERECT, size);
 	}
 
 	/** Where the water leaves one over another lying: a man's tip, or a woman's crotch, as that one is drawn. */
@@ -82,7 +95,7 @@ public final class ActFit {
 		if (who.dancer() != null) {
 			return DancerPose.spout(who.dancer());
 		}
-		return FolkActs.spout(FolkPose.rig(pose, 0f, who.scale()), who.scale(), who.man());
+		return FolkActs.spout(FolkPose.rig(pose, 0f, who.scale()), who.scale(), who.man(), who.sex());
 	}
 
 	/** The front of the chest of one lying on his or her back, for the water to fall on. */
@@ -107,7 +120,7 @@ public final class ActFit {
 				|| (his == Intimacy.KNEEL_ON_HIM || his == Intimacy.KNEEL_ON_HER) && (hers == Intimacy.STAND_ON_HIM || hers == Intimacy.STAND_ON_HER)) {
 			return Pace.HERS;
 		}
-		if (his == Intimacy.KNEEL_BEHIND && hers == Intimacy.BENT || his == Intimacy.LYING && hers == Intimacy.ASTRIDE || his == Intimacy.OVER && hers == Intimacy.SPREAD
+		if (his == Intimacy.BONNET_HIM && CarActs.her(hers) || his == Intimacy.KNEEL_BEHIND && hers == Intimacy.BENT || his == Intimacy.LYING && hers == Intimacy.ASTRIDE || his == Intimacy.OVER && hers == Intimacy.SPREAD
 				|| sixtyUnder == 1 && (hers == Intimacy.SIXTY_OVER || hers == Intimacy.SIXTY_OVER_MAN)) {
 			return Pace.BOTH;
 		}

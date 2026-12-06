@@ -845,6 +845,35 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 		return hasSwitch(F_LOCKED);
 	}
 
+	// ------------------------------------------------------------------ held for a scene
+
+	/** The world time to which a scene on this vehicle holds it: the scene renews it every tick, so it lapses of itself, with nothing to leak. */
+	private long sceneUntil = -1;
+
+	/** Whether a scene is on this vehicle: it is held still, nobody may get in or work on it. */
+	public boolean sceneHeld() {
+		return this.sceneUntil >= 0 && this.sceneUntil >= getWorld().getTime();
+	}
+
+	public void holdForScene() {
+		this.sceneUntil = getWorld().getTime() + 5;
+	}
+
+	public void releaseFromScene() {
+		this.sceneUntil = -1;
+	}
+
+	/** Whether a scene may be on this vehicle for this player: it is whole, parked, empty, nobody's already, and theirs to use. */
+	public boolean freeForScene(PlayerEntity player) {
+		return !isRemoved() && isAlive() && !sceneHeld() && !isOverturned() && !machinery.isCarried() && getPassengerList().isEmpty() && Math.abs(this.speed) < 0.4f
+				&& ownership.canAccess(player) && (this.owner == null || ownership.isOwner(player) || CarOwnership.isOperator(player));
+	}
+
+	/** How far its nose is before its middle, as it is now. */
+	public double bodyNose() {
+		return body.outlineNose();
+	}
+
 	// ------------------------------------------------------------------ ownership and keys
 
 	/** The player's name when they took the vehicle, for messages; null while it is nobody's. */
@@ -1511,7 +1540,7 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 
 	@Override
 	protected boolean canAddPassenger(Entity passenger) {
-		if (this.machinery.isCarried()) {
+		if (this.machinery.isCarried() || sceneHeld()) {
 			return false;
 		}
 		return getPassengerList().size() < seatCount();

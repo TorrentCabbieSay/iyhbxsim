@@ -1213,3 +1213,75 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `DancerModel`), and the size of the particles, the mix of the sounds and the menu at small GUI scales were
   not seen. Water on them has him stand at her head over her, his feet either side of it, which on a bed is on
   the mattress.
+
+## 1.64.0: the car, the audience, size, skin
+
+**Not seen in game, any of it.** Everything below was fitted and tested by forward kinematics and unit tests only
+(`./gradlew build`, `tools/regen_all.py --check`); the game was not run.
+
+- **Size (`village/Size`).** Every man has a `Size(length, girth, sac)` told from the upper bits of `Person.bits`
+  (the player's from their UUID, the same code): length 1.6 to 2.3 model units (the poses are worked out for 2.0),
+  girth 0.75 to 1.4, sac 0.75 to 1.35, two throws for a bell and the thickness and sac following the length. The
+  point 1.5 of 2 along the shaft (`Size.PIN`) is where the poses have it at every length; the root draws back into
+  the body for a longer one. `FolkPose.sex(..., Size)`, `ActFit.tip`/`Subject.sex`/`spout`, `FolkActs.meets` and
+  `lyingSex` take the size; `Intimacy` gives the spurt and the water their own man's. `CitizenModel.show(..., Size)`
+  moves the pivot of the shaft by `Size.root()` and scales shaft and sac; `BarePlayerLayer` gives the player's.
+  The range is that wide and no wider because the existing fits already stand 0.037 to 0.045 off at the ends of a
+  stroke (hand on him, from behind) and the contact limit is 0.05; widening it would have meant refitting them.
+  `SizeFitTest` meets the smallest, middling and largest in every act with a man's sex (oral, from behind, on top,
+  astride, sixty-nine, both hands, water both ways, with dancers of all six builds).
+- **Skin (`tools/gen_citizens.py`, `folk_art.py`, `SkinTone`, `PlayerTone`).** The player's undressed body is
+  now one of eight generated bodies per sex (`player_man_N`, `player_woman_N`, tones `SkinTone.TONES`, the same list
+  in the generator) painted by the villagers' own `skin_body` (ribs, navel, collarbones, hip creases, pubic and
+  body hair, hands and feet) with a lean build, and `skin_body` now warms elbows, knees, knuckles and the tops of
+  the shoulders (this repaints the villagers' `_bare` skins too). `PlayerTone` reads the face square of the player's
+  skin texture back from the card once, takes the middle half of it by brightness (`SkinTone.face`), picks the
+  nearest tone and tints the body by what is left (never more than 12% darker: a tint can only darken).
+  Failing to read it gives the fair tone untinted. A tan line was not painted.
+- **Cars (`CarActs`, `CarScene`, `Intimacy.CAR_POSITION` 10).** One more menu entry, shown by `PositionScreen` only
+  where `CarScene.near` finds a car; `Intimacy.choose` checks it again on the server (`CarScene.find`: within 6
+  blocks, `GolfEntity.freeForScene`: whole, parked under 0.4 m/s, empty, not carried, unlocked or yours, owner or
+  nobody's; a low flat bonnet by the outline at the nose; room to stand and ground under both). Poses: `BONNET_HIM`
+  25 (he stands close behind, knees bent so that his tip is at her crotch), `BONNET_HER` 32 + level (she is bent
+  over it, forearms flat on it, her crotch at `CarActs.CROTCH` whoever she is, so that one pose of his serves all);
+  the level is the bonnet's height in steps of 0.05 from 0.70, `CarActs.LEVELS` 8 (0.70 to 1.05), so no number
+  but the pose id travels. Folk poses are solved by Newton on `FolkRig` (`CarActs`), dancers' on `DancerRig`
+  (`DancerPose.carHer`, `DancerModel` takes them from there). Placement: she stands 0.42 before the nose, her hands
+  0.30 back of it on the bonnet, he behind her by `CarActs.apart` (`Stage.apart`, `Place.FRONT`); the scene is
+  moved there (`Scene.at`/`yaw`) and put back (`leaveCar`) if another position is chosen. Which cars: the Golf,
+  saloon, estate, coupe, rally car and police car (`CarSceneTest`); not the pickups, the G-wagon, trucks, bus,
+  bulldozer or motorbike (bonnets 1.3 and up, or no bonnet). **Not done: the back seat**, and any car above 1.05 at
+  the bonnet; the roof and the interior of each body were not measured. FK fits (`CarFitTest`): feet within
+  0.03 of the ground, the arm resting within 0.03 of the bonnet, crotch at 0.64 within 0.03, nothing of her body
+  in the bonnet ahead of the nose, his tip at her crotch within 0.05 at every beat to 1.25 for the smallest,
+  middling and largest sex, for the woman, the old woman, the man and every dancer build; the climax keeps
+  hands on the bonnet. Climax as for behind (both). The pair rock together by 0.02 (a dancer has no forward
+  joint, so only the man's rock moves relative to her; within the 0.05).
+  The lock: `GolfEntity.holdForScene` sets `sceneUntil` to the world time plus 5 and `Intimacy.run` renews it
+  every tick; `sceneHeld()` makes `canAddPassenger` false, `CarInteraction.interact` refuse (message), and
+  `CarPhysics.simulate` treat the handbrake as on (the switch itself is never touched). It lapses of itself five
+  ticks after the scene does and `end` also clears it, so a death, a logout, a removed or destroyed car, an
+  unloaded chunk or a server stop leaves nothing behind. The scene breaks off if the car is removed, rolled, boarded,
+  moved 0.5 block or turned 10 degrees.
+- **Audience (`Onlookers`).** Every 10 ticks, for each scene with the two undressed and in the act
+  (`Intimacy.sightings`): a player's scene is public outdoors or in the club (a dancer partner); grown villagers
+  (never a child: `Onlookers.eligible` is false for a baby whatever else holds, tested, and a baby is
+  filtered from the query before anything else) within 16 blocks and in sight (`Onlookers.sees`: glass and open
+  doors are seen through, not stone or a shut door) look at it, the nearest four at most, by temperament
+  (`temperament(Person.bits)`: a quarter shocked, half amused, a quarter indifferent, always the same villager).
+  Shocked: a no, one step back (a `WalkTarget` 3 blocks away), some walk off 12 after two seconds more, a little
+  bad gossip about the player once. Amused: they stay, a yes now and then, hearts, a little good gossip once.
+  Indifferent: a glance for three seconds. Couples' own scenes are watched, now and then, by the amused of the
+  village in sight. No pathfinding but the one target each. A player who watches a villager couple's scene from
+  14 blocks, in sight, for 100 ticks is noticed (`Onlookers.noticed`, by the man's temperament): shocked, the
+  scene is ended (`Intimacy.interrupt`; they dress) and both look at the player; amused, he turns his head to the
+  player for three seconds (`Intimacy.glance`, which overrides the server head yaw; whether the client head
+  follows under `CitizenModel` was not seen) and hearts; indifferent, a message that they have not noticed. The
+  consequence is the village's own gossip (`startGossip`, as `Trauma` does), so trade prices and `Courtship`'s
+  shunning move a little.
+  Children: the rule is in one place (`eligible`) and the couple watcher checks `isBaby` on both; no entity
+  but a grown `VillagerEntity` that is not in the scene is ever given a look target, sound, particle or gossip.
+- Not verified: everything on screen (the sex at either end of its range, the body tones and their tint, the
+  poses against the car meshes, hands and chest against the grille and the windscreen, the player's head on
+  the generated neck), the look and walk of the onlookers, the sounds' mix, the menu with its extra row at small
+  GUI scales, and the read-back of the skin on a real client.

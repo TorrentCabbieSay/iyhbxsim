@@ -33,7 +33,7 @@ public final class FolkActs {
 			case Intimacy.KNEEL_ON_HER -> kneelOn(scale, beat, false);
 			case Intimacy.STRADDLE_HIM -> straddle(scale, true);
 			case Intimacy.STRADDLE_HER -> straddle(scale, false);
-			default -> FolkRig.stand();
+			default -> CarActs.any(pose) ? CarActs.work(pose, beat, scale) : FolkRig.stand();
 		};
 	}
 
@@ -108,7 +108,11 @@ public final class FolkActs {
 
 	/** The part of the one over that meets his mouth: a woman's crotch, or a man's sex. */
 	public static double[] meets(float[] rig, float scale, boolean man) {
-		return man ? FolkPose.sex(rig, scale, ROOT) : FolkPose.crotch(rig, scale);
+		return meets(rig, scale, man, Size.AVERAGE);
+	}
+
+	public static double[] meets(float[] rig, float scale, boolean man, Size size) {
+		return man ? FolkPose.sex(rig, scale, ROOT, FolkPose.ERECT, size) : FolkPose.crotch(rig, scale);
 	}
 
 	private static float[] overAt(float scale, float thigh, float lean, float head, float elbow, float shift) {
@@ -252,7 +256,11 @@ public final class FolkActs {
 
 	/** The part of the one over that the water leaves: a man's sex at its tip, or a woman's crotch. */
 	public static double[] spout(float[] rig, float scale, boolean man) {
-		return man ? FolkPose.sex(rig, scale, 2, HELD) : FolkPose.crotch(rig, scale);
+		return spout(rig, scale, man, Size.AVERAGE);
+	}
+
+	public static double[] spout(float[] rig, float scale, boolean man, Size size) {
+		return man ? FolkPose.sex(rig, scale, 2, HELD, size) : FolkPose.crotch(rig, scale);
 	}
 
 	private static float[] straddle(float scale, boolean man) {
@@ -284,6 +292,12 @@ public final class FolkActs {
 		float[] r = rig.clone();
 		r[FolkRig.LIFT_Y] += 0.008f * shudder;
 		if (mouthful(pose)) {
+			return r;
+		}
+		if (CarActs.her(pose)) {
+			// Her hands stay on the bonnet: her head goes back and her hips shudder
+			r[FolkRig.HEAD_P] -= 0.3f * tension;
+			r[FolkRig.HEAD_R] += 0.1f * shudder;
 			return r;
 		}
 		// Standing or kneeling the chest goes back; on the back the chest comes up off the ground

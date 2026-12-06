@@ -57,6 +57,12 @@ public final class FolkPose {
 
 	/** The same of a sex turned by this much: held out before him to make water, say. */
 	public static double[] sex(float[] rig, float scale, double along, double turn) {
+		return sex(rig, scale, along, turn, Size.AVERAGE);
+	}
+
+	/** The same of a man's sex of this size: its middle is where it is at every size. */
+	public static double[] sex(float[] rig, float scale, double along, double turn, Size size) {
+		along = size.along(along);
 		double y = along * Math.cos(turn) + 0.5 * Math.sin(turn);
 		double z = along * Math.sin(turn) - 0.5 * Math.cos(turn);
 		return FolkRig.scene(rig, scale, FolkRig.PELVIS, 0, SEX_Y + y, SEX_Z + z);
@@ -391,8 +397,12 @@ public final class FolkPose {
 
 	/** The root and the tip of the sex of a man lying under her, which she moves between. */
 	public static double[][] lyingSex() {
+		return lyingSex(Size.AVERAGE);
+	}
+
+	public static double[][] lyingSex(Size size) {
 		float[] him = lying(MAN, 0f);
-		return new double[][] {sex(him, MAN, 0), sex(him, MAN, 2)};
+		return new double[][] {sex(him, MAN, 0, ERECT, size), sex(him, MAN, 2, ERECT, size)};
 	}
 
 	private static float[] astrideAt(float scale, float thigh, float shift, float sit) {

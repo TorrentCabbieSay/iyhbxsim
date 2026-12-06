@@ -132,8 +132,13 @@ public final class DancerRig {
 
 	/** The lowest her body gets, in blocks over the ground. */
 	public static double lowest(float[] p, Figure figure) {
+		return lowest(p, figure, 0, PARTS);
+	}
+
+	/** The same of the parts from one to short of another. */
+	public static double lowest(float[] p, Figure figure, int from, int to) {
 		double low = Double.MAX_VALUE;
-		for (int part = 0; part < PARTS; part++) {
+		for (int part = from; part < to; part++) {
 			float[] b = BOXES[part];
 			for (int corner = 0; corner < 8; corner++) {
 				double u = point(p, figure, part, (corner & 1) == 0 ? b[0] : b[3], (corner & 2) == 0 ? b[1] : b[4], (corner & 4) == 0 ? b[2] : b[5])[0];
