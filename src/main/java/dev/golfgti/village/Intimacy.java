@@ -246,6 +246,11 @@ public final class Intimacy {
 		int hisCostume = -1;
 		int hersCostume = -1;
 		Consumer<Boolean> after;
+		/** A session of play: it holds one stage until the player sets another, and the build to the end may be held back. */
+		boolean play;
+		boolean edging;
+		int edgeAge;
+		boolean granted;
 		/** The car the two are on, held still while they are, where it was and which way it faced; and where they were before. */
 		dev.golfgti.entity.GolfEntity car;
 		Vec3d carAt;
@@ -417,6 +422,156 @@ for (LivingEntity each : List.of(his, hers)) {
 		return true;
 	}
 
+	/** How long a held stage of play lasts, an act chosen in play, the wait of one held back, and the window before the end in which it may be. */
+	static final int PLAY_TICKS = 3600, PLAY_ACT = 700, EDGE_MAX = 1200, WINDOW = 50, PLAY_REST = 160;
+	/** The ticks the closing stage of the last scene had run when it ended: how long the two lay together after. */
+	static int lastRest;
+
+	/** A session of play: the two stand side by side, hand in hand, dressed, until the player sets what is next. Whoever starts it has seen to consent. */
+	static boolean beginPlay(ServerPlayerEntity player, LivingEntity hers, Consumer<Boolean> after) {
+		if (busy(player) || busy(hers) || !player.isAlive() || !hers.isAlive() || hers.isBaby() || player.getWorld() != hers.getWorld()
+				|| !player.getWorld().getGameRules().getBoolean(Village.ADULT_RULE) || !Arousal.ready(player)) {
+			return false;
+		}
+		Scene scene = new Scene();
+		scene.his = player;
+		scene.hers = hers;
+		scene.at = player.getPos();
+		scene.yaw = (float) (MathHelper.atan2(hers.getZ() - player.getZ(), hers.getX() - player.getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f;
+		scene.stages = List.of(hands(PLAY_TICKS), asleep(PLAY_REST));
+		scene.undress = true;
+		scene.rooted = true;
+		scene.rest = true;
+		scene.choice = true;
+		scene.play = true;
+		scene.after = after;
+		scene.hisCostume = -1;
+		scene.hersCostume = hers instanceof DancerEntity dancer ? dancer.costume() : -1;
+		toBed(scene);
+		SCENES.add(scene);
+		BUSY.put(player, scene);
+		BUSY.put(hers, scene);
+		return true;
+	}
+
+	/** The scene of play the player is in with this one, while it is one in which the stage may be changed. */
+	private static Scene playScene(ServerPlayerEntity player, LivingEntity hers) {
+		Scene scene = BUSY.get(player);
+		return scene != null && scene.play && scene.his == player && scene.hers == hers && scene.stage < scene.stages.size() - 1 && !scene.risen ? scene : null;
+	}
+
+	/** Whom the player is in a session of play with, if anyone. */
+	static LivingEntity playPartner(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		return scene != null && scene.play && scene.his == player ? scene.hers : null;
+	}
+
+	private static void restage(Scene scene, Stage stage) {
+		scene.stages = List.of(stage, scene.stages.get(scene.stages.size() - 1));
+		scene.finale = -1;
+		scene.stage = -1;
+		scene.left = 0;
+		scene.risen = false;
+		scene.spent = false;
+		scene.edging = false;
+		scene.granted = false;
+		scene.his.removeAttached(CLIMAX);
+		scene.hers.removeAttached(CLIMAX);
+	}
+
+	/** Both undress, where they are. */
+	static boolean undressBoth(ServerPlayerEntity player, LivingEntity hers) {
+		Scene scene = playScene(player, hers);
+		if (scene == null) {
+			return false;
+		}
+		if (!scene.stripped) {
+			scene.stripped = true;
+			strip(scene.his, male(scene.his));
+			strip(scene.hers, male(scene.hers));
+		}
+		return true;
+	}
+
+	/** An order: 1 kneel, 2 crawl to him, 3 present bent over, 4 hold still. None of them brings anyone to the end. */
+	static boolean order(ServerPlayerEntity player, LivingEntity hers, int order) {
+		Scene scene = playScene(player, hers);
+		if (scene == null) {
+			return false;
+		}
+		restage(scene, switch (order) {
+			case 1 -> new Stage(STAND, KNEEL, Place.FACING, oral(hers, 1).apart() + 0.45, PLAY_TICKS);
+			case 2 -> new Stage(STAND, BENT, Place.FACING, 1.1, PLAY_TICKS);
+			case 3 -> new Stage(STAND, BENT, Place.FRONT, 0.7, PLAY_TICKS);
+			default -> hands(PLAY_TICKS);
+		});
+		return true;
+	}
+
+	/** Closes the session into the time the two lie together after. */
+	static boolean finish(ServerPlayerEntity player, LivingEntity hers) {
+		Scene scene = BUSY.get(player);
+		if (scene == null || !scene.play || scene.hers != hers) {
+			return false;
+		}
+		scene.stages = List.of(asleep(PLAY_REST));
+		scene.finale = -1;
+		scene.stage = -1;
+		scene.left = 0;
+		scene.risen = false;
+		scene.edging = false;
+		return true;
+	}
+
+	/** Whether the partner is bent over, as a hand may be laid on her. */
+	static boolean presenting(LivingEntity hers) {
+		return pose(hers) == BENT;
+	}
+
+	/** In a session: 0 not near the end, 1 in the last moments before the partner's, 2 held back. */
+	static int edge(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		if (scene == null || !scene.play) {
+			return 0;
+		}
+		if (scene.edging) {
+			return 2;
+		}
+		if (scene.stage < 0 || scene.finale != scene.stage || !scene.risen || scene.spent || (climaxers(scene.stages.get(scene.stage)) & Pace.HERS) == 0) {
+			return 0;
+		}
+		int c = Pace.EXTRA - scene.left;
+		return c < 0 && c >= -WINDOW ? 1 : 0;
+	}
+
+	/** Stops the build just short of the end and holds it there; the rise begins again a little short of where it was when it is let go. */
+	static boolean hold(ServerPlayerEntity player) {
+		if (edge(player) != 1) {
+			return false;
+		}
+		Scene scene = BUSY.get(player);
+		scene.edging = true;
+		scene.edgeAge = 0;
+		scene.granted = false;
+		scene.left = Pace.EXTRA + scene.rise + scene.rise / 3;
+		scene.risen = false;
+		scene.spent = false;
+		scene.his.removeAttached(CLIMAX);
+		scene.hers.removeAttached(CLIMAX);
+		return true;
+	}
+
+	/** Lets the end come; after being held back it is the stronger. False where there is none to let. */
+	static boolean release(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		if (scene != null && scene.play && scene.edging) {
+			scene.edging = false;
+			scene.granted = true;
+			return true;
+		}
+		return edge(player) == 1;
+	}
+
 	/** An act of {@link HoleActs} with the dancer on the far side of the window, for her build and his size. */
 	public static Stage hole(int act, LivingEntity hers, Size size, int ticks) {
 		Figure figure = hers instanceof DancerEntity dancer ? Figure.of(dancer.look()) : Figure.of(0);
@@ -544,6 +699,9 @@ for (LivingEntity each : List.of(his, hers)) {
 		// The time added for the climax is added again to what is chosen, not spent
 		if (scene.finale >= scene.stage) {
 			ticks -= Pace.EXTRA;
+		}
+		if (scene.play) {
+			ticks = Math.min(ticks, PLAY_ACT);
 		}
 		if (ticks < 20) {
 			return;
@@ -877,11 +1035,11 @@ for (LivingEntity each : List.of(his, hers)) {
 			Spot spot = side == 0 ? one : other;
 			Spot beside = side == 0 ? other : one;
 			boolean man = male(body);
-			if (c == 2 || c == 22 || c == 42) {
-				sound(scene, man ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, c == 2 ? 1.0f : 0.8f, 1.1f);
+			if (c == 2 || c == 22 || c == 42 || scene.granted && (c == 12 || c == 32 || c == 52)) {
+				sound(scene, man ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, (c == 2 ? 1.0f : 0.8f) + (scene.granted ? 0.5f : 0f), 1.1f);
 			}
-			if (c == 2 || c == 32) {
-				world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 1.9, scene.at.z, 4, 0.35, 0.15, 0.35, 0.0);
+			if (c == 2 || c == 32 || scene.granted && c % 10 == 2) {
+				world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 1.9, scene.at.z, scene.granted ? 10 : 4, 0.35, 0.15, 0.35, 0.0);
 			}
 			if (!man || scene.solo || Arrays.binarySearch(SPURTS, c) < 0) {
 				continue;
@@ -936,7 +1094,11 @@ for (LivingEntity each : List.of(his, hers)) {
 			Arousal.add(hers, 2);
 		}
 		boolean entered = false;
-		if (scene.stage < 0 || --scene.left <= 0) {
+		if (scene.edging && ++scene.edgeAge > EDGE_MAX) {
+			scene.edging = false;
+			scene.granted = true;
+		}
+		if (scene.stage < 0 || (scene.edging ? scene.left <= 0 : --scene.left <= 0)) {
 			if (++scene.stage >= scene.stages.size()) {
 				end(scene, true);
 				return;
@@ -1090,6 +1252,8 @@ for (LivingEntity each : List.of(his, hers)) {
 				moved.refreshPositionAndAngles(moved.getX() + step.x, moved.getY(), moved.getZ() + step.z, moved.getYaw(), 0f);
 			}
 		}
+		int last = scene.stages.size() - 1;
+		lastRest = !scene.rest ? 0 : scene.stage > last ? Integer.MAX_VALUE : scene.stage == last ? scene.stages.get(last).ticks() - scene.left : 0;
 		if (scene.after != null) {
 			scene.after.accept(whole);
 		}
