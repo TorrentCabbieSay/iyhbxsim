@@ -136,6 +136,7 @@ public final class Holdup {
 				hold.player = player.getUuid();
 				hold.since = now;
 				HELD.put(villager, hold);
+				dev.golfgti.combat.Voice.cry(villager, dev.golfgti.combat.Voice.Cry.GASP, 1f, 100);
 				if (villager.isSleeping()) {
 					villager.wakeUp();
 				}
@@ -183,6 +184,7 @@ public final class Holdup {
 			release(villager, now);
 			return;
 		}
+		dev.golfgti.combat.Voice.cry(villager, dev.golfgti.combat.Voice.Cry.WHIMPER, 0.7f, 140);
 		// Rooted to the spot, eyes on the weapon
 		villager.getNavigation().stop();
 		villager.getBrain().forget(MemoryModuleType.WALK_TARGET);

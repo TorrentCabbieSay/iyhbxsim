@@ -1005,6 +1005,201 @@ def bed_creak(i):
     return env_fade(0.7 * y + thump, 0.004, 0.06)
 
 
+# ---------------------------------------------------------------- violence: voices and flesh
+
+VOWELS = {"a": (800, 1250, 2700), "o": (500, 900, 2500), "u": (380, 800, 2400), "e": (600, 1800, 2600)}
+
+
+def _contour(t, dur, pts):
+    return np.interp(t, [p[0] * dur for p in pts], [p[1] for p in pts])
+
+
+def _unit(z, fc):
+    y = lowpass(z, fc)
+    return y / (y.std() + 1e-9)
+
+
+def _cry(dur, f0pts, female, seed, vowel="a", breath=0.1, rough=0.0, slope=1.5, wobble=0.0, wobble_hz=6.0,
+         amp=((0, 0), (0.04, 1), (0.8, 0.8), (1, 0)), bright=0.0, sob=0.0):
+    """A voice under duress: a glottal buzz along a pitch contour (jitter, shimmer, vibrato) through vowel
+    resonances that open up with effort, with breath noise and a growl of amplitude roughness."""
+    own = np.random.default_rng(seed)
+    t = tt(dur)
+    n = len(t)
+    f0 = lowpass(_contour(t, dur, f0pts), 40, 1)
+    f0 = f0 * (1 + (0.008 + 0.03 * rough) * _unit(own.normal(size=n), 180)) \
+        * (1 + (0.012 + wobble) * np.sin(TAU * wobble_hz * t + own.uniform(0, TAU)))
+    ph = np.cumsum(f0) / SR
+    src = np.zeros(n)
+    for k in range(1, 48):
+        keep = (k * f0 < 17000)
+        src += np.sin(TAU * k * ph + own.uniform(0, 1)) / k ** slope * keep
+        if rough > 0.4 and k < 20:
+            src += rough * 0.35 * np.sin(TAU * (k - 0.5) * ph) / k ** slope * keep
+    src /= np.abs(src).max() + 1e-9
+    env = _contour(t, dur, amp)
+    if rough > 0:
+        src *= 1 - rough * 0.6 * (0.5 + 0.5 * np.sin(TAU * own.uniform(55, 95) * t))
+    if sob:
+        env = env * (1 - sob * (0.5 + 0.5 * np.sin(TAU * own.uniform(4.5, 6.5) * t)))
+    src *= 1 + 0.03 * _unit(own.normal(size=n), 90)
+    x = src + breath * fnoise(n, 300, 9000, 0.5, own) * (0.4 + 0.6 * env)
+    sc = 1.12 if female else 1.0
+    f1, f2, f3 = (c * sc for c in VOWELS[vowel])
+    y = (_formant(x, f1 * (1 + 0.25 * bright), 7) + 0.6 * _formant(x, f2, 8) + (0.22 + 0.2 * bright) * _formant(x, f3, 9))
+    y = np.tanh(1.5 * (0.5 + bright) * y / (np.abs(y).max() + 1e-9)) * env
+    return env_fade(y, 0.006, 0.05)
+
+
+def _base(female, i, spread=0.08):
+    r = np.random.default_rng(900 + i * 7 + (50 if female else 0))
+    return (205 if female else 112) * (1 + spread * r.uniform(-1, 1))
+
+
+def voice_pain(female, i):
+    b = _base(female, i)
+    return _cry((0.45, 0.6, 0.5)[i], ((0, 0.9 * b), (0.1, 1.9 * b), (0.35, 1.5 * b), (1, 0.9 * b)), female, 10 + i, "a", 0.12, 0.25, 1.3,
+                bright=0.3, amp=((0, 0), (0.05, 1), (0.4, 0.85), (1, 0)))
+
+
+def voice_scream(female, i):
+    b = _base(female, i)
+    peak = (2.8, 3.3, 3.0)[i] * b
+    return _cry((1.2, 1.5, 1.35)[i], ((0, b), (0.07, 0.8 * peak), (0.25, peak), (0.7, 0.93 * peak), (0.92, 0.7 * peak), (1, 0.55 * peak)),
+                female, 20 + i, "a", 0.14, 0.3, 1.0, wobble=0.015, wobble_hz=7.5, bright=0.8, amp=((0, 0), (0.04, 1), (0.75, 0.95), (1, 0)))
+
+
+def voice_agony(female, i):
+    b = _base(female, i)
+    peak = (2.6, 2.3)[i] * b
+    return _cry((2.3, 2.0)[i], ((0, b), (0.12, 0.9 * peak), (0.35, peak), (0.6, 0.8 * peak), (0.85, 0.65 * peak), (1, 0.45 * b)),
+                female, 30 + i, "a", 0.22, 0.6, 1.1, wobble=0.04, wobble_hz=5.5, bright=0.7, sob=0.25,
+                amp=((0, 0), (0.05, 1), (0.6, 0.9), (0.9, 0.5), (1, 0)))
+
+
+def voice_burn(female, i):
+    b = _base(female, i)
+    d = (2.0, 1.8)[i]
+    peak = (3.0, 2.7)[i] * b
+    x = _cry(d, ((0, b), (0.06, 0.85 * peak), (0.3, peak), (0.8, 0.9 * peak), (1, 0.6 * peak)), female, 40 + i, "a", 0.25, 0.5, 1.0,
+             wobble=0.07, wobble_hz=9.0, bright=0.9, amp=((0, 0), (0.03, 1), (0.8, 0.9), (1, 0)))
+    r = np.random.default_rng(45 + i)
+    crackle = bandpass(r.normal(size=len(x)) * (r.random(len(x)) > 0.995), 800, 6000)
+    return x + crackle * np.abs(x).max() * 0.5 * np.clip(tt(d) / 0.4, 0, 1)
+
+
+def voice_grunt(female, i):
+    b = _base(female, i)
+    d = (0.28, 0.36, 0.32)[i]
+    x = _cry(d, ((0, 1.1 * b), (0.3, 0.95 * b), (1, 0.75 * b)), female, 50 + i, "o", 0.35, 0.35, 1.7, bright=0.1,
+             amp=((0, 0), (0.06, 1), (0.35, 0.7), (1, 0)))
+    t = tt(d)
+    puff = lowpass(fnoise(len(t), 100, 3000, 0.5, np.random.default_rng(55 + i)), 2500) * np.exp(-t * 14) * 0.5
+    thump = np.sin(TAU * 70 * t) * np.exp(-t * 40) * 0.5
+    return x / (np.abs(x).max() + 1e-9) + puff + thump
+
+
+def voice_whimper(female, i):
+    b = _base(female, i, 0.12)
+    return _cry((0.8, 1.1, 0.95)[i], ((0, 0.95 * b), (0.3, 1.3 * b), (0.6, 1.15 * b), (1, 0.85 * b)), female, 60 + i, ("u", "o", "e")[i],
+                0.4, 0.2, 1.8, wobble=0.03, wobble_hz=5.0, sob=0.6, amp=((0, 0), (0.12, 0.8), (0.5, 1), (1, 0)))
+
+
+def voice_gasp(female, i):
+    d = (0.4, 0.5)[i]
+    r = np.random.default_rng(70 + i + (10 if female else 0))
+    t = tt(d)
+    air = fnoise(len(t), 400, 7000, 0.3, r)
+    sh = _formant(air, 800 * (1.1 if female else 1.0), 5) + 0.5 * _formant(air, 1250, 6)
+    env = np.clip(t / (0.12 * d / 0.4), 0, 1) ** 1.2 * np.exp(-np.maximum(t - 0.55 * d, 0) * 9 / d)
+    f0 = (230 if female else 125) * (1 + 0.8 * t / d)
+    voiced = np.sin(TAU * np.cumsum(f0) / SR) * 0.1 * env
+    return env_fade(sh / (np.abs(sh).max() + 1e-9) * env + voiced, 0.01, 0.04)
+
+
+def voice_fright(female, i):
+    b = _base(female, i + 1, 0.1)
+    peak = (3.2, 3.6)[i] * b
+    return _cry((0.85, 1.05)[i], ((0, 1.2 * b), (0.08, 0.9 * peak), (0.3, peak), (0.8, 0.85 * peak), (1, 0.6 * peak)), female, 80 + i,
+                ("a", "e")[i], 0.12, 0.15, 0.95, wobble=0.012, wobble_hz=8.0, bright=1.0, amp=((0, 0), (0.05, 1), (0.8, 0.9), (1, 0)))
+
+
+def voice_rattle(female, i):
+    b = _base(female, i) * 0.8
+    d = (1.7, 1.4)[i]
+    x = _cry(d, ((0, 1.1 * b), (0.4, 0.9 * b), (1, 0.55 * b)), female, 90 + i, "o", 0.55, 0.9, 1.9, wobble=0.03, wobble_hz=4.0,
+             amp=((0, 0), (0.08, 0.8), (0.3, 1), (0.6, 0.55), (1, 0)))
+    r = np.random.default_rng(95 + i)
+    t = tt(d)
+    gur = lowpass(fnoise(len(t), 150, 2500, 0.8, r), 1800) * 0.25 * np.exp(-t / d * 2.5)
+    wet = 1 - 0.7 * (0.5 + 0.5 * np.sin(TAU * (22 + 6 * i) * t + 0.4 * _unit(r.normal(size=len(t)), 30)))
+    return (x + gur) * (wet if i else 1.0)
+
+
+def voice_pant(i):
+    out = np.zeros(int((1.5, 1.8)[i] * SR))
+    r = np.random.default_rng(110 + i)
+    for k, at in enumerate((0.0, 0.7 + 0.1 * i)):
+        m = int(0.6 * SR)
+        air = fnoise(m, 250, 6000, 0.6, r)
+        sh = _formant(air, 700, 4) + 0.6 * _formant(air, 1150, 4) + 0.2 * _formant(air, 2500, 4)
+        tm = np.arange(m) / SR
+        e = (np.clip(tm / 0.12, 0, 1) * np.exp(-np.maximum(tm - 0.15, 0) * 6)) if k == 0 else (np.clip(tm / 0.05, 0, 1) * np.exp(-tm * 5))
+        place(out, sh / (np.abs(sh).max() + 1e-9) * e * (1 - 0.4 * (0.5 + 0.5 * np.sin(TAU * 70 * tm))), at)
+    return env_fade(out, 0.01, 0.1)
+
+
+def flesh_shot(i):
+    t = tt(0.35)
+    r = np.random.default_rng(120 + i)
+    thud = np.sin(TAU * (95 - 25 * i) * t) * np.exp(-t * 28)
+    body = lowpass(fnoise(len(t), 60, 1800, 0.5, r), 900) * np.exp(-t * 35) * 0.9
+    squelch = bandpass(fnoise(len(t), 600, 3500, 0.2, r), 700, 2800) * np.exp(-t * 55) * 0.5 * (1 + 0.5 * np.sin(TAU * 38 * t))
+    return env_fade(thud + body + squelch, 0.001, 0.05)
+
+
+def body_fall(i):
+    t = tt(0.55)
+    r = np.random.default_rng(130 + i)
+    thud = np.sin(TAU * (62 - 8 * i) * t) * np.exp(-t * 14)
+    flop = lowpass(fnoise(len(t), 40, 900, 0.6, r), 600) * np.exp(-t * 18) * 0.9
+    cloth = np.zeros(len(t))
+    place(cloth, lowpass(fnoise(int(0.25 * SR), 800, 5000, 0.4, r), 4500) * np.exp(-tt(0.25) * 12) * 0.25, 0.04)
+    return env_fade(thud + flop + cloth, 0.002, 0.08)
+
+
+def blood_drip(i):
+    t = tt(0.22)
+    f = 520 + 220 * i - 380 * (1 - np.exp(-t * 30))
+    plop = np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t * 32)
+    tick = bandpass(fnoise(len(t), 1500, 8000, 0, np.random.default_rng(140 + i)), 1500, 7000) * np.exp(-t * 300) * 0.4
+    return env_fade(plop + tick, 0.0005, 0.04)
+
+
+# kind: (variations, peak dB, builder)
+VOICE_KINDS = {
+    "pain": (3, -5, voice_pain), "scream": (3, -3, voice_scream), "agony": (2, -3, voice_agony), "burn": (2, -3, voice_burn),
+    "grunt": (3, -6, voice_grunt), "whimper": (3, -10, voice_whimper), "gasp": (2, -9, voice_gasp), "fright": (2, -4, voice_fright),
+    "rattle": (2, -9, voice_rattle),
+}
+
+
+def violence_sounds():
+    out = {}
+    for kind, (count, peak, fn) in VOICE_KINDS.items():
+        for sex, female in (("f", True), ("m", False)):
+            for i in range(count):
+                out["voice_%s_%s_%d" % (kind, sex, i + 1)] = ((lambda fn=fn, female=female, i=i: fn(female, i)), peak, 0)
+    for i in range(2):
+        out["voice_pant_%d" % (i + 1)] = ((lambda i=i: voice_pant(i)), -11, 0)
+    for i in range(3):
+        out["flesh_shot_%d" % (i + 1)] = ((lambda i=i: flesh_shot(i)), -4, 0)
+        out["blood_drip_%d" % (i + 1)] = ((lambda i=i: blood_drip(i)), -14, 0)
+    for i in range(2):
+        out["body_fall_%d" % (i + 1)] = ((lambda i=i: body_fall(i)), -5, 0)
+    return out
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -1049,6 +1244,7 @@ def main(only=()):
         "love_moan_f_3": (lambda: love_moan_f(2), -9, 0), "love_moan_m_1": (lambda: love_moan_m(0), -10, 0),
         "love_moan_m_2": (lambda: love_moan_m(1), -10, 0), "bed_creak_1": (lambda: bed_creak(0), -12, 0), "bed_creak_2": (lambda: bed_creak(1), -12, 0),
     }
+    sounds.update(violence_sounds())
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:
             write(name, fn(), pk, loop=bool(lp))

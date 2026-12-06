@@ -325,6 +325,11 @@ is not used up. Using the rope without a pass says where to get one.
   crouch-walk to her) with a countdown; a miss is punished with a crack, a moment slowed and at most half a heart, three misses
   end it, and doing them all ends in a scene. On a bed a partner may ask to be tied (arms over the head), or ask for it in the
   position menu. The **Safeword** key (End, rebindable) ends any scene, session or wall at once with no penalty.
+- Since 1.66.0 violence is heard. Grown villagers, shopkeepers, dancers and the player cry out when hurt: a pain cry when shot,
+  a scream when cut, a grunt from blunt blows and falls, a long scream of agony when a limb is lost or a wheel goes over them,
+  a burning scream on fire. The wounded whimper (the player pants) more quietly as health drains, the dying breathe their last
+  and fall, and villagers who see a shooting or a body gasp and scream. A held-up villager gasps and whimpers. Children,
+  animals and monsters keep their vanilla sounds; shots also thud into flesh.
 - Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
   position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
   within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him
