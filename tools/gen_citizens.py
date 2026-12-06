@@ -1,4 +1,4 @@
-"""The people of the villages: a skin for every look of CitizenModel, the same person in underwear, and what each trade wears.
+"""The people of the villages: a skin for every look of CitizenModel, the same person with nothing on, and what each trade wears.
 
 Needs Pillow and numpy; run it with  python tools/gen_citizens.py  (or through tools/regen_all.py).
 Writes into src/main/resources/assets/golfgti/textures/entity/citizen/.
@@ -17,13 +17,12 @@ BUST, SKIRT, BUN, LONG, CANE = (0, 32, 6, 3, 2), (0, 38, 8, 7, 4), (24, 32, 4, 4
 
 PALE, FAIR, TAN, OLIVE, BROWN, DARK = (240, 204, 176), (228, 184, 148), (206, 156, 112), (186, 140, 100), (150, 100, 68), (104, 68, 48)
 BLACK, CHESTNUT, BLOND, GINGER, GREY, WHITE, SAND = (34, 30, 30), (92, 56, 34), (212, 176, 96), (176, 88, 40), (150, 150, 152), (226, 226, 222), (160, 124, 78)
-LINEN = (236, 234, 226)
 
 
 def look(skin, hair_c, eye, top, bottom, shoes, style="plain", accent=None, short=False, beard=False, bald=False,
-         freckles=False, stocking=None, underwear=LINEN):
+         freckles=False, stocking=None):
     return dict(skin=skin, hair=hair_c, eye=eye, top=top, bottom=bottom, shoes=shoes, style=style, accent=accent or tone(top, 0.3),
-                short=short, beard=beard, bald=bald, freckles=freckles, stocking=stocking, underwear=underwear)
+                short=short, beard=beard, bald=bald, freckles=freckles, stocking=stocking)
 
 
 # name: (female, age, has a skirt, the look). CitizenModel.LOOKS lists the same names and which boxes each shows.
@@ -133,29 +132,37 @@ def clothed(s, p, female, skirt):
 
 
 def bare(s, p, female, age):
-    """The same person down to underwear: nothing more is drawn than that."""
-    skin, linen = p["skin"], p["underwear"]
+    """The same person with nothing on. As with the dancers, no more is drawn than a patch of hair."""
+    skin, hr = p["skin"], p["hair"]
     for box in (BODY, ARM, LEG):
         s.box(*box, skin, "skin")
     s.on(ARM, "bottom", 0, 0, 3, 3, skin, -0.05)
     s.on(LEG, "bottom", 0, 0, 3, 3, skin, -0.2)
-    s.band(BODY, 10, 11, linen, 0.0)
-    s.band(LEG, 0, 1 if female else 3, linen, -0.03)
+    s.on(LEG, "front", 1, 5, 2, 5, skin, -0.08)                       # knee
+    s.on(BODY, "front", 2, 0, 5, 0, skin, -0.07)                      # collar bones
+    s.px(BODY, "front", 3, 7, tone(skin, -0.18)); s.px(BODY, "front", 4, 7, tone(skin, -0.1))
+    s.px(BODY, "front", 0, 9, tone(skin, -0.1)); s.px(BODY, "front", 7, 9, tone(skin, -0.16))     # the creases of the hips
+    s.px(BODY, "front", 1, 10, tone(skin, -0.1)); s.px(BODY, "front", 6, 10, tone(skin, -0.16))
+    s.on(BODY, "front", 3, 11, 4, 11, hr, -0.05)
+    s.on(BODY, "back", 3, 1, 4, 8, skin, -0.07)                       # spine
+    s.on(BODY, "back", 3, 10, 4, 11, skin, -0.16)
+    s.on(BODY, "back", 0, 11, 7, 11, skin, -0.1)
+    s.box(*BUST, skin, "skin")
+    s.on(BUST, "bottom", 0, 0, 5, 1, skin, -0.2)
     if female:
-        s.band(BODY, 1, 3, linen, 0.0)
-        for face_name in ("front", "back"):
-            s.px(BODY, face_name, 1, 0, linen); s.px(BODY, face_name, 6, 0, tone(linen, -0.1))
-        s.box(*BUST, linen)
-        s.on(BUST, "bottom", 0, 0, 5, 1, linen, -0.2)
-        s.px(BODY, "front", 3, 7, tone(skin, -0.18))
-    elif age == "elder":
-        s.band(BODY, 1, 9, linen, -0.02)
-        for face_name in ("front", "back"):
-            s.on(BODY, face_name, 1, 0, 1, 0, linen, 0.0); s.on(BODY, face_name, 6, 0, 6, 0, linen, -0.1)
+        areola = (min(255, skin[0] - 24), int(skin[1] * 0.62), int(skin[2] * 0.62))
+        s.px(BUST, "front", 1, 1, areola); s.px(BUST, "front", 4, 1, areola)
+        s.on(BUST, "front", 0, 2, 5, 2, skin, -0.1)
+        s.on(BODY, "front", 1, 5, 6, 5, skin, -0.06)
     else:
         s.on(BODY, "front", 1, 3, 6, 3, skin, -0.1)
         s.px(BODY, "front", 3, 3, tone(skin, -0.02)); s.px(BODY, "front", 4, 3, tone(skin, -0.02))
-        s.px(BODY, "front", 3, 7, tone(skin, -0.18))
+        s.px(BODY, "front", 1, 2, tone(skin, -0.2)); s.px(BODY, "front", 6, 2, tone(skin, -0.24))
+        if age == "elder":
+            s.on(BODY, "front", 2, 8, 5, 8, skin, -0.1)               # a belly
+        elif p["beard"]:
+            for x, y in ((3, 1), (4, 2), (3, 4), (4, 5)):
+                s.px(BODY, "front", x, y, tone(skin, -0.22))
 
 
 def person(name, stripped=False):

@@ -15,7 +15,7 @@ import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
-/** Draws a villager as one of the people of {@link CitizenModel}, in what its trade wears, or in underwear if it was made to strip. */
+/** Draws a villager as one of the people of {@link CitizenModel}, in what its trade wears, or in nothing if it was made to strip. */
 public class CitizenRenderer extends MobEntityRenderer<VillagerEntity, CitizenModel> {
 	/** The trades tools/gen_citizens.py paints something for. */
 	private static final String[] TRADES = {"armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman", "fletcher", "leatherworker", "librarian",

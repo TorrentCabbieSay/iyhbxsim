@@ -1018,7 +1018,7 @@
   "golfgti.holdup.release": "Отпустить",
   "message.golfgti.holdup_robbed": "%s отдаёт изумруды: %s",
   "message.golfgti.holdup_nothing": "У %s больше нечего взять",
-  "message.golfgti.holdup_stripped": "%s раздевается до белья и оставляет одежду",
+  "message.golfgti.holdup_stripped": "%s раздевается догола и оставляет одежду",
   "golfgti.dancer.touch": "Потрогать её грудь: %s изумрудов",
   "message.golfgti.dancer_touch": "%s даёт вам потрогать свою грудь",
   "subtitles.golfgti.melee_swing_light": "Взмах оружия",

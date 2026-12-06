@@ -68,6 +68,9 @@ public class CorpseEntity extends Entity {
 	public static final int CHUNK = 32;
 	/** Under this the body carries where it was shot while it lived, as {@code Trauma.TORN} has it. */
 	public static final String TORN = "GolfTorn";
+	/** Under these it carries the id it had alive, and that it had been stripped. */
+	public static final String WHO = "GolfWho";
+	public static final String BARE = "GolfBare";
 	/** The scraps a limb that is blown apart leaves, in place of the limb. */
 	private static final int SHREDS = 3;
 	/** What is left on the road when the body is gone. */
@@ -131,6 +134,11 @@ public class CorpseEntity extends Entity {
 		for (String key : new String[] {"UUID", "Brain", "Attributes", "Offers", "Passengers", "Inventory", "Items", "leash", "Leash", "Gossips",
 				"active_effects", "Motion", "Pos", "Rotation", "SleepingX", "SleepingY", "SleepingZ", "fabric:attachments"}) {
 			saved.remove(key);
+		}
+		// Who it was, which a villager's looks are told from, and whether it had been stripped
+		saved.putUuid(WHO, body.getUuid());
+		if (dev.golfgti.village.Holdup.bare(body)) {
+			saved.putBoolean(BARE, true);
 		}
 		// Where it was shot goes with it, to be shown on what is left
 		int torn = dev.golfgti.combat.Trauma.torn(body);

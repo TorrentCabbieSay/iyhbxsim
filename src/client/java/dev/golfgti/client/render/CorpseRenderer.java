@@ -65,6 +65,12 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
 			if (corpse.body().contains(CorpseEntity.TORN)) {
 				living.setAttached(dev.golfgti.combat.Trauma.TORN, corpse.body().getInt(CorpseEntity.TORN));
 			}
+			if (corpse.body().containsUuid(CorpseEntity.WHO)) {
+				living.setUuid(corpse.body().getUuid(CorpseEntity.WHO));
+			}
+			if (corpse.body().getBoolean(CorpseEntity.BARE)) {
+				living.setAttached(dev.golfgti.village.Holdup.BARE, 1);
+			}
 			living.deathTime = 0;
 			living.hurtTime = 0;
 			living.setYaw(0f);

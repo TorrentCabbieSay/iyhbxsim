@@ -1089,3 +1089,8 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `LET_GO`. `BARE` (synced, saved) is a stripped villager; `ROBBED` (saved) the time it was last robbed.
 - Kill pulls the trigger of a gun in hand, and the villager dies 12 ticks later whether or not it fired.
 - A villager let go is not held up again for 200 ticks, or it would never get away from a player still aiming.
+- 1.58.1: `<look>_bare.png` is the person with nothing on (it was underwear), drawn with the restraint of the dancers'
+  nude sheet. A corpse did not look like who had died: `CorpseEntity.drawn` drops the UUID that `CitizenModel.look`
+  reads. It now saves it as `GolfWho`, and `GolfBare` for one stripped; `CorpseRenderer` puts both on the body it draws.
+  Bodies left before 1.58.1 carry neither and keep a look of their own.
+- 1.58.1: Kill from the menu leaves a body (`CorpseEntity.leave`) if the gun's own shot has not already left one; before, the villager simply died.

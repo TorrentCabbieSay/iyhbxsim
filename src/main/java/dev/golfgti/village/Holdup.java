@@ -43,7 +43,7 @@ public final class Holdup {
 	/** The id of the player a villager has its hands up for, 0 for nobody. */
 	public static final AttachmentType<Integer> FEAR = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("held_up"));
-	/** 1 on a villager made to strip: it goes in its underwear from then on. */
+	/** 1 on a villager made to strip: it goes naked from then on. */
 	public static final AttachmentType<Integer> BARE = AttachmentRegistry.<Integer>builder().persistent(Codec.INT)
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("stripped"));
 	/** When a villager was last robbed, by the world's clock. */
@@ -172,6 +172,10 @@ public final class Holdup {
 				HELD.remove(villager);
 				villager.removeAttached(FEAR);
 				villager.damage(player == null ? world.getDamageSources().generic() : world.getDamageSources().playerAttack(player), 1000f);
+				if (villager.isDead()) {
+					// A body is left, as by any other killing with these weapons
+					dev.golfgti.entity.CorpseEntity.leave(villager, Vec3d.ZERO, 0.7f, 0f);
+				}
 				return;
 			}
 		} else if (player == null || !player.isAlive() || player.squaredDistanceTo(villager) > TOO_FAR
