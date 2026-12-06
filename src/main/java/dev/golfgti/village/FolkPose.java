@@ -50,8 +50,13 @@ public final class FolkPose {
 
 	/** Along a man's sex when he is roused: 0 at its root, 1 at its middle, 2 at its tip. */
 	public static double[] sex(float[] rig, float scale, double along) {
-		double y = along * Math.cos(ERECT) + 0.5 * Math.sin(ERECT);
-		double z = along * Math.sin(ERECT) - 0.5 * Math.cos(ERECT);
+		return sex(rig, scale, along, ERECT);
+	}
+
+	/** The same of a sex turned by this much: held out before him to make water, say. */
+	public static double[] sex(float[] rig, float scale, double along, double turn) {
+		double y = along * Math.cos(turn) + 0.5 * Math.sin(turn);
+		double z = along * Math.sin(turn) - 0.5 * Math.cos(turn);
 		return FolkRig.scene(rig, scale, FolkRig.PELVIS, 0, SEX_Y + y, SEX_Z + z);
 	}
 
@@ -71,7 +76,7 @@ public final class FolkPose {
 
 	// ---------------------------------------------------------------- small helpers
 
-	private static void legs(float[] r, float thigh, float knee, float apart) {
+	static void legs(float[] r, float thigh, float knee, float apart) {
 		r[FolkRig.leg(0, FolkRig.PITCH)] = thigh;
 		r[FolkRig.leg(1, FolkRig.PITCH)] = thigh;
 		r[FolkRig.leg(0, FolkRig.BEND)] = knee;
@@ -80,7 +85,7 @@ public final class FolkPose {
 		r[FolkRig.leg(1, FolkRig.ROLL)] = -apart;
 	}
 
-	private static void arms(float[] r, float pitch, float elbow, float yaw, float roll) {
+	static void arms(float[] r, float pitch, float elbow, float yaw, float roll) {
 		for (int side = 0; side < 2; side++) {
 			float sign = side == 0 ? 1f : -1f;
 			r[FolkRig.arm(side, FolkRig.PITCH)] = pitch;
@@ -96,17 +101,17 @@ public final class FolkPose {
 	}
 
 	/** Sets the head to look at this turn, whatever the chest is at. */
-	private static void look(float[] r, float pitch) {
+	static void look(float[] r, float pitch) {
 		r[FolkRig.HEAD_P] = pitch - r[FolkRig.HIP_P] - r[FolkRig.WAIST_P];
 	}
 
 	/** The shin of one kneeling lies flat behind the knee. */
-	private static float shinBack(float thigh) {
+	static float shinBack(float thigh) {
 		return HALF_PI - thigh;
 	}
 
 	/** The zero of a function that has one between these, or the end of them it is nearer zero at. */
-	private static float bisect(DoubleUnaryOperator f, double lo, double hi) {
+	static float bisect(DoubleUnaryOperator f, double lo, double hi) {
 		double flo = f.applyAsDouble(lo);
 		double fhi = f.applyAsDouble(hi);
 		if ((flo > 0) == (fhi > 0)) {
@@ -126,7 +131,7 @@ public final class FolkPose {
 	}
 
 	/** Solves the unknowns that bring the residuals to nothing, by Newton's method with the slopes found by trial. */
-	private static double[] newton(Function<double[], double[]> residual, double[] start) {
+	static double[] newton(Function<double[], double[]> residual, double[] start) {
 		int n = start.length;
 		double[] x = start.clone();
 		for (int round = 0; round < 30; round++) {
@@ -187,7 +192,7 @@ public final class FolkPose {
 	}
 
 	/** Reaches both hands, the pitch and the elbow of the arms, to a point: how high and how far before the figure. */
-	private static void reach(float[] r, float scale, double up, double before) {
+	static void reach(float[] r, float scale, double up, double before) {
 		double[] x = newton(v -> {
 			float[] t = FolkRig.copy(r);
 			arms(t, (float) v[0], (float) v[1], -r[FolkRig.arm(0, FolkRig.YAW)], r[FolkRig.arm(0, FolkRig.ROLL)]);
@@ -365,7 +370,7 @@ public final class FolkPose {
 	/** Her knees apart as she kneels astride him, the thighs turned out by this much. */
 	public static final float ASTRIDE_APART = 0.85f;
 
-	private static float[] lyingAt(float scale, float shift) {
+	static float[] lyingAt(float scale, float shift) {
 		float[] r = FolkRig.stand();
 		r[FolkRig.TILT] = 90f;
 		legs(r, 0f, 0f, 0.1f);
