@@ -138,6 +138,10 @@ public final class Dismember {
 			put(parts, CorpseEntity.LEG_R, biped.rightLeg);
 			put(parts, CorpseEntity.LEG_L, biped.leftLeg);
 			put(parts, 0, biped.body);
+			if (model instanceof CitizenModel citizen) {
+				// What hangs from the trunk is the trunk's: left out with it, and not drawn beside a limb by itself
+				put(parts, 0, citizen.trunk());
+			}
 			if (model instanceof PlayerEntityModel<?> player) {
 				put(parts, CorpseEntity.ARM_R, player.rightSleeve);
 				put(parts, CorpseEntity.ARM_L, player.leftSleeve);

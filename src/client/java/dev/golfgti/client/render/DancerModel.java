@@ -66,6 +66,10 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private final ModelPart pelvis;
 	private final ModelPart buttRight;
 	private final ModelPart buttLeft;
+	private final ModelPart cleft;
+	/** How far each cheek stands off the middle, in parts of her hips' measure: a little always, more the further she is bent at the hips. */
+	private static final float PARTED = 0.25f, PARTED_BENT = 0.35f;
+	private float parted = PARTED;
 	private final ModelPart waist;
 	private final ModelPart belly;
 	private final ModelPart chest;
@@ -138,6 +142,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.pelvis = this.hips.getChild("pelvis");
 		this.buttRight = this.hips.getChild("butt_right");
 		this.buttLeft = this.hips.getChild("butt_left");
+		this.cleft = this.hips.getChild("cleft");
 		this.waist = this.hips.getChild("waist");
 		this.belly = this.waist.getChild("belly");
 		this.chest = this.waist.getChild("chest");
@@ -183,6 +188,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				ModelTransform.of(-2f, BUTT_Y, BUTT_Z, BUTT_PITCH, -BUTT_YAW, 0f));
 		hips.addChild("butt_left", ModelPartBuilder.create().uv(42, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
 				ModelTransform.of(2f, BUTT_Y, BUTT_Z, BUTT_PITCH, BUTT_YAW, 0f));
+		// What is seen between them: set back from their faces, so that the two stand as cheeks to either side of it
+		hips.addChild("cleft", ModelPartBuilder.create().uv(56, 25).cuboid(-0.5f, -0.3f, -1f, 1f, 4f, 2f),
+				ModelTransform.of(0f, BUTT_Y, BUTT_Z, BUTT_PITCH, 0f, 0f));
 		ModelPartData waist = hips.addChild("waist", ModelPartBuilder.create(), ModelTransform.pivot(0f, -3f, 0f));
 		waist.addChild("belly", ModelPartBuilder.create().uv(22, 16).cuboid(-3f, -3f, -1.5f, 6f, 3f, 3f), ModelTransform.NONE);
 		ModelPartData chest = waist.addChild("chest", ModelPartBuilder.create().uv(0, 16).cuboid(-4f, -6f, -1.5f, 8f, 6f, 3f), ModelTransform.pivot(0f, -3f, 0f));
@@ -329,7 +337,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			// It stands out behind its hinge, where the bust stands out before: so it swings the other way
 			part.pitch = BUTT_PITCH - MathHelper.clamp(BUTT_SWING * down, -MOST_BUTT, MOST_BUTT);
 			part.yaw = side * BUTT_YAW + MathHelper.clamp(BUTT_SWING * aside, -MOST_BUTT, MOST_BUTT);
-			part.pivotX = side * 2f * figure.hips() + MathHelper.clamp(SHIFT * aside, -MOST_SHIFT, MOST_SHIFT);
+			part.pivotX = side * (2f + this.parted) * figure.hips() + MathHelper.clamp(SHIFT * aside, -MOST_SHIFT, MOST_SHIFT);
 			part.pivotY = BUTT_Y + MathHelper.clamp(SHIFT * down, -MOST_SHIFT, MOST_SHIFT);
 			// Across only: that is the axis the knee turns on, so the shin can be given its own width back
 			float give = 1f + MathHelper.clamp(THIGH_GIVE * down, -MOST_GIVE, MOST_GIVE);
@@ -991,9 +999,15 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
 			part.xScale = part.yScale = part.zScale = figure.bust();
 		}
+		// Her cheeks part as she bends at the hips, and stay as wide over all: each is as much narrower as it stands off
+		this.parted = PARTED + PARTED_BENT * MathHelper.clamp(Math.abs(p[HIP_P]) / 1.45f, 0f, 1f);
 		for (ModelPart part : new ModelPart[] {this.buttRight, this.buttLeft}) {
-			part.xScale = part.yScale = part.zScale = figure.hips();
+			part.yScale = part.zScale = figure.hips();
+			part.xScale = figure.hips() * (1f - PARTED / 2f);
 		}
+		// A little wider than the gap, so that no light shows at its edges
+		this.cleft.xScale = 2f * this.parted * figure.hips() + 0.2f;
+		this.cleft.yScale = this.cleft.zScale = figure.hips();
 		this.rightLeg.pivotX = -2f * figure.hips();
 		this.leftLeg.pivotX = 2f * figure.hips();
 		this.rightLeg.zScale = this.leftLeg.zScale = figure.limbs();
