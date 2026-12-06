@@ -321,6 +321,14 @@ public final class Intimacy {
 		return PoseBits.woman(entity.getAttachedOrElse(POSE, 0));
 	}
 
+	/** The dancer kept at the glory hole stands in her pose between scenes too, turned to the wall. */
+	static void station(LivingEntity body, float yaw) {
+		int bits = PoseBits.pack(HoleActs.HER, true, yaw, false, false);
+		if (body.getAttachedOrElse(POSE, 0) != bits && !busy(body)) {
+			body.setAttached(POSE, bits);
+		}
+	}
+
 	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice, boolean woman) {
 		body.setAttached(POSE, PoseBits.pack(pose, rooted, yaw, choice, woman));
 	}
@@ -449,11 +457,11 @@ for (LivingEntity each : List.of(his, hers)) {
 		return true;
 	}
 
-	/** Where the player stands for a stage at the window: before the front face of the panel as far as the act has him. */
+	/** Where the player stands for a stage at the hole: along the line from the face of the wall as far as the act has him (before it, so a negative way on). */
 	private static Vec3d holeAt(Scene scene, Stage stage) {
 		float rad = scene.yaw * MathHelper.RADIANS_PER_DEGREE;
 		double stand = HoleActs.stand(stage.his() - HoleActs.HIM);
-		return new Vec3d(scene.face.x + MathHelper.sin(rad) * stand, scene.face.y, scene.face.z - MathHelper.cos(rad) * stand);
+		return new Vec3d(scene.face.x - MathHelper.sin(rad) * stand, scene.face.y, scene.face.z + MathHelper.cos(rad) * stand);
 	}
 
 	/** A bed that is near and free is where they go: the two lie along it, their heads at its head. */
