@@ -199,6 +199,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.skirt.visible = look.has(SKIRT) && !bare;
 		this.bun.visible = look.has(BUN);
 		this.longHair.visible = look.has(LONG_HAIR);
+		// A villager's own pose gives it a cane, after this; a player's bare body never has one
+		this.cane.visible = false;
 		this.sex.visible = !look.female() && nude;
 		this.sac.visible = this.sex.visible;
 		this.sex.pitch = roused ? ERECT : FolkPose.HANGING;
