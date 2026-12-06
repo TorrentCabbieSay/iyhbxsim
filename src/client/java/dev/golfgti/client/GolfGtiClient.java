@@ -85,12 +85,16 @@ public class GolfGtiClient implements ClientModInitializer {
 		GolfEntity.clientActionSender = action -> ClientPlayNetworking.send(new CarActionPayload(action));
 		GolfEntity.clientSmashSender = pos -> ClientPlayNetworking.send(new SmashPayload(pos));
 		GolfEntity.clientSkid = SkidMarks::mark;
+		dev.golfgti.client.PlayClient.register();
 		dev.golfgti.client.render.BloodSpots.register();
 		dev.golfgti.client.render.BloodPrints.register();
 		dev.golfgti.client.render.Ragdoll.register();
 		dev.golfgti.client.render.DragRope.register();
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(woundLayer(renderer));
+			if (type == net.minecraft.entity.EntityType.VILLAGER || type == Village.DANCER || type == Village.STREETWALKER) {
+				helper.register(markLayer(renderer, type != net.minecraft.entity.EntityType.VILLAGER));
+			}
 			if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player) {
 				helper.register(new dev.golfgti.client.render.BarePlayerLayer(player));
 				helper.register(new dev.golfgti.client.render.BloodLayer(player));
@@ -145,6 +149,12 @@ public class GolfGtiClient implements ClientModInitializer {
 		});
 		HudRenderCallback.EVENT.register(DashHud::render);
 		HudRenderCallback.EVENT.register(Swordplay::render);
+	}
+
+	/** Collar, marks and words on villagers and dancers. */
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private static net.minecraft.client.render.entity.feature.FeatureRenderer markLayer(net.minecraft.client.render.entity.LivingEntityRenderer<?, ?> renderer, boolean dancer) {
+		return new dev.golfgti.client.render.MarkLayer(renderer, dancer);
 	}
 
 	/** Every creature shows where it has been shot, whatever its renderer and its model are. */

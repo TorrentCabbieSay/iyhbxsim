@@ -63,6 +63,8 @@ public final class Courtship {
 	public static final int UNDRESS = 6;
 	public static final int BED = 7;
 	public static final int PART = 8;
+	/** The subject of play is raised: only a character with the trait agrees. */
+	public static final int PLAY = 9;
 
 	/** How well it must like a player for each. */
 	public static final int FOR_KISS = 30;
@@ -113,7 +115,7 @@ public final class Courtship {
 	private static boolean courts(PlayerEntity player, Entity entity) {
 		Item held = player.getMainHandStack().getItem();
 		return player.isSneaking() && !player.isSpectator() && entity instanceof VillagerEntity villager && !villager.isBaby() && villager.isAlive()
-				&& !(held instanceof ShotgunItem) && !(held instanceof WeaponItem);
+				&& !(held instanceof ShotgunItem) && !(held instanceof WeaponItem) && held != GolfGti.COLLAR && held != GolfGti.LEASH;
 	}
 
 	public static int liking(VillagerEntity villager, PlayerEntity player) {
@@ -230,9 +232,13 @@ public final class Courtship {
 		switch (action) {
 			case TALK -> {
 				if (due(villager, player, "talk", TALK_EVERY)) {
-					like(villager, player, 2 + villager.getRandom().nextInt(3));
+				like(villager, player, 2 + villager.getRandom().nextInt(3));
 					villager.playSound(SoundEvents.ENTITY_VILLAGER_YES, 1f, villager.getSoundPitch());
 					say(player, villager, "court_talk");
+					// One who has the trait and likes the player enough brings the subject up itself, now and then
+					if (adult && liking(villager, player) >= Consent.FOR_PLAY && Play.submissive(villager) && due(villager, player, "hint", 3000)) {
+						say(player, villager, "play_hint");
+					}
 				} else {
 					say(player, villager, "court_talked");
 				}
@@ -306,6 +312,18 @@ public final class Courtship {
 						villager.removeAttached(FOLLOWS);
 					}
 					say(player, villager, follows ? "court_follows" : "court_waits");
+				}
+			}
+			case PLAY -> {
+				if (!adult) {
+					say(player, villager, "court_rule");
+				} else if (liking < Consent.FOR_PLAY) {
+					say(player, villager, "court_low");
+				} else if (!Play.submissive(villager)) {
+					like(villager, player, -2);
+					Play.decline(player, villager);
+				} else {
+					Play.invite(player, villager, null);
 				}
 			}
 			case UNDRESS -> {
