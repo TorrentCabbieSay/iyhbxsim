@@ -60,6 +60,21 @@ public final class Melee {
 	private Melee() {
 	}
 
+	/** What a hand holding this strikes as: a weapon as itself, a bare hand as fists; null for anything else held, which strikes as the game has it. */
+	public static WeaponItem.Kind kindOf(ItemStack stack) {
+		return stack.getItem() instanceof WeaponItem weapon ? weapon.kind : stack.isEmpty() ? WeaponItem.Kind.FISTS : null;
+	}
+
+	/** The ticks a weapon takes to be ready again, by its weight. */
+	public static float cooldown(WeaponItem.Kind kind) {
+		return Math.max(1f, 20f / (4f + kind.attackSpeed));
+	}
+
+	/** How much harder than the knuckles it is for a blow to open a wound, break a bone or draw blood: a bare fist is the more so. */
+	static float tough(WeaponItem.Kind kind) {
+		return kind == WeaponItem.Kind.FISTS ? 1.5f : 1f;
+	}
+
 	/** The air a weapon moves: a heavy sough from the axe and the hammer, a thin hiss from the blade and the fist. */
 	private static SoundEvent swingSound(WeaponItem.Kind kind) {
 		boolean heavy = kind == WeaponItem.Kind.FIRE_AXE || kind == WeaponItem.Kind.SLEDGEHAMMER;
@@ -96,7 +111,7 @@ public final class Melee {
 	public static float pierce(WeaponItem.Kind kind, boolean thrust, boolean fromGuard, float armor) {
 		if (kind.blunt) {
 			// A fist has no weight to crush what is under the plate, whatever is on its knuckles
-			return kind == WeaponItem.Kind.BRASS_KNUCKLES ? 1f : 1f + 0.04f * armor;
+			return kind == WeaponItem.Kind.BRASS_KNUCKLES || kind == WeaponItem.Kind.FISTS ? 1f : 1f + 0.04f * armor;
 		}
 		if (thrust && fromGuard && kind == WeaponItem.Kind.MACHETE) {
 			return 1f + 0.03f * armor;
@@ -130,7 +145,7 @@ public final class Melee {
 
 	/** Whether a blunt blow of this much harm to an arm or a leg breaks the bone in it. */
 	public static boolean breaks(WeaponItem.Kind kind, Zone zone, float harm) {
-		return kind.blunt && (zone == Zone.ARM || zone == Zone.LEG) && harm >= 5f;
+		return kind.blunt && (zone == Zone.ARM || zone == Zone.LEG) && harm >= 5f * tough(kind);
 	}
 
 	/** How long a bone broken by a blow of this much harm keeps its owner from using the limb: half a minute to two. */
@@ -160,14 +175,14 @@ public final class Melee {
 
 	public static void strike(ServerPlayerEntity player, StrikePayload strike) {
 		ItemStack stack = player.getMainHandStack();
-		if (!(stack.getItem() instanceof WeaponItem weapon) || player.isSpectator() || !player.isAlive() || !(player.getWorld() instanceof ServerWorld world)) {
+		WeaponItem.Kind kind = kindOf(stack);
+		if (kind == null || player.isSpectator() || !player.isAlive() || player.hasVehicle() && stack.isEmpty() || !(player.getWorld() instanceof ServerWorld world)) {
 			return;
 		}
 		Entity found = world.getEntityById(strike.target());
 		if (!(found instanceof LivingEntity body) || body == player || !body.isAlive() || !body.isAttackable() || player.isConnectedThroughVehicle(body)) {
 			return;
 		}
-		WeaponItem.Kind kind = weapon.kind;
 		// The client says it reached; it may be a little ahead of what is known here, and no more
 		Box box = body.getBoundingBox();
 		Vec3d eye = player.getEyePos();
@@ -181,7 +196,7 @@ public final class Melee {
 		// Not the game's own cooldown, which every wave of the hand sets back: a weapon is ready again by its weight
 		long now = world.getTime();
 		Long last = STRUCK.get(player);
-		float ready = last == null ? 1f : MathHelper.clamp((now - last) / player.getAttackCooldownProgressPerTick(), 0f, 1f);
+		float ready = last == null ? 1f : MathHelper.clamp((now - last) / cooldown(kind), 0f, 1f);
 		if (ready < 0.25f) {
 			return;
 		}
@@ -205,8 +220,13 @@ public final class Melee {
 			world.playSound(null, at.x, at.y, at.z, swingSound(kind), SoundCategory.PLAYERS, 0.8f, 0.95f + world.random.nextFloat() * 0.1f);
 			return;
 		}
-		stack.damage(1, player, EquipmentSlot.MAINHAND);
+		if (!stack.isEmpty()) {
+			stack.damage(1, player, EquipmentSlot.MAINHAND);
+		}
 		player.addExhaustion(0.1f);
+		if (kind == WeaponItem.Kind.FISTS || kind == WeaponItem.Kind.BRASS_KNUCKLES) {
+			dev.golfgti.village.FightBack.struck(body, player);
+		}
 
 		// The body goes the way the weapon was going: sideways from a cut, back from a thrust
 		double yaw = Math.toRadians(player.getYaw());
@@ -216,7 +236,7 @@ public final class Melee {
 		double rz = -Math.sin(yaw);
 		float swing = thrust ? 1f : swing(kind.reach, speed);
 		double turn = thrust || Math.abs(strike.turn()) < 1f ? 0 : Math.signum(strike.turn());
-		double push = (kind.blunt ? 0.55 : kind == WeaponItem.Kind.FIRE_AXE ? 0.4 : 0.25) * swing;
+		double push = (kind == WeaponItem.Kind.FISTS ? 0.4 : kind.blunt ? 0.55 : kind == WeaponItem.Kind.FIRE_AXE ? 0.4 : 0.25) * swing;
 		body.takeKnockback(push, -(fx * (1 - Math.abs(turn) * 0.6) + rx * turn), -(fz * (1 - Math.abs(turn) * 0.6) + rz * turn));
 		body.velocityModified = true;
 
@@ -233,17 +253,19 @@ public final class Melee {
 			// What a heavy blow shakes out of clothes
 			world.spawnParticles(GolfGti.DUST, at.x, at.y, at.z, 3, 0.1, 0.1, 0.1, 0.02);
 		}
-		if (!kind.blunt || harm >= 6f) {
+		if (!kind.blunt || harm >= 6f * tough(kind)) {
 			CorpseEntity.bleed(world, at, harm * (kind.blunt ? 0.4 : 0.9));
 			if (harm >= 6f && !kind.blunt) {
 				CorpseEntity.splash(world, body.getX() + fx * 0.5 + rx * turn * 0.6, body.getY(), body.getZ() + fz * 0.5 + rz * turn * 0.6, Math.min(0.4f, harm / 40f));
 			}
 		}
 
-		if (!kind.blunt || harm >= 6f) {
+		if (!kind.blunt || harm >= 6f * tough(kind)) {
 			// Some of it is on the weapon and on whoever swung it
 			Trauma.stain(player, kind.blunt ? harm * 0.4f : harm * 1.2f);
-			WeaponItem.stain(stack, now);
+			if (!stack.isEmpty()) {
+				WeaponItem.stain(stack, now);
+			}
 		}
 
 		// Which of its own sides the blow was on, for what comes off
@@ -293,7 +315,7 @@ public final class Melee {
 			default -> {
 			}
 		}
-		if (!kind.blunt || harm >= 8f) {
+		if (!kind.blunt || harm >= 8f * tough(kind)) {
 			Wounds.open(body, kind.blunt ? harm * 0.4f : harm);
 		}
 		if (breaks(kind, zone, harm)) {
