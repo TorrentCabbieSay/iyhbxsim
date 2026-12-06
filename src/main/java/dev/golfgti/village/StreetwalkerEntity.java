@@ -120,6 +120,20 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		if (squaredDistanceTo(this.client) < NEAR * NEAR || this.timer <= 0) {
 			getNavigation().stop();
+			if (this.service == Services.PLAY) {
+				if (this.client instanceof ServerPlayerEntity player && Play.invite(player, this, () -> {
+					this.timer = AFTER_TICKS;
+					setMode(AFTER);
+				})) {
+					return;
+				}
+				if (this.client instanceof ServerPlayerEntity player && !player.getAbilities().creativeMode) {
+					player.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Services.price(this.service)));
+					player.sendMessage(Text.translatable("message.golfgti.streetwalker_refund", getDisplayName()), true);
+				}
+				done();
+				return;
+			}
 			if (this.service != Services.COMPANY && shown()) {
 				return;
 			}
@@ -218,12 +232,23 @@ public class StreetwalkerEntity extends DancerEntity {
 
 	/** A client has said what he wants of her: if he can pay for it, she takes the emeralds and comes over. */
 	public void buy(ServerPlayerEntity player, int service) {
-		if (!Services.valid(service) || !this.ready || !adult() || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > REACH * REACH) {
+		if (!Services.offered(service) || !this.ready || !adult() || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > REACH * REACH) {
 			return;
 		}
 		if (mode() != STREET || this.rest > 0) {
 			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
 			return;
+		}
+		if (service == Services.PLAY) {
+			// She agrees before a coin is taken, or she does not
+			if (!Play.submissive(this)) {
+				Play.decline(player, this);
+				return;
+			}
+			if (player.getWorld().isSkyVisible(player.getBlockPos().up()) || Play.trust(this, player) < Consent.START_MIN) {
+				player.sendMessage(Text.translatable(Play.trust(this, player) < Consent.START_MIN ? "message.golfgti.play_distrust" : "message.golfgti.play_public", getDisplayName()), true);
+				return;
+			}
 		}
 		int price = Services.price(service);
 		if (!player.getAbilities().creativeMode) {

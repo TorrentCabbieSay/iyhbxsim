@@ -234,7 +234,7 @@ public final class LovePose {
 			asked = true;
 		}
 		if (asked) {
-			client.setScreen(new dev.golfgti.client.PositionScreen());
+			client.setScreen(dev.golfgti.client.PlayClient.active(client.player) ? new dev.golfgti.client.PlayScreen() : new dev.golfgti.client.PositionScreen());
 		}
 	}
 

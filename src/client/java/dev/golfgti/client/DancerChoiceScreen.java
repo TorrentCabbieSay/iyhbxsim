@@ -46,7 +46,7 @@ public class DancerChoiceScreen extends Screen {
 		this.left = (this.width - WIDTH) / 2;
 		// A row more to fit where there is more on offer
 		boolean more = this.offer.adult();
-		this.top = more ? Math.max(32, (this.height - CARD_H - 142) / 2 + 30) : Math.max(34, (this.height - CARD_H - 96) / 2 + 30);
+		this.top = more ? Math.max(32, (this.height - CARD_H - 164) / 2 + 30) : Math.max(34, (this.height - CARD_H - 96) / 2 + 30);
 		if (this.client != null && this.client.world != null) {
 			for (int i = 0; i < this.figures.length; i++) {
 				if (this.figures[i] == null) {
@@ -87,6 +87,10 @@ public class DancerChoiceScreen extends Screen {
 				ClientPlayNetworking.send(new BedroomDancerPayload(this.offer.dancer()));
 				close();
 			}, this.left, y + 68, WIDTH, 20));
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.play", Tipping.BED), pressed -> {
+				ClientPlayNetworking.send(new dev.golfgti.net.PlayStartPayload(this.offer.dancer()));
+				close();
+			}, this.left, y + 90, WIDTH, 20));
 		}
 	}
 
@@ -132,7 +136,7 @@ public class DancerChoiceScreen extends Screen {
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.renderBackground(context, mouseX, mouseY, delta);
-		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + (this.offer.adult() ? 142 : 112));
+		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + (this.offer.adult() ? 164 : 112));
 		GuiKit.nine(context, GuiKit.BAND, this.left - 6, this.top - 25, WIDTH + 12, 20);
 		int hover = cardAt(mouseX, mouseY);
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {
