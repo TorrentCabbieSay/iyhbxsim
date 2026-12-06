@@ -19,6 +19,17 @@ public record Figure(float height, float bust, float waist, float hips, float li
 		return OF[Math.floorMod(look, OF.length)];
 	}
 
+	/** The build of this height: the heights of the builds are all different, and a figure is known elsewhere by its height alone. */
+	public static Figure nearest(float height) {
+		Figure best = OF[0];
+		for (Figure figure : OF) {
+			if (Math.abs(figure.height() - height) < Math.abs(best.height() - height)) {
+				best = figure;
+			}
+		}
+		return best;
+	}
+
 	public static int count() {
 		return OF.length;
 	}
