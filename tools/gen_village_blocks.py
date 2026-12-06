@@ -410,6 +410,16 @@ def stall_window():
     recipe("stall_window", ["PPP", "P P", "PPP"], {"P": "spruce_planks"}, 1)
 
 
+def stall_hole():
+    """The glory stall's wall of the 1.68.0 clubs: a thin panel flush with the front of the block with an opening in it, and open air behind."""
+    save(club_art.gloryhole_sheet(), "block", "stall_hole.png")
+    model("stall_hole", {"all": "stall_hole"}, club_art.stall_hole_elements())
+    facing_state("stall_hole")
+    block_item("stall_hole")
+    loot("stall_hole")
+    recipe("stall_hole", ["PPP", "P P", "PPP"], {"P": "dark_oak_planks"}, 1)
+
+
 def stall_ledge():
     """The ledge behind a stall window, three quarters of a block high."""
     save(club_art.gloryhole_sheet(), "block", "stall_ledge.png")
@@ -488,6 +498,7 @@ NAMES = {
     "block.golfgti.gloryhole": ("Stall Panel", "Перегородка с отверстием"),
     "block.golfgti.stall_window": ("Stall Window Panel", "Перегородка с окном"),
     "block.golfgti.stall_ledge": ("Stall Ledge", "Полка кабинки"),
+    "block.golfgti.stall_hole": ("Glory Stall Wall", "Стенка кабинки с отверстием"),
     "block.golfgti.toilet": ("Toilet", "Унитаз"),
     "golfgti.dancer.bedroom": ("To the bedroom: %s emeralds", "В спальню: %s изумрудов"),
     "message.golfgti.bedroom_follow": ("%s takes your hand: follow her to the bedroom", "%s берёт вас за руку: идите за ней в спальню"),
@@ -616,7 +627,7 @@ def names():
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
                   unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain, gloryhole,
-                  stall_window, stall_ledge, toilet, car_dealer, garage_mechanic, bartender, dancer):
+                  stall_window, stall_ledge, stall_hole, toilet, car_dealer, garage_mechanic, bartender, dancer):
         build()
     for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg", "streetwalker_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")

@@ -112,6 +112,16 @@ public class GolfGti implements ModInitializer {
 					.breakInstantly()
 					.ticksRandomly()
 					.pistonBehavior(PistonBehavior.DESTROY)));
+	/** A puddle made by someone relieving himself in the open: dries up, and rain washes it away. */
+	public static final Block URINE_PUDDLE = Registry.register(Registries.BLOCK, id("urine_puddle"),
+			new dev.golfgti.block.UrinePuddleBlock(AbstractBlock.Settings.create()
+					.replaceable()
+					.noCollision()
+					.dropsNothing()
+					.nonOpaque()
+					.breakInstantly()
+					.ticksRandomly()
+					.pistonBehavior(PistonBehavior.DESTROY)));
 	public static final Item FUEL_CANISTER = Registry.register(Registries.ITEM, id("fuel_canister"), new dev.golfgti.item.FuelCanisterItem(new Item.Settings().maxCount(16)));
 	/** Weapons that are swung with the view: see {@link dev.golfgti.combat.Melee}. */
 	public static final Item MACHETE = Registry.register(Registries.ITEM, id("machete"), new dev.golfgti.combat.WeaponItem(dev.golfgti.combat.WeaponItem.Kind.MACHETE));
