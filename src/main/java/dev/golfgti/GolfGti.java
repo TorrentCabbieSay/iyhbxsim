@@ -79,6 +79,14 @@ public class GolfGti implements ModInitializer {
 					.trackingTickInterval(2)
 					.build("dynamite"));
 
+	/** A Molotov cocktail thrown. */
+	public static final EntityType<dev.golfgti.entity.MolotovEntity> MOLOTOV = Registry.register(Registries.ENTITY_TYPE, id("molotov"),
+			EntityType.Builder.<dev.golfgti.entity.MolotovEntity>create(dev.golfgti.entity.MolotovEntity::new, SpawnGroup.MISC)
+					.dimensions(0.25f, 0.25f)
+					.maxTrackingRange(8)
+					.trackingTickInterval(2)
+					.build("molotov"));
+
 	/** One cell of a long vehicle's hit area. */
 	public static final EntityType<HitPartEntity> HIT_PART = Registry.register(Registries.ENTITY_TYPE, id("hit_part"),
 			EntityType.Builder.<HitPartEntity>create(HitPartEntity::new, SpawnGroup.MISC)
@@ -135,6 +143,7 @@ public class GolfGti implements ModInitializer {
 	public static final Item SLUG_SHELL = Registry.register(Registries.ITEM, id("slug_shell"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.SLUG));
 	public static final Item REVOLVER = Registry.register(Registries.ITEM, id("revolver"), new dev.golfgti.combat.RevolverItem());
 	public static final Item REVOLVER_ROUND = Registry.register(Registries.ITEM, id("revolver_round"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.MAGNUM));
+	public static final Item MOLOTOV_ITEM = Registry.register(Registries.ITEM, id("molotov"), new dev.golfgti.combat.MolotovItem());
 	public static final Item DYNAMITE = Registry.register(Registries.ITEM, id("dynamite"), new dev.golfgti.combat.DynamiteItem());
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item COLLAR = Registry.register(Registries.ITEM, id("collar"), new dev.golfgti.item.CollarItem(new Item.Settings().maxCount(16)));
@@ -331,6 +340,7 @@ public class GolfGti implements ModInitializer {
 				entries.add(REVOLVER);
 				entries.add(REVOLVER_ROUND);
 				entries.add(DYNAMITE);
+				entries.add(MOLOTOV_ITEM);
 			})
 			.build());
 

@@ -31,6 +31,7 @@ STEPS = [
     ("shotgun", "gen_shotgun.py", True, "the shotgun: its models, one for each place of the fore-end, its sheet and the shells"),
     ("revolver", "gen_revolver.py", True, "the revolver: its models, cut from the shotgun's sheet, and its round"),
     ("dynamite", "gen_dynamite.py", True, "the stick of dynamite: its sheet, and a model for each length of the burning fuse"),
+    ("molotov", "gen_molotov.py", True, "the Molotov cocktail: its icon unlit and lit in two flickering frames, and the model that picks between them"),
     ("damage", "gen_damage.py", True, "crack, scratch, dirt, rain drop and blood overlay textures"),
     ("fx", "gen_fx.py", True, "particle sprites and their definitions, lamp glow, light pool and skid tread textures"),
     ("gui", "gen_gui.py", True, "instrument cluster sheet and the shared screen widgets"),
