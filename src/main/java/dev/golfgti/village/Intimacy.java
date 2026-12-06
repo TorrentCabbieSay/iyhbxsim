@@ -69,11 +69,38 @@ public final class Intimacy {
 	public static final int KNEEL_LOW = 13;
 	/** Standing with a mouth at her, her hips still and her hands on the head of the one who kneels to her. */
 	public static final int RECEIVE = 14;
+	/** On his back with her over him, head to feet: her mouth at his sex and his at hers or, if the one over him is a man, at his. */
+	public static final int SIXTY_UNDER = 15;
+	public static final int SIXTY_OVER = 16;
+	public static final int SIXTY_OVER_MAN = 17;
+	/** One standing with the other kneeling before them, a hand at their sex: a man's, or a woman's. */
+	public static final int STAND_ON_HIM = 18;
+	public static final int STAND_ON_HER = 19;
+	/** Kneeling tall before one standing, one hand at their sex: a man's, or a woman's. */
+	public static final int KNEEL_ON_HIM = 20;
+	public static final int KNEEL_ON_HER = 21;
+	/** Standing over one lying, wide-legged, to make water on them: a man holding his sex, or a woman squatting. */
+	public static final int STRADDLE_HIM = 22;
+	public static final int STRADDLE_HER = 23;
+	/** On his back for a sixty-nine with a dancer over him, his head thrown further back for her longer body. */
+	public static final int SIXTY_UNDER_BACK = 24;
 
-	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
-	public static final int POSITIONS = 5;
+	/**
+	 * The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them: their
+	 * mouth on you, your mouth on them, from behind, them astride you, you on top, a sixty-nine, their hand on you,
+	 * your hand on them, you making water on them, and them on you.
+	 */
+	public static final int POSITIONS = 10;
 	/** Set in {@link #POSE} above the heading where the player may ask. */
 	private static final int CHOICE = 1 << 20;
+	/** Set in {@link #POSE} with it where the other of the two is a woman. */
+	private static final int WOMAN = 1 << 17;
+	/**
+	 * When the last act of a scene began to build to its end, and what each of the two does in it, as {@link Pace#code}
+	 * has it; 0 where it is not building.
+	 */
+	public static final AttachmentType<Integer> CLIMAX = AttachmentRegistry.<Integer>builder()
+			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("climax"));
 
 	/** Where the second of the two is put, the first being where the scene is: before it and facing it, before it with its back to it, over it, beside it, under it (the first turned about, over the second). */
 	public enum Place { FACING, FRONT, OVER, SIDE, UNDER }
@@ -128,6 +155,59 @@ public final class Intimacy {
 		return new Stage(ASLEEP, ASLEEP, Place.SIDE, 0.6, ticks);
 	}
 
+	/** Who he is with, as the fits of the acts have it: a dancer at her build, or a villager at the size drawn. */
+	private static ActFit.Subject subject(LivingEntity body) {
+		if (body instanceof DancerEntity dancer) {
+			return ActFit.Subject.dancer(Figure.of(dancer.look()));
+		}
+		return ActFit.Subject.folk(size(body), male(body));
+	}
+
+	/** Head to feet: he on his back, they over him, each mouth at the other's sex. */
+	public static Stage sixtyNine(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(ActFit.sixtyUnder(with), ActFit.sixtyOver(with), Place.FRONT, ActFit.sixtyApart(with), ticks);
+	}
+
+	/** He stands and they kneel before him, a hand on his sex. */
+	public static Stage handOnHim(int ticks) {
+		return new Stage(STAND_ON_HIM, KNEEL_ON_HIM, Place.FACING, ActFit.handOnHimApart(), ticks);
+	}
+
+	/** He kneels before them as they stand, a hand on their sex. */
+	public static Stage handOnThem(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(ActFit.kneelPose(with.man()), ActFit.standPose(with.man()), Place.FACING, ActFit.handOnThemApart(with), ticks);
+	}
+
+	/** He stands over them as they lie, and makes water on them. */
+	public static Stage waterOnThem(LivingEntity hers, int ticks) {
+		return new Stage(STRADDLE_HIM, LYING, Place.FRONT, ActFit.waterOnThemApart(subject(hers)), ticks);
+	}
+
+	/** He lies and they stand or squat over him, and make water on him. */
+	public static Stage waterOnHim(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(LYING, ActFit.straddlePose(with), Place.FRONT, ActFit.waterOnHimApart(with), ticks);
+	}
+
+	/** Who an act brings to the end of it: the first of the two, the second or both; none where it is not one that does. */
+	static int climaxers(Stage stage) {
+		int his = stage.his();
+		int hers = stage.hers();
+		if (his == STAND && hers == KNEEL || his == STAND_ON_HIM && hers == KNEEL_ON_HIM) {
+			return Pace.HIS;
+		}
+		if (his == KNEEL_LOW && (hers == RECEIVE || hers == STAND) || his == KNEEL && hers == STAND || (his == KNEEL_ON_HIM || his == KNEEL_ON_HER) && (hers == STAND_ON_HIM || hers == STAND_ON_HER)) {
+			return Pace.HERS;
+		}
+		if (his == KNEEL_BEHIND && hers == BENT || his == LYING && hers == ASTRIDE || his == OVER && hers == SPREAD
+				|| (his == SIXTY_UNDER || his == SIXTY_UNDER_BACK) && (hers == SIXTY_OVER || hers == SIXTY_OVER_MAN)) {
+			return Pace.BOTH;
+		}
+		return 0;
+	}
+
 	/** A man, whichever part in a scene is his: the player always, a villager as it was born. */
 	private static boolean male(LivingEntity body) {
 		return body instanceof PlayerEntity || body instanceof VillagerEntity && !Person.female(body);
@@ -153,6 +233,11 @@ public final class Intimacy {
 		boolean choice;
 		boolean stripped;
 		boolean rest;
+		/** The act that builds to a climax, or -1; once it has begun to build, the ticks it has been building. */
+		int finale = -1;
+		boolean risen;
+		int rise;
+		int risingFrom;
 		int hisCostume = -1;
 		int hersCostume = -1;
 		Consumer<Boolean> after;
@@ -185,8 +270,13 @@ public final class Intimacy {
 		return (entity.getAttachedOrElse(POSE, 0) & CHOICE) != 0;
 	}
 
-	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice) {
-		body.setAttached(POSE, pose | (rooted ? Math.floorMod(Math.round(yaw), 360) : ANY_WAY) << 8 | (choice ? CHOICE : 0));
+	/** Whether the other of the two, for a player who may ask for a position, is a woman: what the menu calls the acts by. */
+	public static boolean partnerIsWoman(Entity entity) {
+		return (entity.getAttachedOrElse(POSE, 0) & WOMAN) != 0;
+	}
+
+	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice, boolean woman) {
+		body.setAttached(POSE, pose | (rooted ? Math.floorMod(Math.round(yaw), 360) : ANY_WAY) << 8 | (choice && woman ? WOMAN : 0) | (choice ? CHOICE : 0));
 	}
 
 	public static boolean undressed(Entity entity) {
@@ -198,10 +288,18 @@ public final class Intimacy {
 		return entity.getAttachedOrElse(UNDRESSED, 0) == 1;
 	}
 
-	/** Undressed and at it, not asleep after. */
+	/** Undressed and at it, not asleep after, nor making water. */
 	public static boolean roused(Entity entity) {
 		int pose = pose(entity);
-		return undressed(entity) && pose != 0 && pose != ASLEEP;
+		return undressed(entity) && pose != 0 && pose != ASLEEP && !ActFit.passing(pose);
+	}
+
+	/** How a man's sex is turned in a pose: up and out when he is roused, held out before him to make water, else hanging. */
+	public static float sexTurn(Entity entity) {
+		if (roused(entity)) {
+			return FolkPose.ERECT;
+		}
+		return undressed(entity) && ActFit.passing(pose(entity)) ? FolkActs.HELD : FolkPose.HANGING;
 	}
 
 	public static boolean busy(LivingEntity entity) {
@@ -240,6 +338,7 @@ public final class Intimacy {
 			scene.stages = all;
 			scene.rest = true;
 			scene.choice = his instanceof ServerPlayerEntity || hers instanceof ServerPlayerEntity;
+			arrange(scene);
 			toBed(scene);
 			for (LivingEntity each : List.of(his, hers)) {
 				if (each instanceof ServerPlayerEntity player) {
@@ -277,31 +376,65 @@ public final class Intimacy {
 		scene.bed = true;
 	}
 
+	/**
+	 * The last act, if it is one that brings someone to the end of it, is lengthened by the climax and the time the two
+	 * are spent after; the climax is what the rest of it builds to.
+	 */
+	private static void arrange(Scene scene) {
+		scene.finale = -1;
+		int last = scene.stages.size() - (scene.rest ? 2 : 1);
+		if (!scene.undress || !scene.rooted || last < 0 || climaxers(scene.stages.get(last)) == 0) {
+			return;
+		}
+		List<Stage> all = new ArrayList<>(scene.stages);
+		Stage act = all.get(last);
+		all.set(last, new Stage(act.his(), act.hers(), act.place(), act.apart(), act.ticks() + Pace.EXTRA));
+		scene.stages = all;
+		scene.finale = last;
+	}
+
+	/** The act a player in a scene may ask for by its number, for who they are with; null where it is none that applies to them. */
+	private static Stage act(int position, LivingEntity with, int ticks) {
+		return switch (position) {
+			case 0 -> oral(with, ticks);
+			case 1 -> licking(with, ticks);
+			case 2 -> behind(with, ticks);
+			case 3 -> astride(ticks);
+			case 4 -> missionary(ticks);
+			case 5 -> sixtyNine(with, ticks);
+			case 6 -> handOnHim(ticks);
+			case 7 -> handOnThem(with, ticks);
+			case 8 -> waterOnThem(with, ticks);
+			case 9 -> waterOnHim(with, ticks);
+			default -> null;
+		};
+	}
+
 	/** The player in a scene asks for one of the positions: the time that was left is spent in it. */
 	public static void choose(ServerPlayerEntity player, int position) {
 		Scene scene = BUSY.get(player);
-		if (scene == null || !scene.choice || scene.stage < 0 || scene.stage >= scene.stages.size() - 1) {
+		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
+		if (scene == null || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
+				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
 			return;
 		}
 		int ticks = scene.left;
 		for (int i = scene.stage + 1; i < scene.stages.size() - 1; i++) {
 			ticks += scene.stages.get(i).ticks();
 		}
+		// The time added for the climax is added again to what is chosen, not spent
+		if (scene.finale >= scene.stage) {
+			ticks -= Pace.EXTRA;
+		}
 		if (ticks < 20) {
 			return;
 		}
-		Stage chosen = switch (position) {
-			case 0 -> oral(scene.hers, ticks);
-			case 1 -> licking(scene.hers, ticks);
-			case 2 -> behind(scene.hers, ticks);
-			case 3 -> astride(ticks);
-			case 4 -> missionary(ticks);
-			default -> null;
-		};
+		Stage chosen = act(position, scene.hers, ticks);
 		if (chosen == null) {
 			return;
 		}
 		scene.stages = List.of(chosen, scene.stages.get(scene.stages.size() - 1));
+		arrange(scene);
 		scene.stage = -1;
 		scene.left = 0;
 	}
@@ -402,8 +535,12 @@ public final class Intimacy {
 				strip(his, male(his));
 				strip(hers, male(hers));
 			}
-			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick);
-			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick);
+			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick, Person.female(hers));
+			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick, Person.female(his));
+			// Each act has its own end to build to
+			scene.risen = false;
+			his.removeAttached(CLIMAX);
+			hers.removeAttached(CLIMAX);
 			entered = true;
 			scene.hisFrom = his.getPos();
 			scene.hersFrom = hers.getPos();
@@ -427,16 +564,27 @@ public final class Intimacy {
 			default -> scene.at;
 		};
 		scene.moved++;
-		hold(his, eased(scene, his, scene.hisFrom, first), under ? yaw + 180f : yaw, entered, low);
+		float hisYaw = under ? yaw + 180f : yaw;
+		float hersYaw = turned ? yaw + 180f : yaw;
+		hold(his, eased(scene, his, scene.hisFrom, first), hisYaw, entered, low);
 		Vec3d second = switch (stage.place()) {
 			case FACING -> first.add(ahead.multiply(stage.apart()));
 			case FRONT -> scene.at.add(ahead.multiply(stage.apart()));
 			case OVER, UNDER -> scene.at;
 			default -> scene.at.add(right.multiply(stage.apart() / 2));
 		};
-		hold(hers, eased(scene, hers, scene.hersFrom, second), turned ? yaw + 180f : yaw, entered, low);
+		hold(hers, eased(scene, hers, scene.hersFrom, second), hersYaw, entered, low);
 		if (scene.age % 25 == 0 && stage.his() != ASLEEP && his.getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 2.0, scene.at.z, 1, 0.3, 0.15, 0.3, 0.0);
+		}
+		if (his.getWorld() instanceof ServerWorld world && scene.stripped) {
+			Spot one = new Spot(first, hisYaw);
+			Spot other = new Spot(second, hersYaw);
+			if (ActFit.passing(stage.his()) || stage.hers() == STRADDLE_HER || stage.hers() == STRADDLE_HIM) {
+				water(scene, stage, world, one, other);
+			} else if (scene.stage == scene.finale) {
+				building(scene, stage, world, one, other);
+			}
 		}
 		sounds(scene, stage);
 	}
