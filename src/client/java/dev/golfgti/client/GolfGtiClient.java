@@ -89,6 +89,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			helper.register(woundLayer(renderer));
 			if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer player) {
+				helper.register(new dev.golfgti.client.render.BarePlayerLayer(player));
 				helper.register(new dev.golfgti.client.render.BloodLayer(player));
 				helper.register(new dev.golfgti.client.render.KnucklesModel(player));
 			}

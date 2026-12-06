@@ -21,4 +21,17 @@ public abstract class PlayerEntityRendererMixin {
 		PlayerEntityRenderer self = (PlayerEntityRenderer) (Object) this;
 		dev.golfgti.client.render.KnucklesModel.onArm(matrices, vertexConsumers, light, player, arm, arm == self.getModel().rightArm ? net.minecraft.util.Arm.RIGHT : net.minecraft.util.Arm.LEFT);
 	}
+
+	/** A player undressed for a scene has a bare body drawn in place of its own, which is left out with what is worn over it. */
+	@Inject(method = "setModelPose", at = @At("TAIL"))
+	private void golfgti$bare(AbstractClientPlayerEntity player, CallbackInfo ci) {
+		if (!dev.golfgti.client.render.BarePlayerLayer.shown(player)) {
+			return;
+		}
+		net.minecraft.client.render.entity.model.PlayerEntityModel<AbstractClientPlayerEntity> model = ((PlayerEntityRenderer) (Object) this).getModel();
+		for (ModelPart part : new ModelPart[] {model.body, model.rightArm, model.leftArm, model.rightLeg, model.leftLeg,
+				model.jacket, model.rightSleeve, model.leftSleeve, model.rightPants, model.leftPants}) {
+			part.visible = false;
+		}
+	}
 }

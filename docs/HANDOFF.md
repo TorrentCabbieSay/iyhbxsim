@@ -1108,3 +1108,8 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   (villagers paired by `Person`, meeting by day, indoors at bedtime, a kiss for the breeding hearts that
   `VillagerHeartsMixin` drops) are built on it, as are the streetwalker's two dearer services and the VIP dancer's
   `Tipping.MORE`. Not tried in game: a couple's night indoors, and the hearts mixin against real breeding.
+- 1.59.1: a player undressed for a scene carries `Intimacy.UNDRESSED` too (1 the man of the two, 2 the woman, by its
+  part in the scene, not its skin). `BarePlayerLayer` draws a villager's bare body under the player's own head;
+  `PlayerEntityRendererMixin` hides the body, limbs and second layer meanwhile and `ArmorFeatureRendererMixin` the
+  armour. The sac is a part of its own (`sac`) so that the shaft alone turns to `CitizenModel.ERECT` while
+  `Intimacy.roused`. `CameraMixin` lowers the third-person camera 0.7 during a scene.

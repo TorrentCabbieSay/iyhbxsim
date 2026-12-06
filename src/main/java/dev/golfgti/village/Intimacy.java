@@ -16,6 +16,7 @@ import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.network.codec.PacketCodecs;
 import net.minecraft.particle.ParticleTypes;
@@ -34,7 +35,7 @@ public final class Intimacy {
 	/** The pose an entity is held in, 0 for none, in the low byte; above it the heading it is held at, in degrees, or {@link #ANY_WAY}. */
 	public static final AttachmentType<Integer> POSE = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("love_pose"));
-	/** 1 on a villager with its clothes off for as long as a scene lasts. */
+	/** 1 on a villager with its clothes off for as long as a scene lasts; on a player 1 for the man of the two and 2 for the woman. */
 	public static final AttachmentType<Integer> UNDRESSED = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("undressed"));
 
@@ -127,6 +128,17 @@ public final class Intimacy {
 		return entity.getAttachedOrElse(UNDRESSED, 0) != 0;
 	}
 
+	/** Whether an undressed player is the man of the two. */
+	public static boolean man(Entity entity) {
+		return entity.getAttachedOrElse(UNDRESSED, 0) == 1;
+	}
+
+	/** Undressed and at it, not asleep after. */
+	public static boolean roused(Entity entity) {
+		int pose = pose(entity);
+		return undressed(entity) && pose != 0 && pose != ASLEEP;
+	}
+
 	public static boolean busy(LivingEntity entity) {
 		return BUSY.containsKey(entity);
 	}
@@ -154,8 +166,8 @@ public final class Intimacy {
 		scene.rooted = rooted;
 		scene.after = after;
 		if (undress) {
-			scene.hisCostume = strip(his);
-			scene.hersCostume = strip(hers);
+			scene.hisCostume = strip(his, true);
+			scene.hersCostume = strip(hers, false);
 		}
 		SCENES.add(scene);
 		BUSY.put(his, scene);
@@ -164,7 +176,7 @@ public final class Intimacy {
 	}
 
 	/** Has one of the two undress; what a dancer had on is the answer, to be put back on her. */
-	private static int strip(LivingEntity body) {
+	private static int strip(LivingEntity body, boolean man) {
 		if (body instanceof DancerEntity dancer) {
 			int costume = dancer.costume();
 			dancer.show(dancer.look(), DancerEntity.NUDE);
@@ -172,6 +184,8 @@ public final class Intimacy {
 		}
 		if (body instanceof VillagerEntity) {
 			body.setAttached(UNDRESSED, 1);
+		} else if (body instanceof PlayerEntity) {
+			body.setAttached(UNDRESSED, man ? 1 : 2);
 		}
 		return -1;
 	}

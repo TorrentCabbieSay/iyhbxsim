@@ -295,6 +295,9 @@ is not used up. Using the rope without a pass says where to get one.
   two of you undress and are seen at it, from the side, until it is done (sneak to break it off). In the VIP room
   the choice screen has **Have her** for 90 emeralds, which is the same with the dancer on the podium; if she
   cannot get to you the emeralds come back.
+- Since 1.59.1 you undress for it as well: your own head on a bare body, a man's or a woman's as your part in
+  the scene has it, armour and all left off until it is over. A man is roused while it lasts, a villager as
+  much as you, and the camera sits lower so that both of you are in the picture.
 - Since 1.59.0 a grown villager can be **courted**: sneak and use one, empty-handed or with a gift. Talking
   (once in a while) and gifts (flowers, sweets, emeralds, a diamond best of all) raise how much it likes you,
   shown in hearts. At 30 it will kiss you, at 60 make love with you under a roof, and at 90, asked with a

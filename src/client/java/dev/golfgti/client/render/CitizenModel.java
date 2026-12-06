@@ -41,12 +41,16 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	private static final Look[] BOYS = {new Look("boy_0", false, false, 0), new Look("boy_1", false, false, 0)};
 	private static final Look[] GIRLS = {new Look("girl_0", true, false, SKIRT | LONG_HAIR), new Look("girl_1", true, false, LONG_HAIR)};
 
+	/** The turn of a man's sex when he is roused: out ahead of him and a little up. */
+	public static final float ERECT = -1.9f;
+
 	private final ModelPart bust;
 	private final ModelPart skirt;
 	private final ModelPart bun;
 	private final ModelPart longHair;
 	private final ModelPart cane;
 	private final ModelPart sex;
+	private final ModelPart sac;
 
 	public CitizenModel(ModelPart root) {
 		super(root);
@@ -56,6 +60,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.longHair = this.head.getChild("long_hair");
 		this.cane = this.rightArm.getChild("cane");
 		this.sex = this.body.getChild("sex");
+		this.sac = this.body.getChild("sac");
 	}
 
 	public static TexturedModelData data() {
@@ -66,7 +71,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		body.addChild("skirt", ModelPartBuilder.create().uv(0, 38).cuboid(-4f, 9.5f, -2f, 8f, 7f, 4f, new Dilation(0.55f)), ModelTransform.NONE);
 		// Built at twice its size and drawn at half, so that its sheet is twice as fine as the body's
 		body.addChild("sex", ModelPartBuilder.create().uv(44, 32).cuboid(-1f, 0f, -2f, 2f, 4f, 2f)
-				.uv(44, 40).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, 11.1f, -2f, 0.2f, 0f, 0f));
+				, ModelTransform.of(0f, 11.1f, -2f, 0.2f, 0f, 0f));
+		body.addChild("sac", ModelPartBuilder.create().uv(44, 40).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, 11.1f, -2f, 0.2f, 0f, 0f));
 		ModelPartData head = root.getChild("head");
 		head.addChild("bun", ModelPartBuilder.create().uv(24, 32).cuboid(-2f, -7.5f, 3.6f, 4f, 4f, 2f), ModelTransform.NONE);
 		head.addChild("long_hair", ModelPartBuilder.create().uv(24, 40).cuboid(-4f, 0f, 3.1f, 8f, 5f, 1f), ModelTransform.NONE);
@@ -104,6 +110,11 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.sex.xScale = 0.5f;
 		this.sex.yScale = 0.5f;
 		this.sex.zScale = 0.5f;
+		this.sex.pitch = dev.golfgti.village.Intimacy.roused(villager) ? ERECT : 0.2f;
+		this.sac.visible = this.sex.visible;
+		this.sac.xScale = 0.5f;
+		this.sac.yScale = 0.5f;
+		this.sac.zScale = 0.5f;
 		if (dev.golfgti.village.Intimacy.pose(villager) != 0) {
 			// LovePose has it
 			this.cane.visible = false;

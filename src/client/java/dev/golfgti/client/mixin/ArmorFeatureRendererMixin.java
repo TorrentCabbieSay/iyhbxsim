@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A helmet is left off a figure that is looked out of, as its head is. */
+/** A helmet is left off a figure that is looked out of, as its head is, and all of it off one undressed for a scene. */
 @Mixin(ArmorFeatureRenderer.class)
 public abstract class ArmorFeatureRendererMixin {
 	@Inject(method = "renderArmor", at = @At("HEAD"), cancellable = true)
 	private void golfgti$noHelmet(MatrixStack matrices, VertexConsumerProvider vertexConsumers, LivingEntity entity, EquipmentSlot slot, int light,
 			BipedEntityModel<?> model, CallbackInfo ci) {
-		if (slot == EquipmentSlot.HEAD && RiderPose.seenFromWithin(entity)) {
+		if (slot == EquipmentSlot.HEAD && RiderPose.seenFromWithin(entity) || dev.golfgti.village.Intimacy.undressed(entity)) {
 			ci.cancel();
 		}
 	}

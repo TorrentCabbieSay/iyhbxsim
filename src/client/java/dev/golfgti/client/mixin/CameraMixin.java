@@ -75,6 +75,11 @@ public abstract class CameraMixin {
 			this.thirdPerson = true;
 			return;
 		}
+		if (thirdPerson && focused != null && dev.golfgti.village.Intimacy.pose(focused) != 0) {
+			// The two are below the eye the camera turns about, kneeling and lying as they are: down to them
+			setPos(((Camera) (Object) this).getPos().add(0, -0.7, 0));
+			return;
+		}
 		if (thirdPerson || focused == null || !(focused.getVehicle() instanceof GolfEntity car)) {
 			return;
 		}
