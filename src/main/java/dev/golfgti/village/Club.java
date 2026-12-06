@@ -72,7 +72,7 @@ public final class Club {
 		PayloadTypeRegistry.playC2S().register(TouchDancerPayload.ID, TouchDancerPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(TouchDancerPayload.ID, (payload, context) -> {
 			if (context.player().getWorld().getEntityById(payload.dancer()) instanceof DancerEntity dancer) {
-				dancer.touch(context.player());
+				dancer.touch(context.player(), payload.more());
 			}
 		});
 	}

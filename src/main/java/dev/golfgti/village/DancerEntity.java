@@ -109,6 +109,8 @@ public class DancerEntity extends PathAwareEntity {
 	private int sinceTip;
 	/** The guest she is walking over to has paid to touch her. */
 	private boolean touchPaid;
+	/** Or to have her. */
+	private boolean morePaid;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -160,6 +162,9 @@ public class DancerEntity extends PathAwareEntity {
 
 	/** What she does each tick. */
 	protected void live() {
+		if (Intimacy.busy(this)) {
+			return;
+		}
 		if (!this.settled) {
 			settle();
 		}
@@ -265,7 +270,8 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	/** A guest of the VIP room pays to touch her breast: she takes the emeralds, comes over and lets him. */
-	public void touch(ServerPlayerEntity player) {
+	public void touch(ServerPlayerEntity player, boolean more) {
+		int price = more ? Tipping.MORE : Tipping.TOUCH;
 		if (!this.vip || !this.settled || !adult() || !isAlive() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
 			return;
 		}
@@ -274,13 +280,14 @@ public class DancerEntity extends PathAwareEntity {
 			return;
 		}
 		if (!player.getAbilities().creativeMode) {
-			if (player.getInventory().count(Items.EMERALD) < Tipping.TOUCH) {
-				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), Tipping.TOUCH), true);
+			if (player.getInventory().count(Items.EMERALD) < price) {
+				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), price), true);
 				return;
 			}
-			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), Tipping.TOUCH, player.playerScreenHandler.getCraftingInput());
+			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), price, player.playerScreenHandler.getCraftingInput());
 		}
-		this.touchPaid = true;
+		this.touchPaid = !more;
+		this.morePaid = more;
 		this.guest = player;
 		this.timer = WALK_TICKS;
 		setMode(COMING);
@@ -333,6 +340,22 @@ public class DancerEntity extends PathAwareEntity {
 		}
 		if (squaredDistanceTo(this.guest) < NEAR * NEAR || --this.timer <= 0 && squaredDistanceTo(this.guest) < 36.0) {
 			getNavigation().stop();
+			if (this.morePaid) {
+				PlayerEntity guest = this.guest;
+				if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
+					if (whole && guest.isAlive()) {
+						treat(guest);
+						guest.sendMessage(Text.translatable("message.golfgti.streetwalker_done", getDisplayName()), true);
+					}
+					leave();
+				})) {
+					this.morePaid = false;
+					return;
+				}
+				// It could not be: she goes, and he has his emeralds back
+				leave();
+				return;
+			}
 			this.timer = DANCE_TICKS;
 			setMode(PRIVATE);
 			treat(this.guest);
@@ -396,6 +419,12 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void leave() {
+		if (this.morePaid) {
+			this.morePaid = false;
+			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {
+				this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Tipping.MORE));
+			}
+		}
 		if (this.touchPaid) {
 			// She never got to him: he has his emeralds back
 			this.touchPaid = false;

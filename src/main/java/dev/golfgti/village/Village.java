@@ -202,6 +202,9 @@ public final class Village {
 		Club.init();
 		Streets.init();
 		Holdup.init();
+		Intimacy.init();
+		Courtship.init();
+		Couples.init();
 		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());

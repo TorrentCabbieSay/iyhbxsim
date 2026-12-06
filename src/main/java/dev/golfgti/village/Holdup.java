@@ -99,7 +99,7 @@ public final class Holdup {
 	}
 
 	public static boolean bare(Entity entity) {
-		return entity.getAttachedOrElse(BARE, 0) != 0;
+		return entity.getAttachedOrElse(BARE, 0) != 0 || Intimacy.undressed(entity);
 	}
 
 	/** How far the weapon in a player's hand threatens, 0 if it holds none. */
@@ -200,7 +200,7 @@ public final class Holdup {
 		if (villager.isBaby()) {
 			return 0;
 		}
-		return (now - villager.getAttachedOrElse(ROBBED, -PURSE_REFILLS) >= PURSE_REFILLS ? MAY_ROB : 0) | (bare(villager) ? 0 : MAY_STRIP);
+		return (now - villager.getAttachedOrElse(ROBBED, -PURSE_REFILLS) >= PURSE_REFILLS ? MAY_ROB : 0) | (villager.getAttachedOrElse(BARE, 0) != 0 ? 0 : MAY_STRIP);
 	}
 
 	/** The weapon is off it: the villager runs, and is not held up again until it has had the chance to. */
@@ -261,6 +261,7 @@ public final class Holdup {
 	/** The village hears of it, as it does of a villager struck. */
 	private static void resent(ServerWorld world, ServerPlayerEntity player, VillagerEntity villager) {
 		world.handleInteraction(EntityInteraction.VILLAGER_HURT, player, villager);
+		Courtship.wronged(villager, player);
 		villager.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, villager.getSoundPitch());
 	}
 }

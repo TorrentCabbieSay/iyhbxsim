@@ -6,6 +6,8 @@ public final class Tipping {
 	public static final int ALL = 30;
 	/** What she asks for letting a guest touch her breast. */
 	public static final int TOUCH = 45;
+	/** And for going all the way with him. */
+	public static final int MORE = 90;
 
 	private Tipping() {
 	}

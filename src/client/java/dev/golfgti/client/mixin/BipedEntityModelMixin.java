@@ -21,5 +21,6 @@ public abstract class BipedEntityModelMixin {
 		RiderPose.apply((BipedEntityModel<?>) (Object) this, entity, animationProgress);
 		dev.golfgti.client.render.PainPose.pose((BipedEntityModel<?>) (Object) this, entity, limbAngle);
 		dev.golfgti.client.Gunplay.pose((BipedEntityModel<?>) (Object) this, entity);
+		dev.golfgti.client.render.LovePose.pose((BipedEntityModel<?>) (Object) this, entity, animationProgress);
 	}
 }

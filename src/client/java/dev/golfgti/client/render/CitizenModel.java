@@ -76,8 +76,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 
 	/** Who this villager is. */
 	public static Look look(VillagerEntity villager) {
-		long id = villager.getUuid().getLeastSignificantBits() ^ villager.getUuid().getMostSignificantBits();
-		int bits = (int) ((id * 0x9E3779B97F4A7C15L) >>> 40);
+		int bits = dev.golfgti.village.Person.bits(villager);
 		boolean female = (bits & 1) != 0;
 		Look[] kind;
 		if (villager.isBaby()) {
@@ -105,6 +104,12 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.sex.xScale = 0.5f;
 		this.sex.yScale = 0.5f;
 		this.sex.zScale = 0.5f;
+		if (dev.golfgti.village.Intimacy.pose(villager) != 0) {
+			// LovePose has it
+			this.cane.visible = false;
+			this.head.roll = 0f;
+			return;
+		}
 		// A villager shakes its head at a trade it will not make
 		this.head.roll = villager.getHeadRollingTimeLeft() > 0 ? 0.3f * MathHelper.sin(0.45f * age) : 0f;
 		if (look.elder() && grown) {

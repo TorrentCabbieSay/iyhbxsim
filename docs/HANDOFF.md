@@ -1099,3 +1099,12 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - 1.58.3: a stripped man's sex is a part of `CitizenModel` (`sex`, a child of the body: shaft and scrotum), built at
   twice its size and scaled by half in `setAngles`, so its texels are half the body's. `gen_citizens.py` paints it
   at `SHAFT` and `SAC`; the paint of 1.58.2 on the body and legs is gone but for the hair.
+- 1.59.0: `village/Intimacy` runs a scene between two grown figures as a list of `Stage`s (a pose each, how the
+  second stands to the first, ticks); the pose is a synced attachment that `client/render/LovePose` (players and
+  villagers, through the biped mixins) and `DancerModel.love` draw. A rooted scene holds both in place and turns the
+  player to look across the pair, so the third-person camera `LovePose.tick` switches to has them side on. Nobody
+  undresses where `vanillaUnicornAdult` is off, and a baby is never in one. `Courtship` (sneak-use a grown villager:
+  liking per player, partner, follow, bed; a blow or a robbery costs 60 liking and the partner) and `Couples`
+  (villagers paired by `Person`, meeting by day, indoors at bedtime, a kiss for the breeding hearts that
+  `VillagerHeartsMixin` drops) are built on it, as are the streetwalker's two dearer services and the VIP dancer's
+  `Tipping.MORE`. Not tried in game: a couple's night indoors, and the hearts mixin against real breeding.

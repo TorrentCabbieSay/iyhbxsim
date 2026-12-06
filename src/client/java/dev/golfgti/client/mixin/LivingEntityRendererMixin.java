@@ -30,6 +30,7 @@ public abstract class LivingEntityRendererMixin {
 	private void golfgti$thrown(LivingEntity entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
 		Ragdoll.pose(entity, matrices, tickDelta);
 		dev.golfgti.client.render.PainPose.transform(entity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), matrices);
+		dev.golfgti.client.render.LovePose.transform(entity, ((LivingEntityRenderer<?, ?>) (Object) this).getModel(), matrices, bodyYaw, tickDelta);
 	}
 
 	@Inject(method = RENDER, at = @At("RETURN"))

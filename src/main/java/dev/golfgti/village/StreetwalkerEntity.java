@@ -1,7 +1,7 @@
 package dev.golfgti.village;
 
-import dev.golfgti.net.InterludePayload;
 import dev.golfgti.net.OpenServicesPayload;
+import java.util.List;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -61,6 +61,9 @@ public class StreetwalkerEntity extends DancerEntity {
 
 	@Override
 	protected void live() {
+		if (Intimacy.busy(this)) {
+			return;
+		}
 		if (!adult()) {
 			discard();
 			return;
@@ -117,6 +120,9 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 		if (squaredDistanceTo(this.client) < NEAR * NEAR || this.timer <= 0) {
 			getNavigation().stop();
+			if (this.service != Services.COMPANY && shown()) {
+				return;
+			}
 			this.timer = Services.ticks(this.service) + LEAD_TICKS;
 			setMode(EMBRACE);
 			this.client.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, this.timer, 6, false, false, false));
@@ -125,16 +131,29 @@ public class StreetwalkerEntity extends DancerEntity {
 		}
 	}
 
+	/** More than a kiss and a cuddle is shown, the two of them at it, where it used to be hidden behind a dark screen. */
+	private boolean shown() {
+		PlayerEntity client = this.client;
+		int service = this.service;
+		List<Intimacy.Stage> stages = service == Services.QUICK ? List.of(Intimacy.oral(120), Intimacy.behind(this, 160))
+				: List.of(Intimacy.kiss(60), Intimacy.oral(150), Intimacy.behind(this, 190), Intimacy.astride(230));
+		return Intimacy.begin(client, this, stages, true, true, whole -> {
+			if (whole && client.isAlive()) {
+				treat(client, service);
+				this.timer = AFTER_TICKS;
+				setMode(AFTER);
+			} else {
+				done();
+			}
+		});
+	}
+
 	private void serve() {
 		if (!hasClient(4.0)) {
 			done();
 			return;
 		}
 		faceTo(this.client);
-		// A kiss and a cuddle is all there to be seen; for more than that the screen goes dark
-		if (this.service != Services.COMPANY && this.timer == Services.ticks(this.service) && this.client instanceof ServerPlayerEntity player) {
-			ServerPlayNetworking.send(player, new InterludePayload(this.timer));
-		}
 		if (this.timer % 20 == 0 && getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, getX(), getY() + 2.0, getZ(), 2, 0.3, 0.2, 0.3, 0.0);
 		}

@@ -43,7 +43,9 @@ public class DancerChoiceScreen extends Screen {
 	@Override
 	protected void init() {
 		this.left = (this.width - WIDTH) / 2;
-		this.top = Math.max(34, (this.height - CARD_H - 96) / 2 + 30);
+		// A row more to fit where there is more on offer
+		boolean more = this.offer.adult();
+		this.top = more ? Math.max(32, (this.height - CARD_H - 120) / 2 + 30) : Math.max(34, (this.height - CARD_H - 96) / 2 + 30);
 		if (this.client != null && this.client.world != null) {
 			for (int i = 0; i < this.figures.length; i++) {
 				if (this.figures[i] == null) {
@@ -69,13 +71,17 @@ public class DancerChoiceScreen extends Screen {
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.dancer.choose", name(this.look)), pressed -> {
 			ClientPlayNetworking.send(new ChooseDancerPayload(this.offer.dancer(), this.look, this.costume));
 			close();
-		}, touch ? this.left : this.width / 2 - 80, y + 26, touch ? ASK_W : 160, 20));
+		}, touch ? this.left : this.width / 2 - 80, touch ? y + 24 : y + 26, touch ? ASK_W : 160, 20));
 		if (touch) {
 			// Of her who is on the podium now, whichever card is picked
 			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.touch", Tipping.TOUCH), pressed -> {
-				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer()));
+				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer(), false));
 				close();
-			}, this.left + ASK_W + 4, y + 26, WIDTH - ASK_W - 4, 20));
+			}, this.left + ASK_W + 4, y + 24, WIDTH - ASK_W - 4, 20));
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.more", Tipping.MORE), pressed -> {
+				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer(), true));
+				close();
+			}, this.left, y + 46, WIDTH, 20));
 		}
 	}
 
@@ -121,7 +127,7 @@ public class DancerChoiceScreen extends Screen {
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.renderBackground(context, mouseX, mouseY, delta);
-		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + 112);
+		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + (this.offer.adult() ? 120 : 112));
 		GuiKit.nine(context, GuiKit.BAND, this.left - 6, this.top - 25, WIDTH + 12, 20);
 		int hover = cardAt(mouseX, mouseY);
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {

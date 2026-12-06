@@ -262,6 +262,13 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	@Override
 	public void setAngles(DancerEntity dancer, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
 		float[] p = this.pose;
+		int love = dev.golfgti.village.Intimacy.pose(dancer);
+		if (love != 0) {
+			love(love, LovePose.time(dancer, age - MathHelper.floor(age)), p);
+			apply(p, age, dancer.look());
+			bounce(dancer, age);
+			return;
+		}
 		switch (dancer.mode()) {
 			case DancerEntity.ON_POLE -> atPole(time(dancer, age));
 			case DancerEntity.PRIVATE -> routine(PRIVATE, beat(age), p);
@@ -657,6 +664,78 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_KNEE] = 0.9f * dip;
 			}
 		}
+	}
+
+	/** Her part in each act of {@link dev.golfgti.village.Intimacy}; LovePose has the other's. */
+	private static void love(int pose, float time, float[] p) {
+		java.util.Arrays.fill(p, 0f);
+		float beat = LovePose.beat(time);
+		switch (pose) {
+			case dev.golfgti.village.Intimacy.KNEEL -> {
+				// Upright on her knees before him, her hands on his hips, her head working
+				p[HIP_P] = 0.12f;
+				p[WAIST_P] = 0.1f + 0.1f * beat;
+				p[HEAD_P] = 0.05f + 0.16f * beat;
+				p[R_ARM_P] = -1.25f;
+				p[L_ARM_P] = -1.25f;
+				p[R_ARM_R] = 0.12f;
+				p[L_ARM_R] = -0.12f;
+				p[R_ELBOW] = -0.3f;
+				p[L_ELBOW] = -0.3f;
+				p[R_KNEE] = MathHelper.HALF_PI;
+				p[L_KNEE] = MathHelper.HALF_PI;
+				p[R_LEG_R] = 0.15f;
+				p[L_LEG_R] = -0.15f;
+				p[RAISE] = -1.6f;
+			}
+			case dev.golfgti.village.Intimacy.BENT -> {
+				// On all fours, rocked forward and back, her back hollowed
+				float thigh = -0.25f * beat;
+				p[HIP_P] = 1.45f;
+				p[HIP_R] = 0.06f * beat;
+				p[WAIST_P] = -0.2f - 0.12f * beat;
+				p[CHEST_P] = -0.15f;
+				p[HEAD_P] = -0.75f + 0.1f * beat;
+				p[R_ARM_P] = -1.15f + 0.18f * beat;
+				p[L_ARM_P] = -1.15f + 0.18f * beat;
+				p[R_ARM_R] = 0.05f;
+				p[L_ARM_R] = -0.05f;
+				p[R_ELBOW] = -0.15f;
+				p[L_ELBOW] = -0.15f;
+				p[R_LEG_P] = thigh;
+				p[L_LEG_P] = thigh;
+				p[R_KNEE] = MathHelper.HALF_PI - thigh;
+				p[L_KNEE] = MathHelper.HALF_PI - thigh;
+				p[R_LEG_R] = 0.22f;
+				p[L_LEG_R] = -0.22f;
+				p[RAISE] = -1.6f;
+			}
+			case dev.golfgti.village.Intimacy.ASTRIDE -> {
+				// Kneeling astride him, sinking to him and rising, her hands on his chest
+				float sit = 0.5f + 0.5f * beat;
+				float thigh = -0.55f - 0.4f * sit;
+				p[HIP_P] = -0.1f - 0.12f * sit;
+				p[WAIST_P] = 0.15f + 0.1f * sit;
+				p[CHEST_P] = -0.1f;
+				p[HEAD_P] = -0.3f + 0.15f * sit;
+				p[R_ARM_P] = -0.7f;
+				p[L_ARM_P] = -0.7f;
+				p[R_ARM_R] = 0.1f;
+				p[L_ARM_R] = -0.1f;
+				p[R_ELBOW] = -0.45f;
+				p[L_ELBOW] = -0.45f;
+				p[R_LEG_P] = thigh;
+				p[L_LEG_P] = thigh;
+				p[R_KNEE] = MathHelper.HALF_PI - thigh;
+				p[L_KNEE] = MathHelper.HALF_PI - thigh;
+				p[R_LEG_R] = 0.6f;
+				p[L_LEG_R] = -0.6f;
+				// Over a body lying under her, not on the floor
+				p[RAISE] = -5.2f;
+			}
+			default -> embrace(time, p);
+		}
+		p[GROUND] = 1f;
 	}
 
 	private static float ease(float t) {

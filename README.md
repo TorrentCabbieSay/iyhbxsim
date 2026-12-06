@@ -291,6 +291,21 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.59.0 it is shown. A quick one and the whole night with a streetwalker are no longer a dark screen: the
+  two of you undress and are seen at it, from the side, until it is done (sneak to break it off). In the VIP room
+  the choice screen has **Have her** for 90 emeralds, which is the same with the dancer on the podium; if she
+  cannot get to you the emeralds come back.
+- Since 1.59.0 a grown villager can be **courted**: sneak and use one, empty-handed or with a gift. Talking
+  (once in a while) and gifts (flowers, sweets, emeralds, a diamond best of all) raise how much it likes you,
+  shown in hearts. At 30 it will kiss you, at 60 make love with you under a roof, and at 90, asked with a
+  diamond in your hand, it **stays with you**: it greets you when you have been away, comes with you or waits
+  where it is told, undresses, and shares a bed with you so that you get up rested. Nobody with blood on them
+  or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
+  partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
+  `vanillaUnicornAdult` is off.
+- Since 1.59.0 the villagers pair off among themselves, a man with a woman of his own time of life. By day a
+  couple seeks each other out to kiss or stand hand in hand, at bedtime they go indoors together, and two
+  that the game has breeding kiss instead of throwing hearts.
 - Since 1.58.0 the villagers are people. Each is a man, a woman, an old man or woman (stooped, some with a
   stick), a boy or a girl, in one of sixteen skins; which one is told from the villager's own id, so it stays
   the same. Its trade shows as an apron, hat or sash over its clothes. They trade, work and breed as before.

@@ -52,6 +52,8 @@ public class GolfGtiClient implements ClientModInitializer {
 		// Over the game's own: the people of the villages are people
 		EntityRendererRegistry.register(net.minecraft.entity.EntityType.VILLAGER, dev.golfgti.client.render.CitizenRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenHoldupPayload.ID, (payload, context) -> context.client().setScreen(new HoldupScreen(payload.villager(), payload.may())));
+		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenCourtPayload.ID, (payload, context) -> context.client().setScreen(new CourtScreen(payload.villager(), payload.liking(), payload.state())));
+		ClientTickEvents.END_CLIENT_TICK.register(dev.golfgti.client.render.LovePose::tick);
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenServicesPayload.ID, (payload, context) -> context.client().setScreen(new ServicesScreen(payload.walker())));
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.InterludePayload.ID, (payload, context) -> Interlude.begin(payload.ticks()));
 		ClientTickEvents.END_CLIENT_TICK.register(Interlude::tick);
