@@ -133,6 +133,12 @@ public class ShopNpcModel<T extends MobEntity> extends BipedEntityModel<T> {
 			lean = dealer(time, hold, near);
 		}
 		bend(lean);
+		if (entity.handSwingProgress > 0f) {
+			// A punch: the arm drawn back and driven out, the shoulders into it
+			float punch = MathHelper.sin(entity.handSwingProgress * MathHelper.PI);
+			this.rightArm.pitch = -1.6f * punch;
+			this.body.yaw = -0.3f * punch;
+		}
 		this.hat.copyTransform(this.head);
 	}
 

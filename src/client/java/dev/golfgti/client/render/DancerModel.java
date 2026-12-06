@@ -274,7 +274,19 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		float[] p = this.pose;
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
 		if (love != 0) {
-			love(love, LovePose.moment(dancer, age - MathHelper.floor(age)), Figure.of(dancer.look()), p);
+			LovePose.Moment moment = LovePose.moment(dancer, age - MathHelper.floor(age));
+			// Kept at the glory hole between scenes: a slow sway of her hips and her weight from one foot to the other
+			boolean idle = dancer.mode() == DancerEntity.GLORY && dev.golfgti.village.HoleActs.hers(love);
+			if (idle) {
+				moment = new LovePose.Moment(moment.time(), 0.3f * MathHelper.sin(age * 0.05f), 0f, 0f);
+			}
+			love(love, moment, Figure.of(dancer.look()), p);
+			if (idle) {
+				float shift = 0.06f * MathHelper.sin(age * 0.031f);
+				p[R_LEG_R] += shift;
+				p[L_LEG_R] += shift;
+				p[WAIST_Y] = 0.04f * MathHelper.sin(age * 0.043f);
+			}
 			if (dev.golfgti.village.Intimacy.tied(dancer) && dev.golfgti.village.Intimacy.lying(love)) {
 				p[R_ARM_P] = -3.0f;
 				p[L_ARM_P] = -3.0f;
@@ -297,6 +309,12 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			default -> walk(limbAngle, limbDistance, age, p);
 		}
 		react(dancer, age, p);
+		if (dancer.handSwingProgress > 0f) {
+			// A punch: the arm driven out ahead
+			float punch = MathHelper.sin(dancer.handSwingProgress * MathHelper.PI);
+			p[R_ARM_P] = MathHelper.lerp(punch, p[R_ARM_P], -1.55f);
+			p[R_ELBOW] = MathHelper.lerp(punch, p[R_ELBOW], -0.2f);
+		}
 		apply(p, age, dancer.look());
 		bounce(dancer, age);
 	}
