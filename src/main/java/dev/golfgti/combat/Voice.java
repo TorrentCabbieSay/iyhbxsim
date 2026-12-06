@@ -50,7 +50,8 @@ public final class Voice {
 	}
 
 	public static void init() {
-		// Touching the class has registered the sounds
+		// The enum is a class of its own: left untouched, its sounds would register at the first cry, after the registry is frozen
+		Cry.values();
 	}
 
 	/** Whether this one cries out: a grown person, never a child. */
