@@ -21,8 +21,8 @@ public final class DancerPose {
 			case Intimacy.KNEEL_ON_HIM -> kneelOn(figure, beat);
 			case Intimacy.STRADDLE_HER -> straddle(figure);
 			case Intimacy.LYING -> lying(figure);
-			case HoleActs.HER -> carHer(figure, HoleActs.LEVEL, false, -HoleActs.SLIDE * beat);
-			case HoleActs.ANAL_HER -> carHer(figure, HoleActs.LEVEL, true, -HoleActs.SLIDE * beat);
+			case HoleActs.HER -> holeHer(figure, false, -HoleActs.SLIDE * beat);
+			case HoleActs.ANAL_HER -> holeHer(figure, true, -HoleActs.SLIDE * beat);
 			default -> CarActs.her(pose) ? carHer(figure, pose - Intimacy.BONNET_HER, false, 0f) : new float[DancerRig.JOINTS];
 		};
 		p[DancerRig.GROUND] = 1f;
@@ -293,6 +293,43 @@ public final class DancerPose {
 			return best != null ? best : new double[] {0.2, -CarActs.lean(level) - 0.5, -0.3, CarActs.lean(level)};
 		});
 		float[] p = carAt((float) s[3], (float) s[0], (float) s[1], (float) s[2]);
+		p[DancerRig.SLIDE] = slide;
+		DancerRig.ground(p, figure);
+		return p;
+	}
+
+	// ---------------------------------------------------------------- at the glory hole
+
+	/** How far her back is bent over: level, her head and chest through the wall in front of her. */
+	private static final float BENT = 1.55f;
+	private static final java.util.Map<Long, Double> HOLE = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static float[] holeAt(float squat, float sway) {
+		float[] p = new float[DancerRig.JOINTS];
+		legs(p, -squat, 2f * squat, 0.12f);
+		p[DancerRig.R_LEG_R] += sway;
+		p[DancerRig.L_LEG_R] += sway;
+		lean(p, BENT);
+		look(p, 0f);
+		arms(p, 0f, -0.1f, 0.05f, 0.05f);
+		p[DancerRig.GROUND] = 1f;
+		return p;
+	}
+
+	/**
+	 * Standing bent over at the hip with her back level, her feet on the floor. Her knees are bent as far as puts her sex (or for
+	 * the second her anus) at the height of what meets it, the same whatever her build: the taller the build, the more.
+	 */
+	private static float[] holeHer(Figure figure, boolean anal, float slide) {
+		double squat = HOLE.computeIfAbsent((long) Math.round(figure.height() * 4096) << 1 | (anal ? 1 : 0), key -> {
+			double target = HoleActs.height(anal ? HoleActs.ANAL : HoleActs.VAGINAL);
+			return (double) FolkPose.bisect(s -> {
+				float[] p = holeAt((float) s, 0f);
+				DancerRig.ground(p, figure);
+				return (anal ? DancerRig.anus(p, figure) : DancerRig.crotch(p, figure))[0] - target;
+			}, 0.25, 1.35);
+		});
+		float[] p = holeAt((float) squat, 0f);
 		p[DancerRig.SLIDE] = slide;
 		DancerRig.ground(p, figure);
 		return p;
