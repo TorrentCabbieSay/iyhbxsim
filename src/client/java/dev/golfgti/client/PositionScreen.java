@@ -2,6 +2,7 @@ package dev.golfgti.client;
 
 import dev.golfgti.net.ScenePositionPayload;
 import dev.golfgti.village.CarScene;
+import dev.golfgti.village.HoleActs;
 import dev.golfgti.village.Intimacy;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
@@ -32,6 +33,10 @@ public class PositionScreen extends Screen {
 
 	@Override
 	protected void init() {
+		if (this.client != null && this.client.player != null && HoleActs.his(Intimacy.pose(this.client.player))) {
+			initHole();
+			return;
+		}
 		int grid = (Intimacy.POSITIONS + 1) / 2;
 		// Where a car is near there is one more, across the width of the panel
 		boolean car = this.client != null && this.client.world != null && this.client.player != null && CarScene.near(this.client.world, this.client.player);
@@ -62,6 +67,25 @@ public class PositionScreen extends Screen {
 			ClientPlayNetworking.send(new ScenePositionPayload(Intimacy.TIE_POSITION));
 			close();
 		}, this.left + PAD, this.top + HEADER + (grid + (car ? 1 : 0)) * step, panelWidth() - 2 * PAD, step - 2));
+		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.position.keep"), pressed -> close(),
+				this.left + PAD, this.top + HEADER + rows * step + 2, panelWidth() - 2 * PAD, step - 2));
+	}
+
+	/** At the window of a stall panel only what can be done through it is offered, one to a row. */
+	private void initHole() {
+		int rows = HoleActs.ACTS;
+		this.wide = MathHelper.clamp((this.width - 16 - 3 * PAD) / 2, 80, 172);
+		int step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (rows + 2), 14, 22);
+		this.tall = HEADER + (rows + 1) * step + FOOTER;
+		this.left = Math.max(4, this.width - panelWidth() - 16);
+		this.top = Math.max(4, (this.height - this.tall) / 2);
+		for (int act = 0; act < rows; act++) {
+			int position = HoleActs.FIRST_POSITION + act;
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.position.glory." + act), pressed -> {
+				ClientPlayNetworking.send(new ScenePositionPayload(position));
+				close();
+			}, this.left + PAD, this.top + HEADER + act * step, panelWidth() - 2 * PAD, step - 2));
+		}
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.position.keep"), pressed -> close(),
 				this.left + PAD, this.top + HEADER + rows * step + 2, panelWidth() - 2 * PAD, step - 2));
 	}

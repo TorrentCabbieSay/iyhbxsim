@@ -27,6 +27,9 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -66,6 +69,8 @@ public class DancerEntity extends PathAwareEntity {
 	public static final int EMBRACE = 6;
 	/** After it: she puts her hair and her skirt to rights. */
 	public static final int AFTER = 7;
+	/** Shut in the closet behind a stall window, for whoever uses it. */
+	public static final int GLORY = 8;
 	/** How she answers a tip: sent to the clients as an entity status. */
 	public static final byte KISS = 80;
 	public static final byte WAVE = 81;
@@ -112,6 +117,13 @@ public class DancerEntity extends PathAwareEntity {
 	/** Or to have her. */
 	private boolean morePaid;
 	private boolean dominaPaid;
+	/** Paid to take a guest to the bedroom: whether she is leading him there yet, and to which bed. */
+	private boolean bedPaid;
+	private boolean leading;
+	private BlockPos bed;
+	/** Where she was, and which way she faced, when she was put in the stall closet. */
+	private Vec3d stallFrom;
+	private float stallYaw;
 	private boolean settled;
 	private Vec3d home;
 	private float homeYaw;
@@ -180,6 +192,7 @@ public class DancerEntity extends PathAwareEntity {
 			case COMING -> come();
 			case PRIVATE, LAP -> dance();
 			case RETURNING -> goBack();
+			case GLORY -> keepStall();
 			default -> keepToPole();
 		}
 	}
@@ -362,12 +375,22 @@ public class DancerEntity extends PathAwareEntity {
 	}
 
 	private void come() {
+		if (this.leading) {
+			lead();
+			return;
+		}
 		if (!hasGuest(12.0)) {
 			leave();
 			return;
 		}
 		if (squaredDistanceTo(this.guest) < NEAR * NEAR || --this.timer <= 0 && squaredDistanceTo(this.guest) < 36.0) {
 			getNavigation().stop();
+			if (this.bedPaid) {
+				this.leading = true;
+				this.timer = LEAD_TICKS;
+				this.guest.sendMessage(Text.translatable("message.golfgti.bedroom_follow", getDisplayName()), true);
+				return;
+			}
 			if (this.morePaid) {
 				PlayerEntity guest = this.guest;
 				if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(this, 150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
@@ -462,7 +485,147 @@ public class DancerEntity extends PathAwareEntity {
 		return getWorld().getGameRules().getBoolean(Village.ADULT_RULE);
 	}
 
+	// ---------------------------------------------------------------- the bedroom
+
+	/** The most ticks she takes to lead a guest to the bed, and how near the two of them must be to it for the scene to begin. */
+	private static final int LEAD_TICKS = 700;
+	private static final double AT_BED = 3.0;
+
+	/** The nearest bed that is free, in the rooms of this floor: a club of an older version has none, and is without a bedroom. */
+	private BlockPos findBed() {
+		if (this.home == null) {
+			return null;
+		}
+		World world = getWorld();
+		return BlockPos.findClosest(BlockPos.ofFloored(this.home), 10, 1, pos -> {
+			BlockState state = world.getBlockState(pos);
+			return state.getBlock() instanceof BedBlock && !state.get(BedBlock.OCCUPIED) && world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty();
+		}).orElse(null);
+	}
+
+	/** Whether this dancer's club has a bedroom: a bed in the floor of her pole. */
+	public boolean hasBedroom() {
+		return findBed() != null;
+	}
+
+	/** A guest of the VIP room pays to be taken to the bedroom: she takes the emeralds, comes over, leads him there and has him on the bed. */
+	public void bedroom(ServerPlayerEntity player) {
+		if (!this.vip || !this.settled || !adult() || !isAlive() || isBaby() || player.isSpectator() || squaredDistanceTo(player) > ASK_REACH * ASK_REACH) {
+			return;
+		}
+		if (mode() != ON_POLE) {
+			player.sendMessage(Text.translatable("message.golfgti.dancer_busy", getDisplayName()), true);
+			return;
+		}
+		BlockPos found = findBed();
+		if (found == null) {
+			player.sendMessage(Text.translatable("message.golfgti.bedroom_none"), true);
+			return;
+		}
+		if (Intimacy.busy(player) || !Arousal.ready(player)) {
+			return;
+		}
+		if (!player.getAbilities().creativeMode) {
+			if (player.getInventory().count(Items.EMERALD) < Tipping.BED) {
+				player.sendMessage(Text.translatable("message.golfgti.streetwalker_short", getDisplayName(), Tipping.BED), true);
+				return;
+			}
+			player.getInventory().remove(stack -> stack.isOf(Items.EMERALD), Tipping.BED, player.playerScreenHandler.getCraftingInput());
+		}
+		this.bedPaid = true;
+		this.leading = false;
+		this.bed = found;
+		this.guest = player;
+		this.timer = WALK_TICKS;
+		setMode(COMING);
+		playSound(Club.TIP, 0.7f, 1.0f);
+		player.sendMessage(Text.translatable("message.golfgti.streetwalker_coming", getDisplayName()), true);
+	}
+
+	/** On the way to the bed, the guest behind her: she waits for him where he lags, and the scene begins when both are at it. */
+	private void lead() {
+		if (!hasGuest(40.0) || --this.timer <= 0 || this.bed == null || this.guest.getY() - this.bed.getY() > 4.0 || this.bed.getY() - this.guest.getY() > 4.0) {
+			leave();
+			return;
+		}
+		Vec3d at = Vec3d.ofBottomCenter(this.bed);
+		boolean here = squaredDistanceTo(at) < AT_BED * AT_BED;
+		if (here && this.guest.squaredDistanceTo(at) < AT_BED * AT_BED) {
+			getNavigation().stop();
+			PlayerEntity guest = this.guest;
+			if (Intimacy.begin(guest, this, List.of(Intimacy.kiss(60), Intimacy.oral(this, 150), Intimacy.behind(this, 190), Intimacy.astride(230)), true, true, whole -> {
+				if (whole && guest.isAlive()) {
+					treat(guest);
+					guest.sendMessage(Text.translatable("message.golfgti.streetwalker_done", getDisplayName()), true);
+				}
+				leave();
+			})) {
+				this.bedPaid = false;
+				this.leading = false;
+				return;
+			}
+			leave();
+			return;
+		}
+		if (!here && squaredDistanceTo(this.guest) > 49.0) {
+			getNavigation().stop();
+		} else if (!here && this.age % 10 == 0) {
+			getNavigation().startMovingTo(at.x, at.y, at.z, WALK_SPEED);
+		} else if (here) {
+			getNavigation().stop();
+			face((float) (MathHelper.atan2(this.guest.getZ() - getZ(), this.guest.getX() - getX()) * MathHelper.DEGREES_PER_RADIAN) - 90f);
+		}
+	}
+
+	// ---------------------------------------------------------------- the stall
+
+	/** Whether she is free to be put in the closet of a stall: a grown dancer of the club on her pole, with no guest, who is not on a street corner. */
+	public boolean freeForStall() {
+		return isAlive() && !isBaby() && this.settled && adult() && !(this instanceof StreetwalkerEntity) && mode() == ON_POLE && this.guest == null && !Intimacy.busy(this);
+	}
+
+	/** She is put in the closet, turned to face away from the window; where she was is kept for her to go back to. */
+	public void enterStall(Vec3d at, float yaw) {
+		this.stallFrom = getPos();
+		this.stallYaw = getYaw();
+		getNavigation().stop();
+		setVelocity(Vec3d.ZERO);
+		refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0f);
+		face(yaw);
+		this.timer = 200;
+		setMode(GLORY);
+	}
+
+	/** She goes back to where she was, and to her pole. */
+	public void leaveStall() {
+		if (mode() != GLORY) {
+			return;
+		}
+		getNavigation().stop();
+		setVelocity(Vec3d.ZERO);
+		if (this.stallFrom != null) {
+			refreshPositionAndAngles(this.stallFrom.x, this.stallFrom.y, this.stallFrom.z, this.stallYaw, 0f);
+			face(this.stallYaw);
+		}
+		setMode(ON_POLE);
+	}
+
+	/** Shut in the closet before the scene has begun, or after it has ended without her being sent back: not for long. */
+	private void keepStall() {
+		if (--this.timer <= 0) {
+			leaveStall();
+		}
+	}
+
 	private void leave() {
+		if (this.bedPaid) {
+			this.bedPaid = false;
+			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {
+				this.guest.getInventory().offerOrDrop(new ItemStack(Items.EMERALD, Tipping.BED));
+				this.guest.sendMessage(Text.translatable("message.golfgti.bedroom_refund", getDisplayName()), true);
+			}
+		}
+		this.leading = false;
 		if (this.dominaPaid) {
 			this.dominaPaid = false;
 			if (this.guest != null && this.guest.isAlive() && !this.guest.getAbilities().creativeMode) {

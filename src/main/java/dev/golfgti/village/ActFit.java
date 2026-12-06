@@ -120,6 +120,11 @@ public final class ActFit {
 				|| (his == Intimacy.KNEEL_ON_HIM || his == Intimacy.KNEEL_ON_HER) && (hers == Intimacy.STAND_ON_HIM || hers == Intimacy.STAND_ON_HER)) {
 			return Pace.HERS;
 		}
+		if (HoleActs.his(his) && HoleActs.hers(hers)) {
+			// At a window: the one on the far side is the one who is touched by mouth or hand, and both go on to the end otherwise
+			int act = his - HoleActs.HIM;
+			return act == HoleActs.MOUTH || act == HoleActs.HAND ? Pace.HERS : Pace.BOTH;
+		}
 		if (his == Intimacy.BONNET_HIM && CarActs.her(hers) || his == Intimacy.KNEEL_BEHIND && hers == Intimacy.BENT || his == Intimacy.LYING && hers == Intimacy.ASTRIDE || his == Intimacy.OVER && hers == Intimacy.SPREAD
 				|| sixtyUnder == 1 && (hers == Intimacy.SIXTY_OVER || hers == Intimacy.SIXTY_OVER_MAN)) {
 			return Pace.BOTH;

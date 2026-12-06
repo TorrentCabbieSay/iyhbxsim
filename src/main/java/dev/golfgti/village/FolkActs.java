@@ -33,12 +33,12 @@ public final class FolkActs {
 			case Intimacy.KNEEL_ON_HER -> kneelOn(scale, beat, false);
 			case Intimacy.STRADDLE_HIM -> straddle(scale, true);
 			case Intimacy.STRADDLE_HER -> straddle(scale, false);
-			default -> CarActs.any(pose) ? CarActs.work(pose, beat, scale) : FolkRig.stand();
+			default -> CarActs.any(pose) ? CarActs.work(pose, beat, scale) : HoleActs.his(pose) ? HoleActs.work(pose, beat, scale) : FolkRig.stand();
 		};
 	}
 
 	/** Brings one hand to a point: how high, how far before the figure and how far to its left. */
-	private static void reachOne(float[] r, float scale, int side, double up, double before, double left) {
+	static void reachOne(float[] r, float scale, int side, double up, double before, double left) {
 		int a = FolkRig.arm(side, 0);
 		java.util.function.Function<double[], double[]> gap = v -> {
 			float[] t = FolkRig.copy(r);

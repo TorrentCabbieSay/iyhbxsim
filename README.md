@@ -330,6 +330,11 @@ is not used up. Using the rope without a pass says where to get one.
   a burning scream on fire. The wounded whimper (the player pants) more quietly as health drains, the dying breathe their last
   and fall, and villagers who see a shooting or a body gasp and scream. A held-up villager gasps and whimpers. Children,
   animals and monsters keep their vanilla sounds; shots also thud into flesh.
+- Since 1.67.0 every Vanilla Unicorn has its VIP area, and it is a place: stairs down to a central hall (lounge, host's bar), the
+  stage of the VIP dancer, a passage beside it to a bedroom with a double bed (the dancer takes 120 emeralds, leads you there
+  and the scene starts on the bed), and a restroom with real toilets and cubicles. The east cubicle's wall is a stall window:
+  use it and a free dancer of the club, unknown, takes the other side; her lower body shows through it, and you choose from behind,
+  anal, your mouth or your hand. Clubs generated before 1.67.0 keep their old rooms (no bedroom, the old stall panel).
 - Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
   position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
   within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him

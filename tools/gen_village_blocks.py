@@ -400,6 +400,36 @@ def gloryhole():
     recipe("gloryhole", ["PPP", "P P", "PPP"], {"P": "dark_oak_planks"}, 1)
 
 
+def stall_window():
+    """The stall panel of the 1.67.0 clubs: a thin panel mid-block with a wide low window, for a body on the far side to show through."""
+    save(club_art.gloryhole_sheet(), "block", "stall_window.png")
+    model("stall_window", {"all": "stall_window"}, club_art.stall_window_elements())
+    facing_state("stall_window")
+    block_item("stall_window")
+    loot("stall_window")
+    recipe("stall_window", ["PPP", "P P", "PPP"], {"P": "spruce_planks"}, 1)
+
+
+def stall_ledge():
+    """The ledge behind a stall window, three quarters of a block high."""
+    save(club_art.gloryhole_sheet(), "block", "stall_ledge.png")
+    model("stall_ledge", {"all": "stall_ledge"}, club_art.stall_ledge_elements())
+    facing_state("stall_ledge")
+    block_item("stall_ledge")
+    loot("stall_ledge")
+    recipe("stall_ledge", ["PPP", "P P"], {"P": "spruce_planks"}, 1)
+
+
+def toilet():
+    """A porcelain toilet: bowl, seat, cistern."""
+    save(club_art.toilet_sheet(), "block", "toilet.png")
+    model("toilet", {"all": "toilet"}, club_art.toilet_elements())
+    facing_state("toilet")
+    block_item("toilet")
+    loot("toilet")
+    recipe("toilet", [" Q ", "QCQ", "QQQ"], {"Q": "quartz_block", "C": "cauldron"}, 1)
+
+
 def icon_item(name, sprite):
     """A 32x32 item icon from the shared pixel-art toolkit, with its generated-item model."""
     save(sprite.image(), "item", name + ".png")
@@ -456,6 +486,20 @@ NAMES = {
     "message.golfgti.streetwalker_refund": ("%s gives your emeralds back", "%s возвращает изумруды"),
     "message.golfgti.streetwalker_done": ("%s leaves you feeling wonderful", "После %s вы чувствуете себя прекрасно"),
     "block.golfgti.gloryhole": ("Stall Panel", "Перегородка с отверстием"),
+    "block.golfgti.stall_window": ("Stall Window Panel", "Перегородка с окном"),
+    "block.golfgti.stall_ledge": ("Stall Ledge", "Полка кабинки"),
+    "block.golfgti.toilet": ("Toilet", "Унитаз"),
+    "golfgti.dancer.bedroom": ("To the bedroom: %s emeralds", "В спальню: %s изумрудов"),
+    "message.golfgti.bedroom_follow": ("%s takes your hand: follow her to the bedroom", "%s берёт вас за руку: идите за ней в спальню"),
+    "message.golfgti.bedroom_none": ("This club has no bedroom", "В этом клубе нет спальни"),
+    "message.golfgti.bedroom_refund": ("%s could not take you there: your emeralds are back", "%s не смогла вас туда отвести: изумруды возвращены"),
+    "message.golfgti.stall_none": ("Nobody is free on the other side just now", "По ту сторону сейчас никого нет"),
+    "message.golfgti.stall_short": ("It costs %s emeralds", "Это стоит %s изумрудов"),
+    "message.golfgti.stall_refund": ("It did not come to anything: your emeralds are back", "Не вышло: изумруды возвращены"),
+    "golfgti.position.glory.0": ("From behind", "Сзади"),
+    "golfgti.position.glory.1": ("From behind, anal", "Сзади, в анус"),
+    "golfgti.position.glory.2": ("Your mouth on her", "Твой рот на ней"),
+    "golfgti.position.glory.3": ("Your hand on her", "Твоя рука на ней"),
     "key.golfgti.safeword": ("Safeword (ends any scene at once)", "Стоп-слово (мгновенно прекращает любую сцену)"),
     "golfgti.position.11.man": ("Tie them to the bed / untie", "Привязать к кровати / развязать"),
     "golfgti.position.11.woman": ("Tie them to the bed / untie", "Привязать к кровати / развязать"),
@@ -572,7 +616,7 @@ def names():
 def main():
     for build in (dealership_sign, price_board, key_cabinet, showroom_tile, tyre_stack, tool_chest, oil_drum, traffic_cone, roller_shutter,
                   unicorn_sign, dance_pole, velvet_rope, vip_room, stage_light, club_speaker, stage_curtain, gloryhole,
-                  car_dealer, garage_mechanic, bartender, dancer):
+                  stall_window, stall_ledge, toilet, car_dealer, garage_mechanic, bartender, dancer):
         build()
     for egg in ("car_dealer_spawn_egg", "garage_mechanic_spawn_egg", "bartender_spawn_egg", "dancer_spawn_egg", "streetwalker_spawn_egg"):
         write_json({"parent": "minecraft:item/template_spawn_egg"}, ASSETS, "models", "item", egg + ".json")
