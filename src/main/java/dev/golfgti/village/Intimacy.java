@@ -2,6 +2,7 @@ package dev.golfgti.village;
 
 import dev.golfgti.GolfGti;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -42,14 +44,12 @@ import net.minecraft.util.math.Vec3d;
  * Only ever between adults: whoever starts a scene sees to that.
  */
 public final class Intimacy {
-	/** The pose an entity is held in, 0 for none, in the low byte; above it the heading it is held at, in degrees, or {@link #ANY_WAY}. */
+	/** The pose an entity is held in, 0 for none, and what goes with it, as {@link PoseBits} has it. */
 	public static final AttachmentType<Integer> POSE = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("love_pose"));
 	/** 1 on a villager with its clothes off for as long as a scene lasts; on a player 1 for the man of the two and 2 for the woman. */
 	public static final AttachmentType<Integer> UNDRESSED = AttachmentRegistry.<Integer>builder()
 			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("undressed"));
-
-	private static final int ANY_WAY = 400;
 
 	public static final int KISS = 1;
 	/** Hand in hand: the other is on this one's right, or on its left. */
@@ -69,11 +69,34 @@ public final class Intimacy {
 	public static final int KNEEL_LOW = 13;
 	/** Standing with a mouth at her, her hips still and her hands on the head of the one who kneels to her. */
 	public static final int RECEIVE = 14;
+	/** On his back with her over him, head to feet: her mouth at his sex and his at hers or, if the one over him is a man, at his. */
+	public static final int SIXTY_UNDER = 15;
+	public static final int SIXTY_OVER = 16;
+	public static final int SIXTY_OVER_MAN = 17;
+	/** One standing with the other kneeling before them, a hand at their sex: a man's, or a woman's. */
+	public static final int STAND_ON_HIM = 18;
+	public static final int STAND_ON_HER = 19;
+	/** Kneeling tall before one standing, one hand at their sex: a man's, or a woman's. */
+	public static final int KNEEL_ON_HIM = 20;
+	public static final int KNEEL_ON_HER = 21;
+	/** Standing over one lying, wide-legged, to make water on them: a man holding his sex, or a woman squatting. */
+	public static final int STRADDLE_HIM = 22;
+	public static final int STRADDLE_HER = 23;
+	/** On his back for a sixty-nine with a dancer over him, his head thrown further back for her longer body. */
+	public static final int SIXTY_UNDER_BACK = 24;
 
-	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
-	public static final int POSITIONS = 5;
-	/** Set in {@link #POSE} above the heading where the player may ask. */
-	private static final int CHOICE = 1 << 20;
+	/**
+	 * The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them: their
+	 * mouth on you, your mouth on them, from behind, them astride you, you on top, a sixty-nine, their hand on you,
+	 * your hand on them, you making water on them, and them on you.
+	 */
+	public static final int POSITIONS = 10;
+	/**
+	 * When the last act of a scene began to build to its end, and what each of the two does in it, as {@link Pace#code}
+	 * has it; 0 where it is not building.
+	 */
+	public static final AttachmentType<Integer> CLIMAX = AttachmentRegistry.<Integer>builder()
+			.syncWith(PacketCodecs.VAR_INT, AttachmentSyncPredicate.all()).buildAndRegister(GolfGti.id("climax"));
 
 	/** Where the second of the two is put, the first being where the scene is: before it and facing it, before it with its back to it, over it, beside it, under it (the first turned about, over the second). */
 	public enum Place { FACING, FRONT, OVER, SIDE, UNDER }
@@ -128,6 +151,47 @@ public final class Intimacy {
 		return new Stage(ASLEEP, ASLEEP, Place.SIDE, 0.6, ticks);
 	}
 
+	/** Who he is with, as the fits of the acts have it: a dancer at her build, or a villager at the size drawn. */
+	private static ActFit.Subject subject(LivingEntity body) {
+		if (body instanceof DancerEntity dancer) {
+			return ActFit.Subject.dancer(Figure.of(dancer.look()));
+		}
+		return ActFit.Subject.folk(size(body), male(body));
+	}
+
+	/** Head to feet: he on his back, they over him, each mouth at the other's sex. */
+	public static Stage sixtyNine(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(ActFit.sixtyUnder(with), ActFit.sixtyOver(with), Place.FRONT, ActFit.sixtyApart(with), ticks);
+	}
+
+	/** He stands and they kneel before him, a hand on his sex. */
+	public static Stage handOnHim(int ticks) {
+		return new Stage(STAND_ON_HIM, KNEEL_ON_HIM, Place.FACING, ActFit.handOnHimApart(), ticks);
+	}
+
+	/** He kneels before them as they stand, a hand on their sex. */
+	public static Stage handOnThem(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(ActFit.kneelPose(with.man()), ActFit.standPose(with.man()), Place.FACING, ActFit.handOnThemApart(with), ticks);
+	}
+
+	/** He stands over them as they lie, and makes water on them. */
+	public static Stage waterOnThem(LivingEntity hers, int ticks) {
+		return new Stage(STRADDLE_HIM, LYING, Place.FRONT, ActFit.waterOnThemApart(subject(hers)), ticks);
+	}
+
+	/** He lies and they stand or squat over him, and make water on him. */
+	public static Stage waterOnHim(LivingEntity hers, int ticks) {
+		ActFit.Subject with = subject(hers);
+		return new Stage(LYING, ActFit.straddlePose(with), Place.FRONT, ActFit.waterOnHimApart(with), ticks);
+	}
+
+	/** Who an act brings to the end of it: the first of the two, the second or both; none where it is not one that does. */
+	private static int climaxers(Stage stage) {
+		return ActFit.climaxers(stage.his(), stage.hers());
+	}
+
 	/** A man, whichever part in a scene is his: the player always, a villager as it was born. */
 	private static boolean male(LivingEntity body) {
 		return body instanceof PlayerEntity || body instanceof VillagerEntity && !Person.female(body);
@@ -153,6 +217,11 @@ public final class Intimacy {
 		boolean choice;
 		boolean stripped;
 		boolean rest;
+		/** The act that builds to a climax, or -1; once it has begun to build, the ticks it has been building. */
+		int finale = -1;
+		boolean risen;
+		int rise;
+		int risingFrom;
 		int hisCostume = -1;
 		int hersCostume = -1;
 		Consumer<Boolean> after;
@@ -171,22 +240,26 @@ public final class Intimacy {
 	}
 
 	public static int pose(Entity entity) {
-		return entity.getAttachedOrElse(POSE, 0) & 0xFF;
+		return PoseBits.pose(entity.getAttachedOrElse(POSE, 0));
 	}
 
 	/** The heading an entity in a pose is to be drawn at, whichever way it has turned since; NaN if it is free to turn. */
 	public static float heading(Entity entity) {
-		int way = entity.getAttachedOrElse(POSE, 0) >>> 8 & 0x1FF;
-		return way >= 360 ? Float.NaN : way;
+		return PoseBits.heading(entity.getAttachedOrElse(POSE, 0));
 	}
 
 	/** Whether the player in this pose may ask for a position. */
 	public static boolean choosing(Entity entity) {
-		return (entity.getAttachedOrElse(POSE, 0) & CHOICE) != 0;
+		return PoseBits.choosing(entity.getAttachedOrElse(POSE, 0));
 	}
 
-	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice) {
-		body.setAttached(POSE, pose | (rooted ? Math.floorMod(Math.round(yaw), 360) : ANY_WAY) << 8 | (choice ? CHOICE : 0));
+	/** Whether the other of the two, for a player who may ask for a position, is a woman: what the menu calls the acts by. */
+	public static boolean partnerIsWoman(Entity entity) {
+		return PoseBits.woman(entity.getAttachedOrElse(POSE, 0));
+	}
+
+	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice, boolean woman) {
+		body.setAttached(POSE, PoseBits.pack(pose, rooted, yaw, choice, woman));
 	}
 
 	public static boolean undressed(Entity entity) {
@@ -198,10 +271,18 @@ public final class Intimacy {
 		return entity.getAttachedOrElse(UNDRESSED, 0) == 1;
 	}
 
-	/** Undressed and at it, not asleep after. */
+	/** Undressed and at it, not asleep after, nor making water. */
 	public static boolean roused(Entity entity) {
 		int pose = pose(entity);
-		return undressed(entity) && pose != 0 && pose != ASLEEP;
+		return undressed(entity) && pose != 0 && pose != ASLEEP && !ActFit.passing(pose);
+	}
+
+	/** How a man's sex is turned in a pose: up and out when he is roused, held out before him to make water, else hanging. */
+	public static float sexTurn(Entity entity) {
+		if (roused(entity)) {
+			return FolkPose.ERECT;
+		}
+		return undressed(entity) && ActFit.passing(pose(entity)) ? FolkActs.HELD : FolkPose.HANGING;
 	}
 
 	public static boolean busy(LivingEntity entity) {
@@ -240,6 +321,7 @@ public final class Intimacy {
 			scene.stages = all;
 			scene.rest = true;
 			scene.choice = his instanceof ServerPlayerEntity || hers instanceof ServerPlayerEntity;
+			arrange(scene);
 			toBed(scene);
 			for (LivingEntity each : List.of(his, hers)) {
 				if (each instanceof ServerPlayerEntity player) {
@@ -277,31 +359,65 @@ public final class Intimacy {
 		scene.bed = true;
 	}
 
+	/**
+	 * The last act, if it is one that brings someone to the end of it, is lengthened by the climax and the time the two
+	 * are spent after; the climax is what the rest of it builds to.
+	 */
+	private static void arrange(Scene scene) {
+		scene.finale = -1;
+		int last = scene.stages.size() - (scene.rest ? 2 : 1);
+		if (!scene.undress || !scene.rooted || last < 0 || climaxers(scene.stages.get(last)) == 0) {
+			return;
+		}
+		List<Stage> all = new ArrayList<>(scene.stages);
+		Stage act = all.get(last);
+		all.set(last, new Stage(act.his(), act.hers(), act.place(), act.apart(), act.ticks() + Pace.EXTRA));
+		scene.stages = all;
+		scene.finale = last;
+	}
+
+	/** The act a player in a scene may ask for by its number, for who they are with; null where it is none that applies to them. */
+	private static Stage act(int position, LivingEntity with, int ticks) {
+		return switch (position) {
+			case 0 -> oral(with, ticks);
+			case 1 -> licking(with, ticks);
+			case 2 -> behind(with, ticks);
+			case 3 -> astride(ticks);
+			case 4 -> missionary(ticks);
+			case 5 -> sixtyNine(with, ticks);
+			case 6 -> handOnHim(ticks);
+			case 7 -> handOnThem(with, ticks);
+			case 8 -> waterOnThem(with, ticks);
+			case 9 -> waterOnHim(with, ticks);
+			default -> null;
+		};
+	}
+
 	/** The player in a scene asks for one of the positions: the time that was left is spent in it. */
 	public static void choose(ServerPlayerEntity player, int position) {
 		Scene scene = BUSY.get(player);
-		if (scene == null || !scene.choice || scene.stage < 0 || scene.stage >= scene.stages.size() - 1) {
+		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
+		if (scene == null || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
+				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
 			return;
 		}
 		int ticks = scene.left;
 		for (int i = scene.stage + 1; i < scene.stages.size() - 1; i++) {
 			ticks += scene.stages.get(i).ticks();
 		}
+		// The time added for the climax is added again to what is chosen, not spent
+		if (scene.finale >= scene.stage) {
+			ticks -= Pace.EXTRA;
+		}
 		if (ticks < 20) {
 			return;
 		}
-		Stage chosen = switch (position) {
-			case 0 -> oral(scene.hers, ticks);
-			case 1 -> licking(scene.hers, ticks);
-			case 2 -> behind(scene.hers, ticks);
-			case 3 -> astride(ticks);
-			case 4 -> missionary(ticks);
-			default -> null;
-		};
+		Stage chosen = act(position, scene.hers, ticks);
 		if (chosen == null) {
 			return;
 		}
 		scene.stages = List.of(chosen, scene.stages.get(scene.stages.size() - 1));
+		arrange(scene);
 		scene.stage = -1;
 		scene.left = 0;
 	}
@@ -330,10 +446,22 @@ public final class Intimacy {
 	}
 
 	private static void sound(Scene scene, SoundEvent sound, float volume) {
-		scene.his.getWorld().playSound(null, scene.at.x, scene.at.y + 0.8, scene.at.z, sound, SoundCategory.NEUTRAL, volume, 0.92f + 0.16f * scene.his.getRandom().nextFloat());
+		sound(scene, sound, volume, 1f);
 	}
 
-	/** What is to be heard of them: kisses, then breath in time with them, a voice now and then, and the bed. */
+	private static void sound(Scene scene, SoundEvent sound, float volume, float pitch) {
+		scene.his.getWorld().playSound(null, scene.at.x, scene.at.y + 0.8, scene.at.z, sound, SoundCategory.NEUTRAL, volume, pitch * (0.92f + 0.16f * scene.his.getRandom().nextFloat()));
+	}
+
+	/** How worked up the two are: nought until the last act begins to build to its end, then up to one. */
+	private static float arousal(Scene scene) {
+		return scene.risen ? Pace.arousal(scene.age - scene.risingFrom, scene.rise) : 0f;
+	}
+
+	/**
+	 * What is to be heard of them: kisses, then breath in time with them, a voice now and then, and the bed. As they
+	 * build to the end the breath comes closer and louder and the voices more often.
+	 */
 	private static void sounds(Scene scene, Stage stage) {
 		if (stage.his() == ASLEEP) {
 			return;
@@ -344,21 +472,165 @@ public final class Intimacy {
 			}
 			return;
 		}
-		if (!scene.stripped || scene.age % 15 != 0) {
+		float worked = arousal(scene);
+		int every = 15 - Math.round(8 * worked);
+		if (!scene.stripped || scene.age % every != 0) {
 			return;
 		}
-		sound(scene, GolfGti.LOVE_BREATH, 0.45f);
+		sound(scene, GolfGti.LOVE_BREATH, 0.45f + 0.4f * worked, 1f + 0.12f * worked);
 		if (scene.bed) {
-			sound(scene, GolfGti.BED_CREAK, 0.4f);
+			sound(scene, GolfGti.BED_CREAK, 0.4f + 0.2f * worked);
+		}
+		if (ActFit.passing(stage.his()) || stage.hers() == STRADDLE_HER || stage.hers() == STRADDLE_HIM) {
+			return;
 		}
 		// Whoever has their mouth full is not the one heard
-		boolean hers = stage.hers() != KNEEL;
-		boolean his = stage.his() != KNEEL_LOW && stage.his() != KNEEL;
-		int turn = scene.his.getRandom().nextInt(6);
+		boolean hers = stage.hers() != KNEEL && stage.hers() != SIXTY_OVER && stage.hers() != SIXTY_OVER_MAN;
+		boolean his = stage.his() != KNEEL_LOW && stage.his() != KNEEL && stage.his() != SIXTY_UNDER && stage.his() != SIXTY_UNDER_BACK;
+		int turn = scene.his.getRandom().nextInt(6 - Math.round(3 * worked));
 		if (hers && turn < 2) {
-			sound(scene, male(scene.hers) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.6f);
+			sound(scene, male(scene.hers) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.6f + 0.3f * worked, 1f + 0.1f * worked);
 		} else if (his && turn == 2) {
-			sound(scene, male(scene.his) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.5f);
+			sound(scene, male(scene.his) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.5f + 0.3f * worked, 1f + 0.1f * worked);
+		}
+	}
+
+	/** Where one of the two is and the way it faces: a point of its own, as height, how far before it and how far to its left, is in the world by it. */
+	private record Spot(Vec3d at, float yaw) {
+		Vec3d of(double[] p) {
+			float rad = this.yaw * MathHelper.RADIANS_PER_DEGREE;
+			return new Vec3d(this.at.x - MathHelper.sin(rad) * p[1] + MathHelper.cos(rad) * p[2], this.at.y + p[0], this.at.z + MathHelper.cos(rad) * p[1] + MathHelper.sin(rad) * p[2]);
+		}
+	}
+
+	/** How big a body is drawn, a dancer by her height. */
+	private static float drawn(LivingEntity body) {
+		return body instanceof DancerEntity dancer ? Figure.of(dancer.look()).height() : size(body);
+	}
+
+	private static double[] array(Vec3d v) {
+		return new double[] {v.x, v.y, v.z};
+	}
+
+	/** The time of the stroke, as the clients keep it. */
+	private static float timeOf(ServerWorld world) {
+		return world.getTime() % 24000;
+	}
+
+	// ---------------------------------------------------------------- water
+
+	/** Bursts of water across an act, and how long each lasts. */
+	private static final int BURSTS = 3, BURST = 70;
+
+	/**
+	 * One makes water on the other lying: three bursts across the act, each a stream of droplets from the one, in an
+	 * arc, onto the chest of the other, with the splash and the sound of it where it lands.
+	 */
+	private static void water(Scene scene, Stage stage, ServerWorld world, Spot one, Spot other) {
+		boolean onThem = ActFit.passing(stage.his());
+		LivingEntity giving = onThem ? scene.his : scene.hers;
+		LivingEntity taking = onThem ? scene.hers : scene.his;
+		Spot from = onThem ? one : other;
+		Spot to = onThem ? other : one;
+		int into = stage.ticks() - scene.left;
+		int length = Math.min(BURST, stage.ticks() / 4);
+		int within = -1;
+		for (int burst = 0; burst < BURSTS; burst++) {
+			int start = stage.ticks() * (2 * burst + 1) / (2 * BURSTS) - length / 2;
+			if (into >= start && into < start + length) {
+				within = into - start;
+			}
+		}
+		if (within < 0) {
+			return;
+		}
+		Vec3d at = from.of(ActFit.spout(onThem ? stage.his() : stage.hers(), subject(giving)));
+		Vec3d goal = to.of(ActFit.lyingChest(subject(taking)));
+		net.minecraft.util.math.random.Random random = giving.getRandom();
+		for (int i = 0; i < 2; i++) {
+			Vec3d aim = goal.add((random.nextDouble() - 0.5) * 0.12, 0, (random.nextDouble() - 0.5) * 0.12);
+			double[] v = Stream.launch(array(at), array(aim), Stream.FLIGHT);
+			world.spawnParticles(GolfGti.STREAM, at.x, at.y, at.z, 0, v[0], v[1], v[2], 1.0);
+		}
+		if (within % 3 == 0) {
+			world.spawnParticles(ParticleTypes.SPLASH, goal.x, goal.y + 0.02, goal.z, 3, 0.07, 0.0, 0.07, 0.0);
+			world.spawnParticles(GolfGti.STREAM, goal.x, goal.y + 0.02, goal.z, 0, (random.nextDouble() - 0.5) * 0.08, 0.07 + random.nextDouble() * 0.04, (random.nextDouble() - 0.5) * 0.08, 1.0);
+		}
+		if (within == 0) {
+			world.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_PLAYER_SPLASH, SoundCategory.NEUTRAL, 0.3f, 1.4f);
+		}
+		if (within % 4 == 0) {
+			world.playSound(null, goal.x, goal.y, goal.z, SoundEvents.BLOCK_POINTED_DRIPSTONE_DRIP_WATER, SoundCategory.NEUTRAL, 0.6f, 0.9f + 0.2f * random.nextFloat());
+		}
+	}
+
+	// ---------------------------------------------------------------- the climax
+
+	/** The ticks in the climax of a man's spurts, counted from where it begins. */
+	private static final int[] SPURTS = {4, 15, 27, 39, 50};
+
+	/** Where what a man spills lands, on the other as they are in the position: the mouth of one at his sex, the belly of one over or under him, the back of one on all fours. */
+	private static double[] landing(int pose, float scale) {
+		float[] rig = FolkPose.rig(pose, 0f, scale);
+		return switch (pose) {
+			case KNEEL, SIXTY_OVER, SIXTY_OVER_MAN, SIXTY_UNDER, SIXTY_UNDER_BACK -> FolkPose.mouth(rig, scale);
+			case BENT -> FolkActs.back(rig, scale);
+			default -> FolkActs.belly(rig, scale);
+		};
+	}
+
+	/**
+	 * The last act builds to its end: from the tick the rise begins it is told to both, so that both figures and every
+	 * client quicken and deepen together, and then whoever the act is for climaxes.
+	 */
+	private static void building(Scene scene, Stage stage, ServerWorld world, Spot one, Spot other) {
+		int base = stage.ticks() - Pace.EXTRA;
+		int rise = Pace.riseFor(base);
+		int tau = stage.ticks() - scene.left - (base - rise);
+		if (tau < 0) {
+			return;
+		}
+		int who = climaxers(stage);
+		if (!scene.risen) {
+			scene.risen = true;
+			scene.rise = rise;
+			scene.risingFrom = scene.age;
+			scene.his.setAttached(CLIMAX, Pace.code(world.getTime(), rise, (who & Pace.HIS) != 0, (who & Pace.HERS) != 0));
+			scene.hers.setAttached(CLIMAX, Pace.code(world.getTime(), rise, (who & Pace.HERS) != 0, (who & Pace.HIS) != 0));
+		}
+		int c = tau - rise;
+		if (c < 0 || c >= Pace.CLIMAX) {
+			return;
+		}
+		float stroke = Pace.stroke(timeOf(world), tau, rise);
+		for (int side = 0; side < 2; side++) {
+			if ((who & (side == 0 ? Pace.HIS : Pace.HERS)) == 0) {
+				continue;
+			}
+			LivingEntity body = side == 0 ? scene.his : scene.hers;
+			LivingEntity with = side == 0 ? scene.hers : scene.his;
+			Spot spot = side == 0 ? one : other;
+			Spot beside = side == 0 ? other : one;
+			boolean man = male(body);
+			if (c == 2 || c == 22 || c == 42) {
+				sound(scene, man ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, c == 2 ? 1.0f : 0.8f, 1.1f);
+			}
+			if (c == 2 || c == 32) {
+				world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 1.9, scene.at.z, 4, 0.35, 0.15, 0.35, 0.0);
+			}
+			if (!man || Arrays.binarySearch(SPURTS, c) < 0) {
+				continue;
+			}
+			int pose = side == 0 ? stage.his() : stage.hers();
+			int theirs = side == 0 ? stage.hers() : stage.his();
+			Vec3d tip = spot.of(ActFit.tip(pose, stroke, size(body)));
+			Vec3d goal = beside.of(landing(theirs, drawn(with)));
+			net.minecraft.util.math.random.Random random = body.getRandom();
+			for (int i = 0; i < 6; i++) {
+				Vec3d aim = goal.add((random.nextDouble() - 0.5) * 0.08, (random.nextDouble() - 0.5) * 0.06, (random.nextDouble() - 0.5) * 0.08);
+				double[] v = Stream.launch(array(tip), array(aim), Stream.FLIGHT);
+				world.spawnParticles(GolfGti.SPURT, tip.x, tip.y, tip.z, 0, v[0], v[1], v[2], 1.0);
+			}
 		}
 	}
 
@@ -402,8 +674,12 @@ public final class Intimacy {
 				strip(his, male(his));
 				strip(hers, male(hers));
 			}
-			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick);
-			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick);
+			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick, Person.female(hers));
+			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick, Person.female(his));
+			// Each act has its own end to build to
+			scene.risen = false;
+			his.removeAttached(CLIMAX);
+			hers.removeAttached(CLIMAX);
 			entered = true;
 			scene.hisFrom = his.getPos();
 			scene.hersFrom = hers.getPos();
@@ -427,16 +703,27 @@ public final class Intimacy {
 			default -> scene.at;
 		};
 		scene.moved++;
-		hold(his, eased(scene, his, scene.hisFrom, first), under ? yaw + 180f : yaw, entered, low);
+		float hisYaw = under ? yaw + 180f : yaw;
+		float hersYaw = turned ? yaw + 180f : yaw;
+		hold(his, eased(scene, his, scene.hisFrom, first), hisYaw, entered, low);
 		Vec3d second = switch (stage.place()) {
 			case FACING -> first.add(ahead.multiply(stage.apart()));
 			case FRONT -> scene.at.add(ahead.multiply(stage.apart()));
 			case OVER, UNDER -> scene.at;
 			default -> scene.at.add(right.multiply(stage.apart() / 2));
 		};
-		hold(hers, eased(scene, hers, scene.hersFrom, second), turned ? yaw + 180f : yaw, entered, low);
+		hold(hers, eased(scene, hers, scene.hersFrom, second), hersYaw, entered, low);
 		if (scene.age % 25 == 0 && stage.his() != ASLEEP && his.getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 2.0, scene.at.z, 1, 0.3, 0.15, 0.3, 0.0);
+		}
+		if (his.getWorld() instanceof ServerWorld world && scene.stripped) {
+			Spot one = new Spot(first, hisYaw);
+			Spot other = new Spot(second, hersYaw);
+			if (ActFit.passing(stage.his()) || stage.hers() == STRADDLE_HER || stage.hers() == STRADDLE_HIM) {
+				water(scene, stage, world, one, other);
+			} else if (scene.stage == scene.finale) {
+				building(scene, stage, world, one, other);
+			}
 		}
 		sounds(scene, stage);
 	}
@@ -454,7 +741,7 @@ public final class Intimacy {
 	}
 
 	private static boolean lying(int pose) {
-		return pose == LYING || pose == ASLEEP || pose == ASTRIDE || pose == OVER || pose == SPREAD;
+		return pose == LYING || pose == ASLEEP || pose == ASTRIDE || pose == OVER || pose == SPREAD || pose == SIXTY_UNDER || pose == SIXTY_UNDER_BACK;
 	}
 
 	/** Keeps one of the two where the stage has it. A player is put there once and then kept from walking off. */
@@ -488,6 +775,8 @@ public final class Intimacy {
 		BUSY.remove(scene.his);
 		BUSY.remove(scene.hers);
 		scene.his.removeAttached(POSE);
+		scene.his.removeAttached(CLIMAX);
+		scene.hers.removeAttached(CLIMAX);
 		scene.hers.removeAttached(POSE);
 		if (scene.undress) {
 			dress(scene.his, scene.hisCostume);

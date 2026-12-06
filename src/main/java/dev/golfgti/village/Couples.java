@@ -124,6 +124,19 @@ public final class Couples {
 		return !world.isSkyVisible(villager.getBlockPos().up());
 	}
 
+	/**
+	 * What a couple of whom the first is a man have of each other: from behind, then she astride him; or the two head to
+	 * feet; or her hand on him first. The sixty-nine is not for an old man, who lies at another size than the fit is for.
+	 */
+	private static List<Intimacy.Stage> acts(VillagerEntity he, VillagerEntity she) {
+		int which = he.getRandom().nextInt(Person.elder(he) ? 2 : 3);
+		return switch (which) {
+			case 1 -> List.of(Intimacy.kiss(50), Intimacy.handOnHim(130), Intimacy.behind(she, 150));
+			case 2 -> List.of(Intimacy.kiss(50), Intimacy.sixtyNine(she, 240));
+			default -> List.of(Intimacy.kiss(50), Intimacy.behind(she, 150), Intimacy.astride(170));
+		};
+	}
+
 	private static void together(ServerWorld world, VillagerEntity he, VillagerEntity she) {
 		long now = world.getTime();
 		long hour = world.getTimeOfDay() % 24000;
@@ -143,8 +156,7 @@ public final class Couples {
 					she.wakeUp();
 				}
 				// Two women have their mouths for each other
-				List<Intimacy.Stage> stages = Person.female(he) ? List.of(Intimacy.kiss(50), Intimacy.licking(she, 320))
-						: List.of(Intimacy.kiss(50), Intimacy.behind(she, 150), Intimacy.astride(170));
+				List<Intimacy.Stage> stages = Person.female(he) ? List.of(Intimacy.kiss(50), Intimacy.licking(she, 320)) : acts(he, she);
 				if (Intimacy.begin(he, she, stages, true, true, null)) {
 					LOVED_ON.put(he, day);
 				}
