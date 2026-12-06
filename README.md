@@ -303,6 +303,9 @@ is not used up. Using the rope without a pass says where to get one.
   **Use** during it asks how to go on: her mouth on him, his on her, from behind, her astride, or him on top;
   the time that was left is spent that way. With a free bed within three blocks it happens on the bed. And it
   is heard: kisses, breath, a voice now and then, and the bed creaking.
+- Since 1.60.2 the two of a scene meet where they should in every position: whoever kneels sits low and leans
+  in until the mouth is there, a dancer by as much as her height asks; from behind, astride and on top their
+  hips are together; a dancer under him has her legs up about him, and lies down beside him after.
 - Since 1.59.0 a grown villager can be **courted**: sneak and use one, empty-handed or with a gift. Talking
   (once in a while) and gifts (flowers, sweets, emeralds, a diamond best of all) raise how much it likes you,
   shown in hearts. At 30 it will kiss you, at 60 make love with you under a roof, and at 90, asked with a

@@ -64,6 +64,10 @@ public final class Intimacy {
 	/** Face down over one lying under, and that one, on its back with its legs up about the other. */
 	public static final int OVER = 11;
 	public static final int SPREAD = 12;
+	/** On his knees and bowed low before her as she stands, his mouth to her. */
+	public static final int KNEEL_LOW = 13;
+	/** Standing behind one bent over, his feet apart so that he is no higher than she. */
+	public static final int STAND_BEHIND = 14;
 
 	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
 	public static final int POSITIONS = 5;
@@ -84,13 +88,14 @@ public final class Intimacy {
 		return new Stage(HAND_RIGHT, HAND_LEFT, Place.SIDE, 0.75, ticks);
 	}
 
-	public static Stage oral(int ticks) {
-		return new Stage(STAND, KNEEL, Place.FACING, 0.55, ticks);
+	/** She kneels to him, as far off as her mouth reaches: a dancer, who is the taller, sits back on her heels. */
+	public static Stage oral(LivingEntity hers, int ticks) {
+		return new Stage(STAND, KNEEL, Place.FACING, hers instanceof DancerEntity dancer ? SceneFit.oralApart(Figure.of(dancer.look()).height()) : 0.84, ticks);
 	}
 
 	/** A dancer goes down on all fours and he kneels behind her; a villager, who has no knees to bend, bends over and he stands. */
 	public static Stage behind(LivingEntity hers, int ticks) {
-		return hers instanceof DancerEntity ? new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.6, ticks) : new Stage(STAND, BENT, Place.FRONT, 0.5, ticks);
+		return hers instanceof DancerEntity ? new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.18, ticks) : new Stage(STAND_BEHIND, BENT, Place.FRONT, 0.18, ticks);
 	}
 
 	public static Stage astride(int ticks) {
@@ -98,8 +103,8 @@ public final class Intimacy {
 	}
 
 	/** He kneels to her. */
-	public static Stage licking(int ticks) {
-		return new Stage(KNEEL, STAND, Place.FACING, 0.55, ticks);
+	public static Stage licking(LivingEntity hers, int ticks) {
+		return new Stage(KNEEL_LOW, STAND, Place.FACING, hers instanceof DancerEntity ? 0.915 : 0.885, ticks);
 	}
 
 	public static Stage missionary(int ticks) {
@@ -264,8 +269,8 @@ public final class Intimacy {
 			return;
 		}
 		Stage chosen = switch (position) {
-			case 0 -> oral(ticks);
-			case 1 -> licking(ticks);
+			case 0 -> oral(scene.hers, ticks);
+			case 1 -> licking(scene.hers, ticks);
 			case 2 -> behind(scene.hers, ticks);
 			case 3 -> astride(ticks);
 			case 4 -> missionary(ticks);
@@ -326,7 +331,7 @@ public final class Intimacy {
 		}
 		// Whoever has their mouth full is not the one heard
 		boolean hers = stage.hers() != KNEEL;
-		boolean his = stage.his() != KNEEL;
+		boolean his = stage.his() != KNEEL_LOW;
 		int turn = scene.his.getRandom().nextInt(6);
 		if (hers && turn < 2) {
 			sound(scene, GolfGti.LOVE_MOAN_F, 0.6f);
@@ -389,10 +394,15 @@ public final class Intimacy {
 		Vec3d right = new Vec3d(-MathHelper.cos(rad), 0, -MathHelper.sin(rad));
 		boolean low = lying(stage.his()) || lying(stage.hers());
 		boolean under = stage.place() == Place.UNDER;
-		Vec3d first = stage.place() == Place.SIDE ? scene.at.subtract(right.multiply(stage.apart() / 2)) : scene.at;
+		// Two facing each other from far off share the room between them, so that on a bed neither is out over its end
+		Vec3d first = switch (stage.place()) {
+			case SIDE -> scene.at.subtract(right.multiply(stage.apart() / 2));
+			case FACING -> scene.at.subtract(ahead.multiply(Math.max(0, stage.apart() - 0.6) / 2));
+			default -> scene.at;
+		};
 		hold(his, first, under ? yaw + 180f : yaw, entered, low);
 		switch (stage.place()) {
-			case FACING -> hold(hers, scene.at.add(ahead.multiply(stage.apart())), yaw + 180f, entered, low);
+			case FACING -> hold(hers, first.add(ahead.multiply(stage.apart())), yaw + 180f, entered, low);
 			case FRONT -> hold(hers, scene.at.add(ahead.multiply(stage.apart())), yaw, entered, low);
 			case OVER -> hold(hers, scene.at, yaw + 180f, entered, low);
 			case UNDER -> hold(hers, scene.at, yaw, entered, low);

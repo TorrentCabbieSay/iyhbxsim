@@ -1124,3 +1124,16 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - 1.60.1: the nude dancer sheets have an anus: `dancer_art.skin` paints it on the faces of the two buttocks that
   face each other, at the edge next her body (half on each), and the cleft's shadow now deepens toward the body
   rather than away from it. Checked on the sheet, not in game.
+- 1.60.2: the two of a scene now meet. Before, in no position did a mouth or a sex reach the other (0.2 to 0.5
+  of a block short; at `oral` a dancer's head was level with his chest). `SceneFit` (main, tested) has the
+  heights the kneeless figures fix (`HIS_HEIGHT`, `HER_HEIGHT`, `LYING_LOW/HIGH`) and bends a dancer to them by
+  her `Figure.height`: `kneelLean`/`oralApart` (she sits on her heels and leans until her mouth is at his sex;
+  the stage's `apart` follows), `squat` (standing over him), `astrideThigh` (knees on the ground, hips between
+  the root of his sex and its tip). `oral` and `licking` now take `hers`. New poses `KNEEL_LOW` (he bows to her
+  at `licking`) and `STAND_BEHIND` (feet apart behind a villager bent over). `LovePose`: the kneeling ones lean
+  from the hips, `LYING` and `OVER` are shifted so his sex is on the scene's axis, `OVER`'s feet reach the
+  ground. `DancerModel.love`: `SPREAD` had her thighs at -0.9 from straight down, which with her hips on the
+  ground put her legs under it (they hang from `base`, not from her back): now -2.4; and she has a pose for
+  `LYING`/`ASLEEP`, where she used to stand in `embrace` beside him lying. Two facing far apart are centred on
+  the scene (`Intimacy.run`). Every number was worked out by forward kinematics of both models outside the
+  game (at rest within 0.05 of a block for every look); none of it has been seen in game.

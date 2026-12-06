@@ -10,6 +10,7 @@ import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
@@ -21,6 +22,8 @@ public final class LovePose {
 	/** Entities the local player is kept from being pushed about by, while they are in a pose. */
 	private static final Map<Entity, Boolean> GHOSTS = new WeakHashMap<>();
 	private static Perspective before;
+	/** How far back the legs of one on its knees lie, there being no knees to bend, and how far forward he bows who kneels to her, in degrees. */
+	private static final float FOLDED = 1.35f, LOW_LEAN = 70.2f;
 
 	private LovePose() {
 	}
@@ -48,16 +51,36 @@ public final class LovePose {
 		}
 		float beat = beat(time(entity, tickDelta));
 		switch (pose) {
-			case Intimacy.KNEEL -> matrices.translate(0f, -0.3f, 0.02f * beat);
-			case Intimacy.KNEEL_BEHIND -> matrices.translate(0f, -0.3f, -0.06f * beat);
-			case Intimacy.STAND -> matrices.translate(0f, 0f, -0.06f * beat);
+			case Intimacy.KNEEL -> {
+				// Down on her folded legs and leaning to him from the hips, her mouth at his sex; a player is a little
+				// the taller and kneels as much the further off
+				matrices.translate(0f, 0.28f, entity instanceof PlayerEntity ? 0.06f : 0f);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-kneelLean(entity)));
+				matrices.translate(0f, -0.7f, 0f);
+			}
+			case Intimacy.KNEEL_LOW -> {
+				// As low, and bowed until his mouth is between her legs
+				matrices.translate(0f, 0.277f, 0f);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-LOW_LEAN));
+				matrices.translate(0f, -0.7f, 0f);
+			}
+			// His sex as high as hers is on all fours before him
+			case Intimacy.KNEEL_BEHIND -> matrices.translate(0f, -0.44f, -0.05f * beat);
+			case Intimacy.STAND -> matrices.translate(0f, 0f, -0.04f * beat);
+			// Lower by what his feet apart take off his height
+			case Intimacy.STAND_BEHIND -> matrices.translate(0f, -0.11f, -0.05f * beat);
 			case Intimacy.BENT -> {
 				// Bent over at the hips, which stay where they were
-				matrices.translate(0f, 0.7f, 0.03f * beat);
+				matrices.translate(0f, 0.7f, 0.02f * beat);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-78f));
 				matrices.translate(0f, -0.7f, 0f);
 			}
-			case Intimacy.LYING, Intimacy.ASLEEP -> {
+			case Intimacy.LYING -> {
+				// On his back, his sex where he stood: under the one astride him
+				matrices.translate(0f, 0.13f, -0.74f);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
+			}
+			case Intimacy.ASLEEP -> {
 				// On its back, its hips where it stood
 				matrices.translate(0f, 0.13f, -0.7f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
@@ -67,16 +90,22 @@ public final class LovePose {
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
 			}
 			case Intimacy.OVER -> {
-				// Face down over the one under, held off on its arms, its hips to theirs
-				matrices.translate(0f, -0.32f - 0.04f * beat, -0.05f * beat);
+				// Face down over the one under, held off on its arms, back from her by what brings his sex to hers
+				matrices.translate(0f, -0.34f - 0.04f * beat, 0.15f - 0.05f * beat);
 				matrices.translate(0f, 0.7f, 0f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-74f));
 				matrices.translate(0f, -0.7f, 0f);
 			}
-			case Intimacy.ASTRIDE -> matrices.translate(0f, -0.4f + 0.07f * beat, 0f);
+			// From short of the tip of his sex down to its root
+			case Intimacy.ASTRIDE -> matrices.translate(0f, -0.39f + 0.04f * beat, 0f);
 			default -> {
 			}
 		}
+	}
+
+	/** How far forward, in degrees, one kneeling to him leans: the taller the further. */
+	private static float kneelLean(Entity entity) {
+		return entity instanceof PlayerEntity ? 43.5f : 40.5f;
 	}
 
 	/** Called once the model is posed. */
@@ -117,24 +146,51 @@ public final class LovePose {
 				model.head.yaw = -0.35f;
 			}
 			case Intimacy.KNEEL -> {
-				model.rightLeg.pitch = 1.0f;
-				model.leftLeg.pitch = 1.0f;
-				model.rightArm.pitch = -1.0f;
-				model.leftArm.pitch = -1.0f;
+				// Her legs folded back under her, her hands on his hips, her face to his sex
+				float lean = kneelLean(entity) * MathHelper.RADIANS_PER_DEGREE;
+				model.rightLeg.pitch = FOLDED - lean;
+				model.leftLeg.pitch = FOLDED - lean;
+				model.rightArm.pitch = -2.0f;
+				model.leftArm.pitch = -2.0f;
 				model.rightArm.yaw = -0.2f;
 				model.leftArm.yaw = 0.2f;
-				model.head.pitch = 0.05f + 0.14f * beat;
+				model.head.pitch = 0.3f - lean + 0.1f * beat;
+				model.head.yaw = 0f;
+			}
+			case Intimacy.KNEEL_LOW -> {
+				// Bowed before her, his hands at her legs, his head thrown back to her
+				float lean = LOW_LEAN * MathHelper.RADIANS_PER_DEGREE;
+				model.rightLeg.pitch = FOLDED - lean;
+				model.leftLeg.pitch = FOLDED - lean;
+				model.rightArm.pitch = -2.1f;
+				model.leftArm.pitch = -2.1f;
+				model.rightArm.yaw = -0.2f;
+				model.leftArm.yaw = 0.2f;
+				model.head.pitch = -0.35f - lean + 0.06f * beat;
 				model.head.yaw = 0f;
 			}
 			case Intimacy.KNEEL_BEHIND -> {
-				model.rightLeg.pitch = 1.0f;
-				model.leftLeg.pitch = 1.0f;
-				model.rightArm.pitch = -0.9f;
-				model.leftArm.pitch = -0.9f;
+				model.rightLeg.pitch = FOLDED;
+				model.leftLeg.pitch = FOLDED;
+				model.rightArm.pitch = -0.5f;
+				model.leftArm.pitch = -0.5f;
 				model.head.pitch = 0.35f;
 				model.head.yaw = 0f;
 			}
 			case Intimacy.STAND -> {
+				model.rightArm.pitch = -0.75f;
+				model.leftArm.pitch = -0.75f;
+				model.rightArm.yaw = -0.15f;
+				model.leftArm.yaw = 0.15f;
+				model.head.pitch = 0.4f;
+				model.head.yaw = 0f;
+			}
+			case Intimacy.STAND_BEHIND -> {
+				// His feet back and apart, his hands on her hips
+				model.rightLeg.pitch = 0.45f;
+				model.leftLeg.pitch = 0.45f;
+				model.rightLeg.roll = 0.45f;
+				model.leftLeg.roll = -0.45f;
 				model.rightArm.pitch = -0.75f;
 				model.leftArm.pitch = -0.75f;
 				model.rightArm.yaw = -0.15f;
@@ -175,13 +231,13 @@ public final class LovePose {
 				model.head.yaw = 0f;
 			}
 			case Intimacy.OVER -> {
-				// Arms straight down to the ground, legs out behind and a little apart
+				// Arms straight down to the ground, legs out behind to it and a little apart
 				model.rightArm.pitch = -1.3f;
 				model.leftArm.pitch = -1.3f;
 				model.rightArm.roll = 0.25f;
 				model.leftArm.roll = -0.25f;
-				model.rightLeg.pitch = 0.22f;
-				model.leftLeg.pitch = 0.22f;
+				model.rightLeg.pitch = -0.08f;
+				model.leftLeg.pitch = -0.08f;
 				model.rightLeg.roll = 0.1f;
 				model.leftLeg.roll = -0.1f;
 				model.head.pitch = -0.7f + 0.06f * beat;
