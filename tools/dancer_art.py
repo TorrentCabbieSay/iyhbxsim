@@ -28,6 +28,7 @@ HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
 CHEST, WAIST, HIPS = (0, 16, 8, 6, 3), (22, 16, 6, 3, 3), (40, 16, 8, 3, 4)
 BUST = ((0, 25, 4, 4, 3), (14, 25, 4, 4, 3))          # right, left
 BUTT = ((28, 25, 4, 4, 3), (42, 25, 4, 4, 3))
+CLEFT = (56, 25, 1, 4, 2)                              # what shows between the two, set back from them
 ARM, FOREARM = (0, 32, 3, 6, 3), (12, 32, 3, 6, 3)
 THIGH, SHIN = (24, 32, 4, 6, 4), (40, 32, 4, 6, 4)
 TOE, HEEL = (0, 41, 3, 1, 3), (14, 41, 1, 1, 1)
@@ -617,6 +618,18 @@ def skin(look, costume):
                 return tone(col, -0.2 - 0.04 * deep - 0.02 * y)
             return col
         part(BUTT[side], lambda cc, face, x, y, w, h, side=side: butt(cc, side, face, x, y, w, h), cheek)
+
+    def crease(face, x, y, w, h, col):
+        # Between her cheeks: in their shadow, and bare, her anus low in it where it can be seen
+        if c == "nude" and face == "back":
+            if y in (5, 6):
+                return tuple((3 * a + b) // 4 for a, b in zip(tone(col, -0.62), (120, 50, 55)))
+            if y in (4, 7):
+                return tone(col, -0.44)                                                               # the skin drawn in about it
+            return tone(col, -0.3 - 0.01 * y)
+        return tone(col, -0.3)
+    # Dressed, it wears what the inner edge of a cheek wears at that height: the string, or the cloth
+    part(CLEFT, lambda cc, face, x, y, w, h: butt(cc, 0, "back", 7, min(y, 7), 8, 8), crease)
     part(ARM, arm, body=body_arm)
     part(FOREARM, forearm, body=body_forearm)
     part(THIGH, thigh, body=body_thigh)
