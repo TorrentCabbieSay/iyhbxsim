@@ -67,8 +67,8 @@ public final class Intimacy {
 	public static final int SPREAD = 12;
 	/** On his knees and bowed low before her as she stands, his mouth to her. */
 	public static final int KNEEL_LOW = 13;
-	/** Standing behind one bent over, his feet apart so that he is no higher than she. */
-	public static final int STAND_BEHIND = 14;
+	/** Standing with a mouth at her, her hips still and her hands on the head of the one who kneels to her. */
+	public static final int RECEIVE = 14;
 
 	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
 	public static final int POSITIONS = 5;
@@ -89,14 +89,19 @@ public final class Intimacy {
 		return new Stage(HAND_RIGHT, HAND_LEFT, Place.SIDE, 0.75, ticks);
 	}
 
-	/** She kneels to him, as far off as her mouth reaches: a dancer, who is the taller, sits back on her heels. */
-	public static Stage oral(LivingEntity hers, int ticks) {
-		return new Stage(STAND, KNEEL, Place.FACING, hers instanceof DancerEntity dancer ? SceneFit.oralApart(Figure.of(dancer.look()).height()) : 0.84, ticks);
+	/** The size a body is drawn at: how far it kneels from one and the like are reckoned by it. */
+	private static float size(LivingEntity body) {
+		return body instanceof VillagerEntity ? FolkPose.scale(Person.female(body), Person.elder(body)) : FolkPose.MAN;
 	}
 
-	/** A dancer goes down on all fours and he kneels behind her; a villager, who has no knees to bend, bends over and he stands. */
+	/** She kneels to him, as far off as her mouth reaches: a dancer, who is the taller, sits back on her heels. */
+	public static Stage oral(LivingEntity hers, int ticks) {
+		return new Stage(STAND, KNEEL, Place.FACING, hers instanceof DancerEntity dancer ? SceneFit.oralApart(Figure.of(dancer.look()).height()) : FolkPose.oralApart(size(hers)), ticks);
+	}
+
+	/** She goes down on all fours and he kneels behind her. */
 	public static Stage behind(LivingEntity hers, int ticks) {
-		return hers instanceof DancerEntity ? new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.18, ticks) : new Stage(STAND_BEHIND, BENT, Place.FRONT, 0.18, ticks);
+		return new Stage(KNEEL_BEHIND, BENT, Place.FRONT, 0.18, ticks);
 	}
 
 	public static Stage astride(int ticks) {
@@ -107,9 +112,12 @@ public final class Intimacy {
 	public static Stage licking(LivingEntity hers, int ticks) {
 		if (male(hers)) {
 			// To another man he kneels as one kneels to him
-			return new Stage(KNEEL, STAND, Place.FACING, 0.84, ticks);
+			return new Stage(KNEEL, STAND, Place.FACING, FolkPose.oralApart(FolkPose.MAN), ticks);
 		}
-		return new Stage(KNEEL_LOW, STAND, Place.FACING, hers instanceof DancerEntity ? 0.915 : 0.885, ticks);
+		if (hers instanceof DancerEntity) {
+			return new Stage(KNEEL_LOW, STAND, Place.FACING, 0.915, ticks);
+		}
+		return new Stage(KNEEL_LOW, RECEIVE, Place.FACING, FolkPose.LOW_REACH + FolkPose.crotchReach(size(hers)), ticks);
 	}
 
 	public static Stage missionary(int ticks) {
@@ -134,6 +142,10 @@ public final class Intimacy {
 		int stage = -1;
 		int left;
 		int age;
+		/** Where each of the two was as the stage began, and how long it has been, for them to be brought to their places by degrees. */
+		Vec3d hisFrom;
+		Vec3d hersFrom;
+		int moved;
 		boolean undress;
 		boolean rooted;
 		/** On a bed, a player may ask for a position, their clothes are off by now, the last stage is the two lying together after. */
@@ -393,6 +405,9 @@ public final class Intimacy {
 			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick);
 			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick);
 			entered = true;
+			scene.hisFrom = his.getPos();
+			scene.hersFrom = hers.getPos();
+			scene.moved = 0;
 		}
 		if (!scene.rooted) {
 			return;
@@ -404,24 +419,38 @@ public final class Intimacy {
 		Vec3d right = new Vec3d(-MathHelper.cos(rad), 0, -MathHelper.sin(rad));
 		boolean low = lying(stage.his()) || lying(stage.hers());
 		boolean under = stage.place() == Place.UNDER;
+		boolean turned = stage.place() == Place.FACING || stage.place() == Place.OVER;
 		// Two facing each other from far off share the room between them, so that on a bed neither is out over its end
 		Vec3d first = switch (stage.place()) {
 			case SIDE -> scene.at.subtract(right.multiply(stage.apart() / 2));
 			case FACING -> scene.at.subtract(ahead.multiply(Math.max(0, stage.apart() - 0.6) / 2));
 			default -> scene.at;
 		};
-		hold(his, first, under ? yaw + 180f : yaw, entered, low);
-		switch (stage.place()) {
-			case FACING -> hold(hers, first.add(ahead.multiply(stage.apart())), yaw + 180f, entered, low);
-			case FRONT -> hold(hers, scene.at.add(ahead.multiply(stage.apart())), yaw, entered, low);
-			case OVER -> hold(hers, scene.at, yaw + 180f, entered, low);
-			case UNDER -> hold(hers, scene.at, yaw, entered, low);
-			default -> hold(hers, scene.at.add(right.multiply(stage.apart() / 2)), yaw, entered, low);
-		}
+		scene.moved++;
+		hold(his, eased(scene, his, scene.hisFrom, first), under ? yaw + 180f : yaw, entered, low);
+		Vec3d second = switch (stage.place()) {
+			case FACING -> first.add(ahead.multiply(stage.apart()));
+			case FRONT -> scene.at.add(ahead.multiply(stage.apart()));
+			case OVER, UNDER -> scene.at;
+			default -> scene.at.add(right.multiply(stage.apart() / 2));
+		};
+		hold(hers, eased(scene, hers, scene.hersFrom, second), turned ? yaw + 180f : yaw, entered, low);
 		if (scene.age % 25 == 0 && stage.his() != ASLEEP && his.getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 2.0, scene.at.z, 1, 0.3, 0.15, 0.3, 0.0);
 		}
 		sounds(scene, stage);
+	}
+
+	/** The ticks the two take to go from the places of one stage to those of the next. */
+	private static final int SETTLE = 10;
+
+	/** Where one is on its way to its place: a player is put there at once, as is anyone who is far from it. */
+	private static Vec3d eased(Scene scene, LivingEntity body, Vec3d from, Vec3d to) {
+		if (body instanceof ServerPlayerEntity || from == null || scene.moved >= SETTLE || from.squaredDistanceTo(to) > 4.0) {
+			return to;
+		}
+		double t = (double) scene.moved / SETTLE;
+		return from.add(to.subtract(from).multiply(t * t * (3 - 2 * t)));
 	}
 
 	private static boolean lying(int pose) {
