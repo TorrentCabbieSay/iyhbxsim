@@ -744,8 +744,18 @@ public class DancerEntity extends PathAwareEntity {
 	@Override
 	protected ActionResult interactMob(PlayerEntity player, Hand hand) {
 		ItemStack held = player.getStackInHand(hand);
-		if (!isAlive() || player.isSpectator() || this.glory) {
+		if (!isAlive() || player.isSpectator()) {
 			return ActionResult.PASS;
+		}
+		if (this.glory) {
+			// She stands before the panel and is what a hand reaches first: using her is using the stall
+			if (hand != Hand.MAIN_HAND) {
+				return ActionResult.PASS;
+			}
+			if (player instanceof ServerPlayerEntity guest) {
+				Stall.useAt(guest, this);
+			}
+			return ActionResult.success(getWorld().isClient);
 		}
 		if (!held.isOf(Items.EMERALD)) {
 			if (!this.vip || hand != Hand.MAIN_HAND) {

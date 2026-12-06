@@ -46,6 +46,24 @@ public final class Stall {
 		DancerEntity.atGloryHole(world, station(pos, front), front.getOpposite().asRotation());
 	}
 
+	/** The stall used through the one who is stationed at it: the panel is the one she is bent into. */
+	public static void useAt(ServerPlayerEntity player, DancerEntity dancer) {
+		if (!(dancer.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		for (BlockPos pos : BlockPos.iterateOutwards(dancer.getBlockPos(), 2, 1, 2)) {
+			net.minecraft.block.BlockState state = world.getBlockState(pos);
+			if (state.isOf(Club.STALL_HOLE)) {
+				Direction front = state.get(dev.golfgti.block.StallWindowBlock.FACING);
+				if (stationed(world, pos, front).contains(dancer)) {
+					use(player, pos.toImmutable(), front);
+					return;
+				}
+			}
+		}
+		player.sendMessage(Text.translatable("message.golfgti.stall_none"), true);
+	}
+
 	public static void use(ServerPlayerEntity player, BlockPos pos, Direction front) {
 		if (!(player.getWorld() instanceof ServerWorld world) || player.isBaby() || player.isSpectator() || Math.abs(player.getY() - pos.getY()) > 1.5
 				|| Intimacy.busy(player) || !world.getGameRules().getBoolean(Village.ADULT_RULE) || !Arousal.ready(player)) {
