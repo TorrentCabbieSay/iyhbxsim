@@ -83,12 +83,32 @@ public final class Village {
 	}
 
 	/**
+	 * The cellar of a pool element, found by the name of its template and not only by the element itself. A village is built a
+	 * chunk at a time, and a piece read back from the saved structure of the world (after the chunks it began in were
+	 * unloaded, or the server restarted) is a new element, not the pool's own: looked up by identity it has no cellar, and the
+	 * stairs of that club lead into the ground.
+	 */
+	static Identifier cellarOfElement(StructurePoolElement element) {
+		Identifier known = cellars.get(element);
+		if (known != null) {
+			return known;
+		}
+		String name = element.toString();
+		for (String type : TYPES) {
+			if (name.contains(GolfGti.id("village/" + type + "/vanilla_unicorn") + "]")) {
+				return cellarOf("vanilla_unicorn", type);
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * Puts the cellar under a village piece as that piece is built, chunk by chunk as the piece itself is: it
 	 * has the building's footprint and corner, so the building's own position and turn serve it.
 	 */
 	public static void digCellar(net.minecraft.world.StructureWorldAccess world, StructurePoolElement element, net.minecraft.util.math.BlockPos pos,
 			net.minecraft.util.BlockRotation rotation, net.minecraft.util.math.BlockBox box, net.minecraft.util.math.random.Random random) {
-		Identifier cellar = cellars.get(element);
+		Identifier cellar = cellarOfElement(element);
 		if (cellar == null) {
 			return;
 		}
@@ -174,7 +194,7 @@ public final class Village {
 	/** Everything of the village work that goes into the creative tab, in the order shown. */
 	public static final List<Item> ITEMS = List.of(DEALER_DESK_ITEM, DEALERSHIP_SIGN_ITEM, PRICE_BOARD_ITEM, KEY_CABINET_ITEM, SHOWROOM_TILE_ITEM,
 			TYRE_STACK_ITEM, TOOL_CHEST_ITEM, OIL_DRUM_ITEM, TRAFFIC_CONE_ITEM, ROLLER_SHUTTER_ITEM, UNICORN_SIGN_ITEM, DANCE_POLE_ITEM,
-			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM, Club.GLORYHOLE_ITEM,
+			VELVET_ROPE_ITEM, VIP_PASS, CHAMPAGNE, Club.STAGE_LIGHT_ITEM, Club.SPEAKER_ITEM, Club.STAGE_CURTAIN_ITEM, Club.GLORYHOLE_ITEM, Club.STALL_WINDOW_ITEM, Club.STALL_LEDGE_ITEM, Club.TOILET_ITEM,
 			CAR_DEALER_SPAWN_EGG, GARAGE_MECHANIC_SPAWN_EGG, BARTENDER_SPAWN_EGG, DANCER_SPAWN_EGG, STREETWALKER_SPAWN_EGG);
 
 	private static AbstractBlock.Settings metal() {

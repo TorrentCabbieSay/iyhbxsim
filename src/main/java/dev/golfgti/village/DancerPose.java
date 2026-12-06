@@ -21,7 +21,9 @@ public final class DancerPose {
 			case Intimacy.KNEEL_ON_HIM -> kneelOn(figure, beat);
 			case Intimacy.STRADDLE_HER -> straddle(figure);
 			case Intimacy.LYING -> lying(figure);
-			default -> CarActs.her(pose) ? carHer(figure, pose - Intimacy.BONNET_HER) : new float[DancerRig.JOINTS];
+			case HoleActs.HER -> carHer(figure, HoleActs.LEVEL, false, -HoleActs.SLIDE * beat);
+			case HoleActs.ANAL_HER -> carHer(figure, HoleActs.LEVEL, true, -HoleActs.SLIDE * beat);
+			default -> CarActs.her(pose) ? carHer(figure, pose - Intimacy.BONNET_HER, false, 0f) : new float[DancerRig.JOINTS];
 		};
 		p[DancerRig.GROUND] = 1f;
 		return p;
@@ -37,7 +39,7 @@ public final class DancerPose {
 		if (FolkActs.mouthful(pose)) {
 			return t;
 		}
-		if (CarActs.her(pose)) {
+		if (CarActs.her(pose) || HoleActs.hers(pose)) {
 			// Her hands stay on the bonnet
 			t[DancerRig.HEAD_P] -= 0.2f * tension;
 			t[DancerRig.HEAD_R] += 0.1f * shudder;
@@ -255,8 +257,8 @@ public final class DancerPose {
 	}
 
 	/** Bent over the bonnet of this level, her arms on it, her crotch where {@link CarActs#CROTCH} has it. */
-	private static float[] carHer(Figure figure, int level) {
-		double[] s = CAR.computeIfAbsent((long) Math.round(figure.height() * 4096) << 8 | level, key -> {
+	private static float[] carHer(Figure figure, int level, boolean anal, float slide) {
+		double[] s = CAR.computeIfAbsent((long) Math.round(figure.height() * 4096) << 8 | (anal ? 128 : 0) | level, key -> {
 			double height = CarActs.height(level);
 			double[] best = null;
 			double worst = Double.MAX_VALUE;
@@ -267,7 +269,7 @@ public final class DancerPose {
 					float[] p = carAt(lean, (float) v[0], (float) v[1], (float) v[2]);
 					DancerRig.ground(p, figure);
 					return new double[] {DancerRig.lowest(p, figure, DancerRig.R_ARM, DancerRig.L_ARM) - height - 0.01, DancerRig.hand(p, figure, 0)[1] - CarActs.HANDS_BEFORE,
-							DancerRig.crotch(p, figure)[0] - CarActs.CROTCH};
+							anal ? DancerRig.anus(p, figure)[0] - HoleActs.ANUS : DancerRig.crotch(p, figure)[0] - CarActs.CROTCH};
 				};
 				for (double squat : new double[] {0.1, 0.5, 0.9}) {
 					for (double arm : new double[] {-lean - 0.4, -lean - 1.0, -lean + 0.2}) {
@@ -291,6 +293,7 @@ public final class DancerPose {
 			return best != null ? best : new double[] {0.2, -CarActs.lean(level) - 0.5, -0.3, CarActs.lean(level)};
 		});
 		float[] p = carAt((float) s[3], (float) s[0], (float) s[1], (float) s[2]);
+		p[DancerRig.SLIDE] = slide;
 		DancerRig.ground(p, figure);
 		return p;
 	}

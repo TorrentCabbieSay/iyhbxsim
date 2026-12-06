@@ -236,6 +236,9 @@ public final class Intimacy {
 		boolean spent;
 		/** One body alone at a wall, whom nobody sees: the other is not drawn. */
 		boolean solo;
+		/** At the window of a stall panel: where the front face of the panel is on the floor, and which way the player faces to it. */
+		boolean hole;
+		Vec3d face;
 		boolean scaled;
 		boolean tied;
 		int rise;
@@ -406,6 +409,53 @@ for (LivingEntity each : List.of(his, hers)) {
 		return true;
 	}
 
+	/** An act of {@link HoleActs} with the dancer on the far side of the window, for her build and his size. */
+	public static Stage hole(int act, LivingEntity hers, Size size, int ticks) {
+		Figure figure = hers instanceof DancerEntity dancer ? Figure.of(dancer.look()) : Figure.of(0);
+		return new Stage(HoleActs.him(act), HoleActs.her(act), Place.FRONT, HoleActs.apart(act, figure, size), ticks);
+	}
+
+	/**
+	 * Starts a scene at the window of a stall panel: the player on his side, the dancer in the closet on the far side, bent
+	 * over with her back to him. He is stood where {@link HoleActs#stand} has him before the front face of the panel for
+	 * the act, and she where the act has what meets her at what meets him. False if either is already in a scene.
+	 */
+	static boolean beginHole(ServerPlayerEntity player, DancerEntity dancer, BlockPos panel, Direction front, int ticks, Consumer<Boolean> after) {
+		if (busy(player) || busy(dancer) || !player.isAlive() || !dancer.isAlive() || player.isBaby() || dancer.isBaby() || player.getWorld() != dancer.getWorld()
+				|| !player.getWorld().getGameRules().getBoolean(Village.ADULT_RULE) || !Arousal.ready(player, dancer)) {
+			return false;
+		}
+		Scene scene = new Scene();
+		scene.his = player;
+		scene.hers = dancer;
+		scene.hole = true;
+		scene.face = new Vec3d(panel.getX() + 0.5 + 0.5 * front.getOffsetX(), panel.getY(), panel.getZ() + 0.5 + 0.5 * front.getOffsetZ());
+		scene.yaw = front.getOpposite().asRotation();
+		scene.at = player.getPos();
+		scene.undress = true;
+		scene.rooted = true;
+		scene.choice = true;
+		scene.rest = true;
+		scene.hisCostume = half(player);
+		scene.hersCostume = half(dancer);
+		Stage first = hole(HoleActs.VAGINAL, dancer, Size.of(player), ticks);
+		scene.stages = List.of(first, new Stage(first.his(), first.hers(), first.place(), first.apart(), 60));
+		scene.after = after;
+		arrange(scene);
+		player.sendMessage(Text.translatable("message.golfgti.love_hint"), true);
+		SCENES.add(scene);
+		BUSY.put(player, scene);
+		BUSY.put(dancer, scene);
+		return true;
+	}
+
+	/** Where the player stands for a stage at the window: before the front face of the panel as far as the act has him. */
+	private static Vec3d holeAt(Scene scene, Stage stage) {
+		float rad = scene.yaw * MathHelper.RADIANS_PER_DEGREE;
+		double stand = HoleActs.stand(stage.his() - HoleActs.HIM);
+		return new Vec3d(scene.face.x + MathHelper.sin(rad) * stand, scene.face.y, scene.face.z - MathHelper.cos(rad) * stand);
+	}
+
 	/** A bed that is near and free is where they go: the two lie along it, their heads at its head. */
 	private static void toBed(Scene scene) {
 		if (!(scene.his.getWorld() instanceof ServerWorld world)) {
@@ -475,7 +525,7 @@ for (LivingEntity each : List.of(his, hers)) {
 			return;
 		}
 		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
-		if (scene == null || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
+		if (scene == null || scene.hole != HoleActs.position(position) || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
 				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
 			return;
 		}
@@ -515,7 +565,7 @@ for (LivingEntity each : List.of(his, hers)) {
 			// They stand side by side after, hand in hand, and do not lie in the road
 			rest = hands(80);
 		} else {
-			chosen = act(position, scene.hers, ticks);
+			chosen = HoleActs.position(position) ? hole(position - HoleActs.FIRST_POSITION, scene.hers, Size.of(player), ticks) : act(position, scene.hers, ticks);
 			if (chosen == null) {
 				return;
 			}
@@ -763,6 +813,11 @@ for (LivingEntity each : List.of(his, hers)) {
 		if (CarActs.her(pose)) {
 			return FolkActs.back(rig, scale);
 		}
+		if (HoleActs.hers(pose)) {
+			// Bent over at a window: what he spills falls on the small of her back, as her build has it
+			Figure figure = Figure.nearest(scale);
+			return DancerRig.point(DancerPose.joints(pose, 0f, figure), figure, DancerRig.HIPS, 0, -2.5, 2);
+		}
 		return switch (pose) {
 			case KNEEL, SIXTY_OVER, SIXTY_OVER_MAN, SIXTY_UNDER, SIXTY_UNDER_BACK -> FolkPose.mouth(rig, scale);
 			case BENT -> FolkActs.back(rig, scale);
@@ -906,6 +961,9 @@ for (LivingEntity each : List.of(his, hers)) {
 			return;
 		}
 		Stage stage = scene.stages.get(scene.stage);
+		if (scene.hole && entered) {
+			scene.at = holeAt(scene, stage);
+		}
 		float yaw = scene.yaw;
 		float rad = yaw * MathHelper.RADIANS_PER_DEGREE;
 		Vec3d ahead = new Vec3d(-MathHelper.sin(rad), 0, MathHelper.cos(rad));
