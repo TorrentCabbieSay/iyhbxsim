@@ -314,6 +314,16 @@ is not used up. Using the rope without a pass says where to get one.
   or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
   partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
   `vanillaUnicornAdult` is off.
+- Since 1.63.0 a scene has more to choose from and an end. **Use** now offers ten acts in two columns, named for
+  whom you are with: her (or his) mouth on you, your mouth on her ("cunnilingus") or on him, from behind,
+  astride you, you on top, a sixty-nine head to feet, her hand on you, your hand on her or him, and watersports
+  either way (a yellow stream of droplets, in an arc, from the one standing or squatting over the other lying,
+  in three bursts). Each is fitted for a dancer of any build, a village woman and a village man, and villager
+  couples take the sixty-nine and a hand as well. The last act of a scene builds: the rhythm quickens and
+  deepens, the breath comes closer and louder, and then whoever it is for climaxes, for two or three seconds,
+  arched and shuddering, with a cry and hearts; a man spills in white spurts onto the other as the position
+  has it. After it the two lie together as before. A kiss, hands held and watersports have none. Still only
+  for grown villagers and only where `vanillaUnicornAdult` is on.
 - Since 1.62.0 the villagers are drawn as people on the dancers' standard: a jointed figure with a waist, elbows
   and knees, a bust of two, hips and cheeks when bare, and skins painted at two pixels to the unit. In a scene
   they kneel on the ground, go on all fours, kneel astride, lie with their knees up and hold each other, ease

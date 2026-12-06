@@ -189,7 +189,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	 * Shows what a grown one shows and the build it has: the bust of a woman, the cheeks and what lies between them of
 	 * one bare, and a man's sex. A child shows none of that, bare or not.
 	 */
-	public void show(Look look, boolean grown, boolean bare, boolean roused, float parted) {
+	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted) {
 		boolean nude = grown && bare;
 		this.bustRight.visible = look.female() && grown;
 		this.bustLeft.visible = this.bustRight.visible;
@@ -203,7 +203,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.cane.visible = false;
 		this.sex.visible = !look.female() && nude;
 		this.sac.visible = this.sex.visible;
-		this.sex.pitch = roused ? ERECT : FolkPose.HANGING;
+		this.sex.pitch = sexTurn;
 		float bust = grown ? look.bust() : 1f;
 		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
 			part.xScale = bust;
@@ -248,11 +248,11 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 			// LovePose has it
 			float[] rig = LovePose.rig(villager, FolkPose.scale(look.female(), look.elder()), age);
 			put(rig);
-			show(look, grown, bare, Intimacy.roused(villager), parted(rig));
+			show(look, grown, bare, Intimacy.sexTurn(villager), parted(rig));
 			this.cane.visible = false;
 			return;
 		}
-		show(look, grown, bare, false, 0f);
+		show(look, grown, bare, FolkPose.HANGING, 0f);
 		this.cane.visible = look.has(CANE) && grown && !afraid;
 		// A villager shakes its head at a trade it will not make
 		this.head.roll = villager.getHeadRollingTimeLeft() > 0 ? 0.3f * MathHelper.sin(0.45f * age) : 0f;

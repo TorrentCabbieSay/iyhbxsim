@@ -13,6 +13,8 @@ public final class FolkPose {
 	public static final float MAN = 0.9375f, WOMAN = MAN * 0.97f, ELDER = MAN * 0.95f;
 	/** Where the middle of a man's sex is when he stands, as the others are brought to it: how high and how far before him. */
 	public static final float HIS_HEIGHT = SceneFit.HIS_HEIGHT, HIS_REACH = SceneFit.HIS_REACH;
+	/** How far the stroke goes at most. */
+	private static final float DEEP = 1.25f;
 	/** His mouth when he kneels and bows to a woman standing: how high and how far before him. */
 	public static final float LOW_HEIGHT = 0.679f, LOW_REACH = 0.855f;
 	/** His sex, kneeling behind a woman on all fours: the middle of it. */
@@ -50,8 +52,13 @@ public final class FolkPose {
 
 	/** Along a man's sex when he is roused: 0 at its root, 1 at its middle, 2 at its tip. */
 	public static double[] sex(float[] rig, float scale, double along) {
-		double y = along * Math.cos(ERECT) + 0.5 * Math.sin(ERECT);
-		double z = along * Math.sin(ERECT) - 0.5 * Math.cos(ERECT);
+		return sex(rig, scale, along, ERECT);
+	}
+
+	/** The same of a sex turned by this much: held out before him to make water, say. */
+	public static double[] sex(float[] rig, float scale, double along, double turn) {
+		double y = along * Math.cos(turn) + 0.5 * Math.sin(turn);
+		double z = along * Math.sin(turn) - 0.5 * Math.cos(turn);
 		return FolkRig.scene(rig, scale, FolkRig.PELVIS, 0, SEX_Y + y, SEX_Z + z);
 	}
 
@@ -71,7 +78,7 @@ public final class FolkPose {
 
 	// ---------------------------------------------------------------- small helpers
 
-	private static void legs(float[] r, float thigh, float knee, float apart) {
+	static void legs(float[] r, float thigh, float knee, float apart) {
 		r[FolkRig.leg(0, FolkRig.PITCH)] = thigh;
 		r[FolkRig.leg(1, FolkRig.PITCH)] = thigh;
 		r[FolkRig.leg(0, FolkRig.BEND)] = knee;
@@ -80,7 +87,7 @@ public final class FolkPose {
 		r[FolkRig.leg(1, FolkRig.ROLL)] = -apart;
 	}
 
-	private static void arms(float[] r, float pitch, float elbow, float yaw, float roll) {
+	static void arms(float[] r, float pitch, float elbow, float yaw, float roll) {
 		for (int side = 0; side < 2; side++) {
 			float sign = side == 0 ? 1f : -1f;
 			r[FolkRig.arm(side, FolkRig.PITCH)] = pitch;
@@ -90,23 +97,23 @@ public final class FolkPose {
 		}
 	}
 
-	private static void lean(float[] r, float total) {
+	static void lean(float[] r, float total) {
 		r[FolkRig.HIP_P] = HIP_SHARE * total;
 		r[FolkRig.WAIST_P] = WAIST_SHARE * total;
 	}
 
 	/** Sets the head to look at this turn, whatever the chest is at. */
-	private static void look(float[] r, float pitch) {
+	static void look(float[] r, float pitch) {
 		r[FolkRig.HEAD_P] = pitch - r[FolkRig.HIP_P] - r[FolkRig.WAIST_P];
 	}
 
 	/** The shin of one kneeling lies flat behind the knee. */
-	private static float shinBack(float thigh) {
+	static float shinBack(float thigh) {
 		return HALF_PI - thigh;
 	}
 
 	/** The zero of a function that has one between these, or the end of them it is nearer zero at. */
-	private static float bisect(DoubleUnaryOperator f, double lo, double hi) {
+	static float bisect(DoubleUnaryOperator f, double lo, double hi) {
 		double flo = f.applyAsDouble(lo);
 		double fhi = f.applyAsDouble(hi);
 		if ((flo > 0) == (fhi > 0)) {
@@ -126,7 +133,7 @@ public final class FolkPose {
 	}
 
 	/** Solves the unknowns that bring the residuals to nothing, by Newton's method with the slopes found by trial. */
-	private static double[] newton(Function<double[], double[]> residual, double[] start) {
+	static double[] newton(Function<double[], double[]> residual, double[] start) {
 		int n = start.length;
 		double[] x = start.clone();
 		for (int round = 0; round < 30; round++) {
@@ -202,10 +209,10 @@ public final class FolkPose {
 	/** The poses worked out, by pose, size and moment of the stroke in sixty-fourths: working one out takes a few thousand sums. */
 	private static final java.util.Map<Long, float[]> WORKED = new java.util.concurrent.ConcurrentHashMap<>();
 
-	/** How a pose lies at this moment of the stroke, -1 to 1, drawn at this size. */
+	/** How a pose lies at this moment of the stroke, -1 to 1 (or a quarter further, where it deepens as it is finished), drawn at this size. */
 	public static float[] rig(int pose, float beat, float scale) {
-		long key = (long) pose << 40 | (long) Math.round(scale * 4096) << 16 | Math.round(Math.max(-1f, Math.min(1f, beat)) * 64) + 64;
-		return WORKED.computeIfAbsent(key, k -> work(pose, Math.round(Math.max(-1f, Math.min(1f, beat)) * 64) / 64f, scale)).clone();
+		long key = (long) pose << 40 | (long) Math.round(scale * 4096) << 16 | Math.round(Math.max(-DEEP, Math.min(DEEP, beat)) * 64) + 80;
+		return WORKED.computeIfAbsent(key, k -> work(pose, Math.round(Math.max(-DEEP, Math.min(DEEP, beat)) * 64) / 64f, scale)).clone();
 	}
 
 	private static float[] work(int pose, float beat, float scale) {
@@ -224,7 +231,7 @@ public final class FolkPose {
 			case Intimacy.KISS -> kiss(scale, beat);
 			case Intimacy.HAND_RIGHT -> hands(0, scale, beat);
 			case Intimacy.HAND_LEFT -> hands(1, scale, beat);
-			default -> FolkRig.stand();
+			default -> FolkActs.work(pose, beat, scale);
 		};
 	}
 

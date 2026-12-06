@@ -5,6 +5,7 @@ import dev.golfgti.client.ClubSound;
 import dev.golfgti.village.Bounce;
 import dev.golfgti.village.Club;
 import dev.golfgti.village.DancerEntity;
+import dev.golfgti.village.DancerPose;
 import dev.golfgti.village.Figure;
 import dev.golfgti.village.SceneFit;
 import java.util.Arrays;
@@ -273,7 +274,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		float[] p = this.pose;
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
 		if (love != 0) {
-			love(love, LovePose.time(dancer, age - MathHelper.floor(age)), Figure.of(dancer.look()).height(), p);
+			love(love, LovePose.moment(dancer, age - MathHelper.floor(age)), Figure.of(dancer.look()), p);
 			apply(p, age, dancer.look());
 			bounce(dancer, age);
 			return;
@@ -676,9 +677,11 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	}
 
 	/** Her part in each act of {@link dev.golfgti.village.Intimacy}; LovePose has the other's. */
-	private static void love(int pose, float time, float height, float[] p) {
+	private static void love(int pose, LovePose.Moment moment, Figure figure, float[] p) {
 		java.util.Arrays.fill(p, 0f);
-		float beat = LovePose.beat(time);
+		float time = moment.time();
+		float height = figure.height();
+		float beat = moment.beat();
 		switch (pose) {
 			case dev.golfgti.village.Intimacy.KNEEL -> {
 				// Sitting back on her heels before him and leaning to him as far as brings her mouth to his sex,
@@ -804,9 +807,15 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_LEG_R] = -apart;
 				p[RAISE] = lain(thigh, 0f, apart);
 			}
+			case dev.golfgti.village.Intimacy.SIXTY_OVER, dev.golfgti.village.Intimacy.STAND_ON_HER, dev.golfgti.village.Intimacy.KNEEL_ON_HIM, dev.golfgti.village.Intimacy.STRADDLE_HER ->
+					// Fitted for her build by DancerPose, where what meets is shown
+					System.arraycopy(DancerPose.joints(pose, beat, figure), 0, p, 0, JOINTS);
 			default -> embrace(time, p);
 		}
 		p[GROUND] = 1f;
+		if (moment.tension() > 0f) {
+			System.arraycopy(DancerPose.tensed(p, pose, moment.tension(), moment.shudder()), 0, p, 0, JOINTS);
+		}
 	}
 
 	/** What puts her hips on the ground as she lies, whatever her legs would have had them at. */
