@@ -1137,3 +1137,12 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `LYING`/`ASLEEP`, where she used to stand in `embrace` beside him lying. Two facing far apart are centred on
   the scene (`Intimacy.run`). Every number was worked out by forward kinematics of both models outside the
   game (at rest within 0.05 of a block for every look); none of it has been seen in game.
+- 1.61.0: the player is a man. `Courtship.scene` always gives him "his" part (before, with a male villager he
+  had "hers" and a woman's bare body), so `UNDRESSED` 2 no longer arises from the game. "His"/"hers" are parts,
+  not sexes: `Intimacy.male` decides the voice heard and what `strip` sets. With a man as "hers", `licking` is
+  `oral` turned about (`KNEEL`/`STAND`: he has a sex to kneel to, at a standing man's height), and
+  `LovePose.tall` gives a kneeling man the player's lean (the village women are drawn at 0.97). The other
+  positions need nothing: their numbers were already checked at a man's scale. `Person.ownSex` (one in eight,
+  bits 9 to 11) and `Person.suited` let `Couples.pair` marry two men or two women; `Couples.leads` picks which of
+  two alike the couple is ticked from; two women get kiss and `licking`. Position labels are now said to the
+  player ("Their mouth on you"). Not seen in game.

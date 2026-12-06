@@ -1,6 +1,7 @@
 package dev.golfgti.client.render;
 
 import dev.golfgti.village.Intimacy;
+import dev.golfgti.village.Person;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.MinecraftClient;
@@ -52,9 +53,9 @@ public final class LovePose {
 		float beat = beat(time(entity, tickDelta));
 		switch (pose) {
 			case Intimacy.KNEEL -> {
-				// Down on her folded legs and leaning to him from the hips, her mouth at his sex; a player is a little
-				// the taller and kneels as much the further off
-				matrices.translate(0f, 0.28f, entity instanceof PlayerEntity ? 0.06f : 0f);
+				// Down on folded legs and leaning to him from the hips, mouth at his sex; a man is a little the
+				// taller and kneels as much the further off
+				matrices.translate(0f, 0.28f, tall(entity) ? 0.06f : 0f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-kneelLean(entity)));
 				matrices.translate(0f, -0.7f, 0f);
 			}
@@ -105,7 +106,12 @@ public final class LovePose {
 
 	/** How far forward, in degrees, one kneeling to him leans: the taller the further. */
 	private static float kneelLean(Entity entity) {
-		return entity instanceof PlayerEntity ? 43.5f : 40.5f;
+		return tall(entity) ? 43.5f : 40.5f;
+	}
+
+	/** Of a man's height: a player, or a villager who is one. The village women are drawn a little smaller. */
+	private static boolean tall(Entity entity) {
+		return entity instanceof PlayerEntity || !Person.female(entity);
 	}
 
 	/** Called once the model is posed. */

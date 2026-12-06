@@ -314,6 +314,10 @@ is not used up. Using the rope without a pass says where to get one.
   or a bad name in the village gets a hearing, and a blow or a robbery costs most of the liking and the
   partner with it. Children are never part of any of this, and nothing beyond a kiss happens where
   `vanillaUnicornAdult` is off.
+- Since 1.61.0 you are a man in every scene, and whom you court is up to you: a man courted kisses you, makes
+  love with you and stays with you as a woman does, the two of you taking the same positions (with him, "your
+  mouth on them" is you on your knees to him). One villager in eight looks to its own sex, and such two pair
+  off, live and go to bed together as the other couples do.
 - Since 1.59.0 the villagers pair off among themselves, a man with a woman of his own time of life. By day a
   couple seeks each other out to kiss or stand hand in hand, at bedtime they go indoors together, and two
   that the game has breeding kiss instead of throwing hearts.
