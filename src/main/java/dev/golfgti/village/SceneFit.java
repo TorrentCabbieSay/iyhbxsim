@@ -8,6 +8,8 @@ package dev.golfgti.village;
 public final class SceneFit {
 	/** A standing man's sex half way along it: how high, and how far before him. */
 	public static final float HIS_HEIGHT = 0.8f, HIS_REACH = 0.16f;
+	/** How far apart two are who walk hand in hand. */
+	public static final float HANDS_APART = 0.75f;
 	/** Between a standing woman's legs. */
 	public static final float HER_HEIGHT = 0.69f;
 	/** Over a man on his back, the root of his sex and short of its tip: a woman astride him moves between the two. */
