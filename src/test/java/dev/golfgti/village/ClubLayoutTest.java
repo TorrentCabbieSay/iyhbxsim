@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The club's two templates as they are generated: the stairs lead down to rooms that are shut in (floor, walls, and the
- * club's own floor as their roof), with a hall, a restroom with three toilets and a stall window, a stage, a passage and a bedroom
+ * club's own floor as their roof), with a hall, a restroom with two toilets and a glory stall, a stage, a passage and a bedroom
  * with a bed, and no way from the hall into the closet behind the window.
  */
 class ClubLayoutTest {
@@ -99,33 +99,52 @@ class ClubLayoutTest {
 			}
 			assertTrue(leaks.stream().anyMatch(l -> l.endsWith(",10") && l.startsWith("7,") || l.startsWith("8,") && l.endsWith(",10")), type + ": the stairs lead nowhere");
 			// What the rooms hold
+			// What the rooms hold
 			long toilets = cellar.blocks().values().stream().filter("golfgti:toilet"::equals).count();
 			long windows = cellar.blocks().values().stream().filter("golfgti:stall_window"::equals).count();
+			long holes = cellar.blocks().values().stream().filter("golfgti:stall_hole"::equals).count();
+			long ledges = cellar.blocks().values().stream().filter("golfgti:stall_ledge"::equals).count();
 			long beds = cellar.blocks().values().stream().filter(b -> b.endsWith("_bed")).count();
-			assertEquals(3, toilets, type);
-			assertEquals(1, windows, type);
+			assertEquals(2, toilets, type + ": the other cubicles keep theirs, the glory stall has none");
+			assertEquals(0, windows, type + ": the 1.67.0 window is gone from new clubs");
+			assertEquals(0, ledges, type + ": and its ledge");
+			assertEquals(1, holes, type);
 			assertEquals(4, beds, type + ": a double bed, two halves each");
-			// The bedroom and a cubicle are reached on foot; the closet behind the window is not
+			// The bedroom and the stall are reached on foot; the closet behind its wall is not
 			assertTrue(reach.contains(key(13, 1, 9)), type + ": no way to the bedroom");
 			assertTrue(reach.contains(key(13, 1, 5)), type + ": no way down the passage");
-			assertTrue(reach.contains(key(7, 1, 2)), type + ": no way into the glory cubicle");
+			assertTrue(reach.contains(key(7, 1, 2)), type + ": no way into the glory stall");
+			assertTrue(reach.contains(key(8, 1, 1)), type + ": the glory stall is not two by two");
 			assertTrue(reach.contains(key(5, 1, 5)), type + ": no way into the washroom");
-			assertFalse(reach.contains(key(10, 1, 2)), type + ": the closet is open from the hall");
-			assertFalse(reach.contains(key(9, 1, 2)), type + ": the ledge cell is open from the hall");
-			// The window faces the cubicle (west), with the ledge behind it
-			assertEquals("golfgti:stall_window", cellar.at(8, 1, 2));
-			assertEquals("golfgti:stall_ledge", cellar.at(9, 1, 2));
+			assertFalse(reach.contains(key(10, 1, 1)), type + ": the closet is open from the hall");
+			assertFalse(reach.contains(key(11, 1, 1)), type + ": the closet is open from the hall");
+			// The wall faces the stall (west) at hip height; no toilet in the stall; behind it a closed closet with a pillar at its end
+			assertEquals("golfgti:stall_hole", cellar.at(9, 1, 1));
+			for (int x = 7; x <= 8; x++) {
+				for (int z = 1; z <= 2; z++) {
+					assertTrue(!cellar.at(x, 1, z).equals("golfgti:toilet"), type + ": a toilet in the glory stall");
+				}
+			}
+			assertEquals("minecraft:black_concrete", cellar.at(12, 1, 1));
+			for (int x = 10; x <= 11; x++) {
+				assertEquals("minecraft:black_concrete", cellar.at(x, 1, 0), type + ": the closet is not closed to the north");
+				assertEquals("minecraft:black_concrete", cellar.at(x, 1, 2), type + ": the closet is not closed to the south");
+			}
 			// The podium, the pole above it and the dancer on it
 			assertEquals("minecraft:purpur_block", cellar.at(14, 1, 2));
 			assertEquals("golfgti:dance_pole", cellar.at(14, 2, 2));
-			int dancers = 0, hosts = 0;
+			int dancers = 0, hosts = 0, glory = 0;
 			for (NbtElement element : cellar.entities()) {
-				String id = ((NbtCompound) element).getCompound("nbt").getString("id");
+				NbtCompound nbt = ((NbtCompound) element).getCompound("nbt");
+				String id = nbt.getString("id");
 				dancers += id.equals("golfgti:dancer") ? 1 : 0;
 				hosts += id.equals("golfgti:bartender") ? 1 : 0;
-				assertTrue(((NbtCompound) element).getCompound("nbt").getBoolean("Vip"));
+				glory += nbt.getBoolean("Glory") ? 1 : 0;
+				// Everyone of the club is of the VIP area's, but the one at the hole, who is the stall's
+				assertTrue(nbt.getBoolean("Vip") != nbt.getBoolean("Glory"), type + ": " + id);
 			}
-			assertEquals(1, dancers, type);
+			assertEquals(2, dancers, type);
+			assertEquals(1, glory, type + ": one dancer is kept at the hole");
 			assertEquals(1, hosts, type);
 			// The club's apron is stone brick over the west wing
 			assertEquals("minecraft:stone_bricks", club.at(3, 0, 2));

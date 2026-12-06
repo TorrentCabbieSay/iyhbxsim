@@ -45,10 +45,22 @@ public class BarePlayerLayer extends FeatureRenderer<AbstractClientPlayerEntity,
 		return Intimacy.undressed(player) && !player.isInvisible() && !player.isSpectator();
 	}
 
+	/** Whether this player is making water: his sex is drawn held out, over his clothes and nothing else of the bare body. */
+	public static boolean exposed(AbstractClientPlayerEntity player) {
+		return dev.golfgti.village.Relief.going(player) && !player.isInvisible() && !player.isSpectator() && !player.isSneaking();
+	}
+
 	@Override
 	public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, float limbAngle, float limbDistance,
 			float tickDelta, float animationProgress, float headYaw, float headPitch) {
 		if (!shown(player)) {
+			if (exposed(player)) {
+				this.body.put(dev.golfgti.village.FolkRig.stand());
+				this.body.show(MAN_LOOK, true, true, dev.golfgti.village.FolkActs.HELD, 0f, dev.golfgti.village.Size.of(player));
+				PlayerTone.Match shade = PlayerTone.of(player.getSkinTextures().texture());
+				VertexConsumer skin = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(MAN[shade.tone()]));
+				this.body.drawSex(matrices, skin, light, OverlayTexture.DEFAULT_UV, shade.color());
+			}
 			return;
 		}
 		boolean man = Intimacy.man(player);

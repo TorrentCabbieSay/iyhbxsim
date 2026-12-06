@@ -12,6 +12,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
@@ -53,8 +54,31 @@ public final class Swordplay {
 	private Swordplay() {
 	}
 
-	private static WeaponItem weapon(ClientPlayerEntity player) {
-		return player != null && !player.isSpectator() && player.getMainHandStack().getItem() instanceof WeaponItem weapon ? weapon : null;
+	/**
+	 * What the main hand strikes as: the weapon in it, or the bare hand as fists. The fists take the attack button only where it
+	 * is not for something else: not at a block (that is mining, and stays the game's own, unless a swing is already going), not at a
+	 * thing that is not a creature, not on a mount or a vehicle or with something in use.
+	 */
+	private static WeaponItem.Kind weapon(ClientPlayerEntity player) {
+		if (player == null || player.isSpectator()) {
+			return null;
+		}
+		ItemStack stack = player.getMainHandStack();
+		if (stack.getItem() instanceof WeaponItem weapon) {
+			return weapon.kind;
+		}
+		if (!stack.isEmpty() || player.hasVehicle() || player.isUsingItem()) {
+			return null;
+		}
+		return held || fistsTarget(MinecraftClient.getInstance().crosshairTarget) ? WeaponItem.Kind.FISTS : null;
+	}
+
+	/** Whether what the view is on leaves the bare hand free to fight: nothing, or a creature. */
+	private static boolean fistsTarget(HitResult target) {
+		if (target == null || target.getType() == HitResult.Type.MISS) {
+			return true;
+		}
+		return target instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity;
 	}
 
 	/** With a weapon in hand the attack button swings it, and is not the game's own click-to-hit or digging. */
@@ -68,7 +92,7 @@ public final class Swordplay {
 
 	public static void tick(MinecraftClient client) {
 		ClientPlayerEntity player = client.player;
-		WeaponItem weapon = weapon(player);
+		WeaponItem.Kind weapon = weapon(player);
 		prevRaised = raised;
 		prevLeanTurn = leanTurn;
 		prevLeanDrop = leanDrop;
@@ -105,12 +129,12 @@ public final class Swordplay {
 			swept += turned;
 			float speed = turned * 0.6f + lastTurn * 0.4f;
 			lastTurn = turned;
-			power = Math.max(power * 0.8f, turned < Melee.MIN_CUT ? 0f : Melee.swing(weapon.kind.reach, speed));
+			power = Math.max(power * 0.8f, turned < Melee.MIN_CUT ? 0f : Melee.swing(weapon.reach, speed));
 			if (!spent && turned >= Melee.MIN_CUT) {
 				// The weapon has passed through everything between where it pointed and where it points now
 				for (int step = 1; step <= 5 && !spent; step++) {
 					Vec3d through = lastLook.lerp(look, step / 5.0).normalize();
-					EntityHitResult hit = find(player, through, weapon.kind.reach);
+					EntityHitResult hit = find(player, through, weapon.reach);
 					if (hit != null) {
 						send(player, hit, false, speed, MathHelper.wrapDegrees(yaw - lastYaw), pitch - lastPitch);
 						spent = true;
@@ -132,9 +156,9 @@ public final class Swordplay {
 		lastPitch = pitch;
 	}
 
-	private static void thrust(ClientPlayerEntity player, WeaponItem weapon, Vec3d look) {
+	private static void thrust(ClientPlayerEntity player, WeaponItem.Kind weapon, Vec3d look) {
 		player.swingHand(Hand.MAIN_HAND);
-		EntityHitResult hit = find(player, look, weapon.kind.reach);
+		EntityHitResult hit = find(player, look, weapon.reach);
 		if (hit != null) {
 			send(player, hit, true, 0f, 0f, 0f);
 		}

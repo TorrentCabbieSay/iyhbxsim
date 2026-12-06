@@ -527,6 +527,26 @@ def gen_spill():
             f.write("\n")
 
 
+def gen_puddle():
+    """A puddle on the ground: a ragged, thin, yellow film, a little darker at its edge, and the block that lies flat."""
+    n = 32
+    cover, depth = blot(n, 419, rad=0.95, wobble=0.12, ragged=0.28)
+    rgb = np.array([0.86, 0.72, 0.16]) * (0.78 + 0.3 * depth[..., None]) + 0.08 * smooth(0.5, 0.9, depth)[..., None]
+    alpha = cover * (0.42 + 0.25 * depth)
+    block = os.path.join(ASSETS, "textures/block")
+    os.makedirs(block, exist_ok=True)
+    save(rgba(np.clip(rgb, 0, 1), alpha), os.path.join(block, "urine_puddle.png"))
+    model = {"ambientocclusion": False, "textures": {"particle": "golfgti:block/urine_puddle", "film": "golfgti:block/urine_puddle"},
+             "elements": [{"from": [0, 0.25, 0], "to": [16, 0.25, 16], "shade": False,
+                           "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#film"}, "down": {"uv": [0, 0, 16, 16], "texture": "#film"}}}]}
+    for path, data in ((os.path.join(ASSETS, "models/block/urine_puddle.json"), model),
+                       (os.path.join(ASSETS, "blockstates/urine_puddle.json"),
+                        {"variants": {"": [{"model": "golfgti:block/urine_puddle", "y": r} for r in (0, 90, 180, 270)]}})):
+        with open(path, "w") as f:
+            json.dump(data, f, indent=2)
+            f.write("\n")
+
+
 def gen_json():
     os.makedirs(PJSON, exist_ok=True)
     sets = {
@@ -571,6 +591,7 @@ def main():
     gen_effects()
     gen_blood()
     gen_spill()
+    gen_puddle()
     gen_json()
     print("wrote particle and effect textures")
 
