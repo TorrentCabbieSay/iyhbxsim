@@ -192,27 +192,27 @@ public final class FolkRig {
 		return out;
 	}
 
-	private static double[] rx(double a) {
+	static double[] rx(double a) {
 		double c = Math.cos(a), s = Math.sin(a);
 		return new double[] {1, 0, 0, 0, c, -s, 0, s, c};
 	}
 
-	private static double[] ry(double a) {
+	static double[] ry(double a) {
 		double c = Math.cos(a), s = Math.sin(a);
 		return new double[] {c, 0, s, 0, 1, 0, -s, 0, c};
 	}
 
-	private static double[] rz(double a) {
+	static double[] rz(double a) {
 		double c = Math.cos(a), s = Math.sin(a);
 		return new double[] {c, -s, 0, s, c, 0, 0, 0, 1};
 	}
 
 	/** What a model part turns by: about x, then y, then z. */
-	private static double[] zyx(double pitch, double yaw, double roll) {
+	static double[] zyx(double pitch, double yaw, double roll) {
 		return mul(rz(roll), mul(ry(yaw), rx(pitch)));
 	}
 
-	private static double[] mul(double[] a, double[] b) {
+	static double[] mul(double[] a, double[] b) {
 		double[] m = new double[9];
 		for (int i = 0; i < 3; i++) {
 			for (int j = 0; j < 3; j++) {
