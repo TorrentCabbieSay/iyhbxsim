@@ -191,6 +191,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	 */
 	public void show(Look look, boolean grown, boolean bare, boolean roused, float parted) {
 		boolean nude = grown && bare;
+		// Only an old villager walking has one; whoever else is drawn with this body (a player undressed) has none
+		this.cane.visible = false;
 		this.bustRight.visible = look.female() && grown;
 		this.bustLeft.visible = this.bustRight.visible;
 		this.cheekRight.visible = nude;
