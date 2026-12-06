@@ -20,9 +20,14 @@ LOOKS = (
 )
 # In the order of DancerEntity.costume(); those from lingerie on are seen only in the VIP room, and only where the
 # game rule allows. Topless is the lingerie without its bra; nude is nothing but her heels, and is not chosen but
-# tipped for. The last is not the club's at all: it is what the women of the village streets wear.
-COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street")
+# tipped for. "street" is not the club's at all: it is what the women of the village streets wear. The rest were
+# added after those, so that the indices of saved dancers hold: latex, showgirl and cowgirl are for the stage,
+# dress, trench and leather for the street.
+COSTUMES = ("sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street", "latex", "showgirl", "cowgirl",
+            "dress", "trench", "leather")
 VIP_ONLY = ("lingerie", "topless", "nude")
+OUTFITS = ("latex", "showgirl", "cowgirl", "dress", "trench", "leather")
+DENIM, PLAID_RED, PLAID_WHITE = (62, 92, 150), (196, 48, 52), (238, 232, 224)
 
 HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
 CHEST, WAIST, HIPS = (0, 16, 8, 6, 3), (22, 16, 6, 3, 3), (40, 16, 8, 3, 4)
@@ -83,6 +88,18 @@ class Palette:
             self.cloth, self.accent, self.boot = colour, GOLD, (40, 24, 46)
         elif self.costume in ("bodysuit", "street") + VIP_ONLY:
             self.cloth, self.accent, self.boot = (40, 30, 52), colour, (26, 18, 32)
+        elif self.costume == "latex":
+            self.cloth, self.accent, self.boot = (184, 20, 44), (24, 20, 30), (96, 10, 24)
+        elif self.costume == "showgirl":
+            self.cloth, self.accent, self.boot = colour, GOLD, tone(GOLD, -0.15)
+        elif self.costume == "cowgirl":
+            self.cloth, self.accent, self.boot = DENIM, (88, 54, 34), (112, 72, 44)
+        elif self.costume == "dress":
+            self.cloth, self.accent, self.boot = colour, (40, 30, 52), (24, 16, 28)
+        elif self.costume == "trench":
+            self.cloth, self.accent, self.boot = (180, 152, 110), (104, 78, 50), (30, 22, 30)
+        elif self.costume == "leather":
+            self.cloth, self.accent, self.boot = (32, 30, 38), colour, (20, 16, 24)
         else:
             self.cloth, self.accent, self.boot = (244, 240, 248), colour, colour
 
@@ -93,6 +110,16 @@ class Palette:
         if material == "cloth":
             sparkle = 0.3 if self.costume == "sequins" and (x * 7 + y * 13) % 11 == 0 else 0.0
             return tone(self.cloth, f + sparkle + (0.03 if (x + y) % 2 == 0 else -0.02))
+        if material == "latex":                     # glossy: a streak of light slants across it
+            return tone(self.cloth, f + (0.34 if (x + 2 * y) % 7 in (0, 1) else 0.0) + (0.05 if (x + y) % 2 == 0 else 0.0))
+        if material == "leather":
+            return tone(self.cloth, f + (0.22 if (3 * x + y) % 9 == 0 else 0.0) + (0.04 if (x + y) % 2 == 0 else -0.02))
+        if material == "fringe":                    # hanging strands, alternately lit
+            return tone(self.cloth, f + (0.14 if x % 2 == 0 else -0.1) - 0.015 * y + (0.22 if (x * 5 + y) % 9 == 0 else 0.0))
+        if material == "denim":
+            return tone(DENIM, f + (0.1 if (x + y) % 3 == 0 else -0.03) + (0.16 if y % 6 == 5 else 0.0))
+        if material == "plaid":
+            return tone(PLAID_RED if (x // 2 + y // 2) % 2 == 0 else PLAID_WHITE, f + (0.0 if (x + y) % 4 else -0.1))
         if material == "accent":
             return tone(self.accent, f + (0.04 if (x + y) % 2 == 0 else -0.03))
         if material == "gold":
@@ -142,7 +169,207 @@ def street(part, side, face, x, y, w, h):
     return "skin"
 
 
+def outfit(costume, part, side, face, x, y, w, h):
+    """The six costumes added after the first seven, part by part: the same as street() gives for its one."""
+    mid = abs(x - (w - 1) / 2)
+    flat = face in ("top", "bottom")
+    inner = x == (w - 1 if side == 0 else 0) or x == (w - 2 if side == 0 else 1)
+    if costume == "latex":                              # a corset and shorts, gloves and boots, all of it shining
+        if part == "chest":
+            if flat:
+                return "skin"
+            if y < 2:
+                return "latex" if face == "front" and x in (3, 4, 11, 12) else "skin"
+            if face == "back" and x in (7, 8):
+                return "accent" if y % 2 == 0 else "latex"
+            return "accent" if y == 11 else "latex"
+        if part == "waist":
+            if flat:
+                return "skin"
+            return "accent" if y == 0 or face == "front" and x in (5, 6) and y % 2 == 0 else "latex"
+        if part == "hips":
+            return "skin" if flat else ("accent" if y == 0 else "latex")
+        if part == "bust":
+            if face == "top":
+                return "skin" if y < 3 or inner else "latex"
+            return "skin" if face == "front" and inner and y < 5 else "latex"
+        if part == "butt":
+            return "skin" if face == "bottom" else "latex"
+        if part == "forearm":
+            return "accent" if y == 2 and not flat else ("latex" if y > 2 or face == "bottom" else "skin")
+        if part == "thigh":
+            return "skin" if flat or y < 3 else ("accent" if y == 3 else "latex")
+        if part == "shin":
+            return "latex"
+        return "skin"
+    if costume == "showgirl":                           # a sequinned top, a skirt of fringe, fishnets
+        if part == "chest":
+            if flat:
+                return "skin"
+            if face == "front" and y < 6 and x in (4, 11) or face == "back" and y < 6 and x in (7, 8):
+                return "gold"
+            return "gold" if y in (6, 7) else "skin"
+        if part == "waist":
+            return "gold" if not flat and y == 4 else "skin"
+        if part == "hips":
+            if flat:
+                return "skin"
+            return "gold" if y == 0 or face in ("left", "right") and y == 1 else "fringe"
+        if part == "bust":
+            if face == "top":
+                return "skin" if y < 3 or inner else "cloth"
+            if face == "front" and inner:
+                return "skin"
+            return "gold" if (x + y) % 3 == 0 else "cloth"
+        if part == "butt":
+            return "skin" if face == "bottom" else "fringe"
+        if part == "arm":
+            return "fringe" if not flat and y in (4, 5) else "skin"
+        if part == "forearm":
+            return "gold" if y == 7 and not flat else ("fringe" if y >= 8 and not flat else "skin")
+        if part == "thigh":
+            return "skin" if flat else ("fringe" if y < 3 else "net")
+        if part == "shin":
+            return "net" if face == "top" or y < 6 and face != "bottom" else "boot"
+        return "skin"
+    if costume == "cowgirl":                            # a plaid shirt knotted under the bust, cut-off jeans, boots
+        if part == "chest":
+            if face == "top":
+                return "skin"
+            if face == "front":
+                if y < 5 and mid <= 3.6 - y * 0.8:
+                    return "skin"
+                return "accent" if y >= 10 and 6 <= x <= 9 else "plaid"
+            return "skin" if y < 1 and face == "back" else "plaid"
+        if part == "hips":
+            if flat:
+                return "skin"
+            if y == 0:
+                return "gold" if face == "front" and x in (7, 8) else "accent"
+            return "denim"
+        if part == "bust":
+            if face == "top":
+                return "skin" if y < 3 or inner else "plaid"
+            return "skin" if face == "front" and inner and y < 5 else "plaid"
+        if part == "butt":
+            if face == "bottom":
+                return "skin"
+            return "denim" if face != "back" or y < 5 else "skin"
+        if part == "arm":
+            return "plaid" if y >= 1 or face == "top" else "skin"
+        if part == "forearm":
+            return "plaid" if y < 3 else ("accent" if y == 3 else "skin")
+        if part == "thigh":
+            return "skin" if flat or y >= 3 else "denim"
+        if part == "shin":
+            if face == "top" or y < 1:
+                return "skin"
+            return "accent" if y in (3, 4) and x % 2 == 0 and face == "front" else "boot"
+        return "skin"
+    if costume == "dress":                              # a strapless dress cut tight to the thigh, open at the waist
+        if part == "chest":
+            if flat or y < 3:
+                return "skin"
+            if face == "front":
+                return "skin" if y < 5 and mid < 2.5 - (y - 3) else "cloth"
+            return "accent" if face == "back" and x in (7, 8) else "cloth"
+        if part == "waist":
+            if flat:
+                return "skin"
+            return "skin" if face in ("left", "right") and 0 < x < w - 1 and 1 <= y <= 4 else "cloth"
+        if part == "hips":
+            return "skin" if flat else "cloth"
+        if part == "bust":
+            if face == "top":
+                return "skin" if y < 3 or inner else "cloth"
+            return "skin" if face == "front" and inner and y < 4 else "cloth"
+        if part == "butt":
+            return "skin" if face == "bottom" else "cloth"
+        if part == "forearm":
+            return "gold" if y in (8, 9) and not flat else "skin"
+        if part == "thigh":
+            return "skin" if flat or y > 4 else ("accent" if y == 4 else "cloth")
+        if part == "shin":
+            return "accent" if y == 10 and not flat else "skin"
+        return "skin"
+    if costume == "trench":                             # a belted coat worn open at the neck, bare legs, boots
+        if part == "chest":
+            if face == "top":
+                return "cloth"
+            if face == "front":
+                edge = 0.6 + y * 0.35
+                if y >= 1 and mid <= edge:
+                    return "skin"
+                return "accent" if y >= 1 and mid <= edge + 1.0 else "cloth"
+            return "accent" if face == "back" and y == 0 else "cloth"
+        if part == "waist":
+            if flat:
+                return "cloth"
+            if y in (2, 3):
+                return "gold" if face == "front" and x in (5, 6) and y == 2 else "accent"
+            return "cloth"
+        if part == "hips":
+            if face == "bottom":
+                return "skin"
+            return "skin" if face == "front" and mid < 1.0 and y >= 2 else "cloth"
+        if part == "bust":
+            return "skin" if face == "front" and inner and y < 6 else "cloth"
+        if part == "butt":
+            return "skin" if face == "bottom" else "cloth"
+        if part == "arm":
+            return "cloth"
+        if part == "forearm":
+            return "cloth" if y < 9 or face == "top" else ("accent" if y == 9 else "skin")
+        if part == "thigh":
+            return "skin" if flat or y > 4 else ("accent" if y == 4 else "cloth")
+        if part == "shin":
+            if face == "top":
+                return "skin"
+            return "skin" if y < 4 else ("accent" if y == 4 else "boot")
+        return "skin"
+    # leather: a cropped jacket open over a bandeau, a micro skirt, studs, boots
+    if part == "chest":
+        if face == "top":
+            return "leather"
+        if y >= 10:
+            return "skin"
+        if y == 0 and x in (1, 14):
+            return "gold"
+        if face == "front":
+            if mid > 3.6:
+                return "leather"
+            return "accent" if 6 <= y <= 9 else "skin"
+        return "leather"
+    if part == "hips":
+        if flat:
+            return "skin"
+        if y == 0:
+            return "gold" if x % 3 == 0 else "accent"
+        return "leather"
+    if part == "bust":
+        if face == "top":
+            return "skin" if y < 3 or inner else "accent"
+        return "skin" if face == "front" and inner and y < 5 else "accent"
+    if part == "butt":
+        if face == "bottom":
+            return "skin"
+        return "leather" if face != "back" or y < 5 else "skin"
+    if part == "arm":
+        return "leather"
+    if part == "forearm":
+        return "leather" if y < 8 else ("gold" if y == 8 else "skin")
+    if part == "thigh":
+        if flat:
+            return "skin"
+        return "leather" if y < 2 or y > 8 else ("gold" if y == 8 else "skin")
+    if part == "shin":
+        return "leather"
+    return "skin"
+
+
 def chest(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "chest", 0, face, x, y, w, h)
     if costume == "street":
         return street("chest", 0, face, x, y, w, h)
     mid = abs(x - (w - 1) / 2)
@@ -189,6 +416,8 @@ def chest(costume, face, x, y, w, h):
 
 
 def waist(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "waist", 0, face, x, y, w, h)
     if costume == "street":
         return street("waist", 0, face, x, y, w, h)
     if costume == "bodysuit":
@@ -205,6 +434,8 @@ def waist(costume, face, x, y, w, h):
 
 
 def hips(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "hips", 0, face, x, y, w, h)
     if costume == "street":
         return street("hips", 0, face, x, y, w, h)
     mid = abs(x - (w - 1) / 2)
@@ -232,6 +463,8 @@ def hips(costume, face, x, y, w, h):
 
 
 def bust(costume, side, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "bust", side, face, x, y, w, h)
     if costume == "street":
         return street("bust", side, face, x, y, w, h)
     inner = x == (w - 1 if side == 0 else 0) or x == (w - 2 if side == 0 else 1)
@@ -271,6 +504,8 @@ def bust(costume, side, face, x, y, w, h):
 
 
 def butt(costume, side, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "butt", side, face, x, y, w, h)
     if costume == "street":
         return street("butt", side, face, x, y, w, h)
     outer = x if side == 0 else w - 1 - x          # 0 at the outer edge, on the back face
@@ -286,12 +521,16 @@ def butt(costume, side, face, x, y, w, h):
 
 
 def arm(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "arm", 0, face, x, y, w, h)
     if costume == "street":
         return street("arm", 0, face, x, y, w, h)
     return "skin"
 
 
 def forearm(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "forearm", 0, face, x, y, w, h)
     if costume == "street":
         return street("forearm", 0, face, x, y, w, h)
     if costume == "sequins":
@@ -304,6 +543,8 @@ def forearm(costume, face, x, y, w, h):
 
 
 def thigh(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "thigh", 0, face, x, y, w, h)
     if costume == "street":
         return street("thigh", 0, face, x, y, w, h)
     if face in ("top", "bottom"):
@@ -320,6 +561,8 @@ def thigh(costume, face, x, y, w, h):
 
 
 def shin(costume, face, x, y, w, h):
+    if costume in OUTFITS:
+        return outfit(costume, "shin", 0, face, x, y, w, h)
     if costume == "street":
         return street("shin", 0, face, x, y, w, h)
     if costume == "sequins":

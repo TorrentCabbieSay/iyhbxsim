@@ -227,7 +227,7 @@ the garage, once per village, in the village's own materials.
   potions of swiftness (3), healing (4) and strength (6), and besides them three dance poles (4) and the club's
   sign (12).
 - Two **Dancers** work the poles on the stage. There are four to meet (a blonde with long hair, a brunette with a
-  ponytail, a black bob and a redhead with two tails), each in one of three costumes and with a name of her own;
+  ponytail, a black bob and a redhead with two tails), each in one of three costumes (six since 1.57.0) and with a name of her own;
   the dancers of one club always differ. Since 1.46.0 a dancer keeps her look, costume and name wherever she is
   moved, and her figure bends: waist, elbows and knees, on high heels. She goes through four routines in turn
   (stepping round the pole, a spin off the floor, a climb and slide, a drop to her heels and back), and answers
@@ -291,6 +291,34 @@ is not used up. Using the rope without a pass says where to get one.
   regeneration for the first, health and speed for the second, and for the third full health and hunger,
   absorption, speed and luck. If she cannot reach you, you get your emeralds back. Only where
   `vanillaUnicornAdult` is on; with the rule off there are none.
+- Since 1.57.0 there is more to tell the women apart, and more to them than a name:
+  - **Costumes.** Three more for the stage, **latex** (a glossy red corset, shorts, gloves and boots),
+    **showgirl** (a sequinned top over a fringed skirt, fishnets and gold heels) and **cowgirl** (a knotted plaid
+    shirt, cut-off jeans, brown boots): a dancer of the stage has one of the six for her own, and they are in
+    the VIP room's choice in a row of their own, above lingerie and topless. They are not tied to the rule. The
+    streetwalkers wear one of four outfits each, kept with her: the original short top and skirt, a tight
+    **dress** cut out at the waist, a belted **trench coat** worn open, or **leather**, a cropped jacket over a
+    bandeau with a micro skirt. Dancers and walkers saved before 1.57.0 look just as they did.
+  - **Routines.** Each dancer has a routine of her own, saved with her, that strings the pole's eight moves in
+    an order of its own: *classic* (all eight, as before), *acrobat* (spins, climbs and lean-backs), *floor
+    work* (drops, her knees, twerks) and *sultry* (the slow ones). A new dancer takes the one her neighbours
+    dance least, so two side by side do not move alike.
+  - **Personality.** Each woman is playful, cool or shy, chosen when she first settles and kept. She says short
+    lines of that kind, to you only, in chat: when you greet her (use her empty-handed; in the VIP room the choice
+    screen opens too), when you tip her, when she is busy, when a private dance ends, and when a street
+    service is over. There are three variants of each, and never the same twice running. The lines are
+    flirty, no more.
+  - **Mood.** Each is bored, content or delighted. Every emerald tipped or paid lifts it by 8 points of 100,
+    and a point is lost every ten seconds; she starts content, is bored below 12 and delighted from 50. A bored
+    woman greets you as one who has been waiting; a delighted one thanks you more warmly and has musical notes
+    drifting up over her.
+  - **Regulars.** Every woman remembers up to 12 guests by who they are, and how many emeralds each has left with
+    her, tipped or paid (the twelve she saw longest ago are forgotten first, so that her save stays small). From
+    10 emeralds you are a *familiar face* and she takes 5% off what she asks (the touch, a street service);
+    from 40 you are a *regular*, with 15% off, greeted by your name with lines of their own, and her private
+    dance for you lasts 600 ticks instead of 400. Her screen shows what you are to her beside her name, and
+    the prices on it are the ones you will be charged: the server works out the price itself and takes that,
+    whatever the screen showed. Tipping while in creative mode counts too, though nothing is taken.
 - Since 1.56.0 the dancers differ in more than colouring. There are six looks, the two new ones dark-skinned
   with a cloud of black curls and tanned with a silver plait; and each look has a build of its own: height,
   bust, waist, hips and legs (`village/Figure.java`). More of her moves as she does: her cheeks are weights on

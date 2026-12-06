@@ -3,8 +3,8 @@ package dev.golfgti.client;
 import dev.golfgti.net.ChooseDancerPayload;
 import dev.golfgti.net.OpenDancerChoicePayload;
 import dev.golfgti.net.TouchDancerPayload;
+import dev.golfgti.village.Costumes;
 import dev.golfgti.village.DancerEntity;
-import dev.golfgti.village.Tipping;
 import dev.golfgti.village.Village;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
@@ -18,12 +18,14 @@ import net.minecraft.text.Text;
  * wear. A card is picked by clicking it; the button under the costumes sends the choice.
  */
 public class DancerChoiceScreen extends Screen {
-	// Those that can be asked for: she is not asked to wear nothing, but tipped
-	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless"};
+	// The names of the costumes by number. Only the stage's and the VIP room's are asked for: she is not asked to wear nothing, but tipped
+	private static final String[] COSTUMES = {"sequins", "bodysuit", "bikini", "lingerie", "topless", "nude", "street", "latex", "showgirl", "cowgirl"};
 	private static final int CARD_W = 60;
 	private static final int CARD_H = 116;
 	private static final int GAP = 5;
 	private static final int ASK_W = 104;
+	/** What a second row of costume buttons adds to the height. */
+	private static final int ROW = 24;
 	private static final int WIDTH = DancerEntity.LOOKS * CARD_W + (DancerEntity.LOOKS - 1) * GAP;
 
 	private final OpenDancerChoicePayload offer;
@@ -37,13 +39,13 @@ public class DancerChoiceScreen extends Screen {
 		super(Text.translatable("golfgti.dancer.title"));
 		this.offer = offer;
 		this.look = Math.floorMod(offer.look(), DancerEntity.LOOKS);
-		this.costume = offer.costume() >= 0 && offer.costume() < COSTUMES.length ? offer.costume() : DancerEntity.TOPLESS;
+		this.costume = Costumes.askable(offer.costume(), offer.adult()) ? offer.costume() : offer.adult() ? DancerEntity.TOPLESS : Costumes.STAGE[0];
 	}
 
 	@Override
 	protected void init() {
 		this.left = (this.width - WIDTH) / 2;
-		this.top = Math.max(34, (this.height - CARD_H - 96) / 2 + 30);
+		this.top = Math.max(34, (this.height - CARD_H - 96 - extra()) / 2 + 30);
 		if (this.client != null && this.client.world != null) {
 			for (int i = 0; i < this.figures.length; i++) {
 				if (this.figures[i] == null) {
@@ -53,17 +55,11 @@ public class DancerChoiceScreen extends Screen {
 				this.figures[i].show(i, this.costume);
 			}
 		}
-		int count = this.offer.adult() ? COSTUMES.length : DancerEntity.COSTUMES;
-		int width = (WIDTH - (count - 1) * 4) / count;
 		int y = this.top + CARD_H + 20;
-		for (int i = 0; i < count; i++) {
-			int which = i;
-			ButtonWidget button = SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.costume." + COSTUMES[i]), pressed -> {
-				this.costume = which;
-				clearAndInit();
-			}, this.left + i * (width + 4), y, width, 20);
-			button.active = i != this.costume;
-			addDrawableChild(button);
+		costumeRow(Costumes.STAGE, y);
+		if (this.offer.adult()) {
+			costumeRow(Costumes.VIP, y + ROW);
+			y += ROW;
 		}
 		boolean touch = this.offer.adult();
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.dancer.choose", name(this.look)), pressed -> {
@@ -72,11 +68,29 @@ public class DancerChoiceScreen extends Screen {
 		}, touch ? this.left : this.width / 2 - 80, y + 26, touch ? ASK_W : 160, 20));
 		if (touch) {
 			// Of her who is on the podium now, whichever card is picked
-			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.touch", Tipping.TOUCH), pressed -> {
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.touch", this.offer.touchPrice()), pressed -> {
 				ClientPlayNetworking.send(new TouchDancerPayload(this.offer.dancer()));
 				close();
 			}, this.left + ASK_W + 4, y + 26, WIDTH - ASK_W - 4, 20));
 		}
+	}
+
+	/** A row of buttons, one to a costume: the width of the row between them. */
+	private void costumeRow(int[] costumes, int y) {
+		int width = (WIDTH - (costumes.length - 1) * 4) / costumes.length;
+		for (int i = 0; i < costumes.length; i++) {
+			int which = costumes[i];
+			ButtonWidget button = SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.dancer.costume." + COSTUMES[which]), pressed -> {
+				this.costume = which;
+				clearAndInit();
+			}, this.left + i * (width + 4), y, width, 20);
+			button.active = which != this.costume;
+			addDrawableChild(button);
+		}
+	}
+
+	private int extra() {
+		return this.offer.adult() ? ROW : 0;
 	}
 
 	private String name(int look) {
@@ -121,7 +135,7 @@ public class DancerChoiceScreen extends Screen {
 	@Override
 	public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.renderBackground(context, mouseX, mouseY, delta);
-		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + 112);
+		GuiKit.nine(context, GuiKit.PANEL_DARK, this.left - 12, this.top - 30, WIDTH + 24, CARD_H + 112 + extra());
 		GuiKit.nine(context, GuiKit.BAND, this.left - 6, this.top - 25, WIDTH + 12, 20);
 		int hover = cardAt(mouseX, mouseY);
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {
@@ -137,6 +151,7 @@ public class DancerChoiceScreen extends Screen {
 	public void render(DrawContext context, int mouseX, int mouseY, float delta) {
 		super.render(context, mouseX, mouseY, delta);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, this.top - 19, 0xFFFFFF);
+		TierLabel.draw(context, this.textRenderer, this.offer.tier(), this.left + WIDTH, this.top - 19);
 		for (int i = 0; i < DancerEntity.LOOKS; i++) {
 			int x = this.left + i * (CARD_W + GAP);
 			if (this.figures[i] != null) {

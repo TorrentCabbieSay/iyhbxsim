@@ -1058,3 +1058,25 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - Routines at the pole, in order: `ROUND SPIN WAVE CLIMB TWERK LEAN FLOOR KNEEL`; `CYCLE` 1375 ticks. A pose has a
   new slot `RAISE`, added to the hips' height whatever `GROUND` is (on her knees the shins lie on the floor).
 \n
+
+## 1.57.0: costumes, routines, character
+
+- Costume numbers only grow, so saved dancers keep their look: `DancerEntity` has `LATEX 7 SHOWGIRL 8 COWGIRL 9`
+  (stage) and `STREET_DRESS 10 STREET_TRENCH 11 STREET_LEATHER 12` (street); `ALL_COSTUMES` is 13. `village/Costumes`
+  says which numbers are the stage's (`STAGE`), the VIP room's (`VIP`) and the street's (`STREET`), and
+  `askable(costume, adult)` is the one check the choose handler and the saved `AskedCostume` go through. The own
+  costume read from a save goes through `Costumes.own`, a streetwalker's `Outfit` through `Costumes.street`; a walker
+  saved without one wears outfit 0, the old street costume. `DancerRenderer` and `tools/dancer_art.py` have all 13
+  (`outfit()` paints the six new ones; skins are `dancer_<look>_<costume>.png`, 78 of them).
+- `village/Choreography` has the lengths and speeds of the pole's eight moves (moved out of `DancerModel`) and the
+  four routines, each an order of moves; `DancerEntity.routine()` is a tracked integer, saved as `Routine`, chosen
+  at settle as the one the neighbours use least. `DancerModel.time/turn/atPole` take the routine; each cycle is a
+  whole number of 25-tick sways.
+- Character is `village/Lines` (personality, line keys `line.golfgti.<kind>.<personality>.<n>`), `Mood`,
+  `Familiarity` (tiers at 10 and 40 emeralds, 5% and 15% off, a regular's dance 600 ticks) and `Regulars` (a ledger
+  of at most 12 guests, least recently seen out first; saved as the list `Regulars` of `Guest`, `Emeralds`, `Seen`).
+  `DancerEntity.say` sends a line, `befriend` records emeralds and lifts the mood, `tickCharacter` decays it and
+  shows a delighted one with notes. `LinesTest` checks that every key exists in both lang files.
+- Prices are the server's: `touch` and `StreetwalkerEntity.buy` work out `Familiarity.price` themselves; the
+  payloads (`OpenDancerChoicePayload` now carries `tier` and `touchPrice`, `OpenServicesPayload` carries `tier`) are
+  for display only, and `TierLabel` draws the tier in both screens.
