@@ -58,7 +58,7 @@ public class CourtScreen extends Screen {
 	@Override
 	protected void init() {
 		boolean partner = is(Courtship.IS_PARTNER);
-		int rows = partner ? 9 : 6;
+		int rows = partner ? 10 : 7;
 		// Closer rows where the window is too low for them all
 		this.step = Math.max(16, Math.min(22, (this.height - 52) / rows));
 		this.tall = 34 + rows * this.step + 14;
@@ -77,6 +77,7 @@ public class CourtScreen extends Screen {
 		} else {
 			option("propose", Courtship.PROPOSE, this.liking >= Courtship.FOR_PARTNER, Courtship.FOR_PARTNER);
 		}
+		option("play", Courtship.PLAY, this.liking >= dev.golfgti.village.Consent.FOR_PLAY, dev.golfgti.village.Consent.FOR_PLAY);
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.court.leave"), pressed -> close(),
 				this.left + FIGURE + 8, this.top + 34 + this.row * this.step + 6, WIDTH - FIGURE - 20, this.step - 2));
 	}

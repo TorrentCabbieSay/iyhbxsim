@@ -226,6 +226,7 @@ public final class Village {
 		Orgy.init();
 		Dominance.init();
 		Safeword.init();
+		Play.init();
 		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(GARAGE_MECHANIC, ShopNpc.attributes());
