@@ -86,20 +86,25 @@ public final class Couples {
 				}
 				if (villager.getAttached(SPOUSE) == null) {
 					pair(villager, near);
-				} else if (!Person.female(villager)) {
-					// Each couple is seen to once, from his side
-					VillagerEntity wife = spouse(world, villager);
-					if (wife != null && free(villager) && free(wife) && !Courtship.taken(wife)) {
-						together(world, villager, wife);
+				} else {
+					// Each couple is seen to once: from his side, or of two alike from the side of one of them
+					VillagerEntity other = spouse(world, villager);
+					if (other != null && leads(villager, other) && free(villager) && free(other) && !Courtship.taken(other)) {
+						together(world, villager, other);
 					}
 				}
 			}
 		}
 	}
 
+	private static boolean leads(VillagerEntity villager, VillagerEntity spouse) {
+		boolean female = Person.female(villager);
+		return female == Person.female(spouse) ? villager.getUuid().compareTo(spouse.getUuid()) < 0 : !female;
+	}
+
 	private static void pair(VillagerEntity villager, List<VillagerEntity> near) {
 		for (VillagerEntity other : near) {
-			if (other != villager && other.getAttached(SPOUSE) == null && !Courtship.taken(other) && Person.female(other) != Person.female(villager)
+			if (other != villager && other.getAttached(SPOUSE) == null && !Courtship.taken(other) && Person.suited(villager, other)
 					&& Person.elder(other) == Person.elder(villager) && other.squaredDistanceTo(villager) < COURTING) {
 				villager.setAttached(SPOUSE, other.getUuidAsString());
 				other.setAttached(SPOUSE, villager.getUuidAsString());
@@ -137,7 +142,10 @@ public final class Couples {
 				if (she.isSleeping()) {
 					she.wakeUp();
 				}
-				if (Intimacy.begin(he, she, List.of(Intimacy.kiss(50), Intimacy.behind(she, 150), Intimacy.astride(170)), true, true, null)) {
+				// Two women have their mouths for each other
+				List<Intimacy.Stage> stages = Person.female(he) ? List.of(Intimacy.kiss(50), Intimacy.licking(she, 320))
+						: List.of(Intimacy.kiss(50), Intimacy.behind(she, 150), Intimacy.astride(170));
+				if (Intimacy.begin(he, she, stages, true, true, null)) {
 					LOVED_ON.put(he, day);
 				}
 			} else if (herRoof) {

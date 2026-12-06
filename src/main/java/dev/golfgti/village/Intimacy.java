@@ -36,7 +36,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * Two grown people together, shown: a kiss, hands held, and the acts of love. A scene is a run of stages; in each
+ * Two grown people together, shown: a kiss, hands held, and the acts of love. "His" and "hers" name the two parts
+ * of a scene, not who plays them: two men or two women take them as well as a man and a woman. A scene is a run of stages; in each
  * the two are put where the stage has them and each is told its pose, which the clients draw (LovePose, DancerModel).
  * Only ever between adults: whoever starts a scene sees to that.
  */
@@ -104,6 +105,10 @@ public final class Intimacy {
 
 	/** He kneels to her. */
 	public static Stage licking(LivingEntity hers, int ticks) {
+		if (male(hers)) {
+			// To another man he kneels as one kneels to him
+			return new Stage(KNEEL, STAND, Place.FACING, 0.84, ticks);
+		}
 		return new Stage(KNEEL_LOW, STAND, Place.FACING, hers instanceof DancerEntity ? 0.915 : 0.885, ticks);
 	}
 
@@ -113,6 +118,11 @@ public final class Intimacy {
 
 	public static Stage asleep(int ticks) {
 		return new Stage(ASLEEP, ASLEEP, Place.SIDE, 0.6, ticks);
+	}
+
+	/** A man, whichever part in a scene is his: the player always, a villager as it was born. */
+	private static boolean male(LivingEntity body) {
+		return body instanceof PlayerEntity || body instanceof VillagerEntity && !Person.female(body);
 	}
 
 	private static final class Scene {
@@ -331,12 +341,12 @@ public final class Intimacy {
 		}
 		// Whoever has their mouth full is not the one heard
 		boolean hers = stage.hers() != KNEEL;
-		boolean his = stage.his() != KNEEL_LOW;
+		boolean his = stage.his() != KNEEL_LOW && stage.his() != KNEEL;
 		int turn = scene.his.getRandom().nextInt(6);
 		if (hers && turn < 2) {
-			sound(scene, GolfGti.LOVE_MOAN_F, 0.6f);
+			sound(scene, male(scene.hers) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.6f);
 		} else if (his && turn == 2) {
-			sound(scene, GolfGti.LOVE_MOAN_M, 0.5f);
+			sound(scene, male(scene.his) ? GolfGti.LOVE_MOAN_M : GolfGti.LOVE_MOAN_F, 0.5f);
 		}
 	}
 
@@ -377,8 +387,8 @@ public final class Intimacy {
 			boolean pick = scene.choice && scene.stage < scene.stages.size() - 1;
 			if (scene.undress && !scene.stripped && stage.his() > HAND_LEFT) {
 				scene.stripped = true;
-				strip(his, true);
-				strip(hers, false);
+				strip(his, male(his));
+				strip(hers, male(hers));
 			}
 			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick);
 			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick);

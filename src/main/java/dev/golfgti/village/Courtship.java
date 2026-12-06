@@ -213,12 +213,10 @@ public final class Courtship {
 		player.sendMessage(Text.translatable("message.golfgti." + key, villager.getDisplayName()), true);
 	}
 
-	/** The two of a scene between a player and a villager: the woman's part falls to the villager if it is one. */
+	/** The two of a scene between a player and a villager: the player is a man and has his part, whoever the villager is. */
 	private static boolean scene(ServerPlayerEntity player, VillagerEntity villager, java.util.function.Function<LivingEntity, List<Intimacy.Stage>> stages,
 			boolean undress, java.util.function.Consumer<Boolean> after) {
-		LivingEntity his = Person.female(villager) ? player : villager;
-		LivingEntity hers = Person.female(villager) ? villager : player;
-		return Intimacy.begin(his, hers, stages.apply(hers), undress, true, after);
+		return Intimacy.begin(player, villager, stages.apply(villager), undress, true, after);
 	}
 
 	private static void choose(ServerPlayerEntity player, int id, int action) {

@@ -18,6 +18,20 @@ public final class Person {
 		return entity instanceof DancerEntity || (bits(entity) & 1) != 0;
 	}
 
+	/** One villager in eight looks to its own sex for a spouse. */
+	public static boolean ownSex(Entity entity) {
+		return (bits(entity) >>> 9 & 7) == 0;
+	}
+
+	/** Whether two could marry: both drawn to the other's sex, be that their own or not. */
+	public static boolean suited(Entity one, Entity other) {
+		return suited(female(one), ownSex(one), female(other), ownSex(other));
+	}
+
+	static boolean suited(boolean female, boolean ownSex, boolean otherFemale, boolean otherOwnSex) {
+		return ownSex == otherOwnSex && (female == otherFemale) == ownSex;
+	}
+
 	/** One grown villager in five is old. */
 	public static boolean elder(Entity entity) {
 		return (bits(entity) >>> 1 & 0xFF) % 5 == 0;
