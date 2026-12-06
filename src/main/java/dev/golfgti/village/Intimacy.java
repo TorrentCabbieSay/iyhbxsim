@@ -69,6 +69,21 @@ public final class Intimacy {
 	public static final int KNEEL_LOW = 13;
 	/** Standing with a mouth at her, her hips still and her hands on the head of the one who kneels to her. */
 	public static final int RECEIVE = 14;
+	/** On his back with her over him, head to feet: her mouth at his sex and his at hers or, if the one over him is a man, at his. */
+	public static final int SIXTY_UNDER = 15;
+	public static final int SIXTY_OVER = 16;
+	public static final int SIXTY_OVER_MAN = 17;
+	/** One standing with the other kneeling before them, a hand at their sex: a man's, or a woman's. */
+	public static final int STAND_ON_HIM = 18;
+	public static final int STAND_ON_HER = 19;
+	/** Kneeling tall before one standing, one hand at their sex: a man's, or a woman's. */
+	public static final int KNEEL_ON_HIM = 20;
+	public static final int KNEEL_ON_HER = 21;
+	/** Standing over one lying, wide-legged, to make water on them: a man holding his sex, or a woman squatting. */
+	public static final int STRADDLE_HIM = 22;
+	public static final int STRADDLE_HER = 23;
+	/** On his back for a sixty-nine with a dancer over him, his head thrown further back for her longer body. */
+	public static final int SIXTY_UNDER_BACK = 24;
 
 	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
 	public static final int POSITIONS = 5;
