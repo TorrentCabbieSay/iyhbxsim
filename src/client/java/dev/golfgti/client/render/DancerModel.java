@@ -42,7 +42,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private static final int LIFT = 0, GROUND = 1, HIP_P = 2, HIP_R = 3, HIP_Y = 4, WAIST_P = 5, WAIST_R = 6, WAIST_Y = 7,
 			CHEST_P = 8, CHEST_R = 9, CHEST_Y = 10, HEAD_P = 11, HEAD_Y = 12, HEAD_R = 13,
 			R_ARM_P = 14, R_ARM_Y = 15, R_ARM_R = 16, R_ELBOW = 17, L_ARM_P = 18, L_ARM_Y = 19, L_ARM_R = 20, L_ELBOW = 21,
-			R_LEG_P = 22, R_LEG_Y = 23, R_LEG_R = 24, R_KNEE = 25, L_LEG_P = 26, L_LEG_Y = 27, L_LEG_R = 28, L_KNEE = 29, RAISE = 30, JOINTS = 31;
+			R_LEG_P = 22, R_LEG_Y = 23, R_LEG_R = 24, R_KNEE = 25, L_LEG_P = 26, L_LEG_Y = 27, L_LEG_R = 28, L_KNEE = 29, RAISE = 30, SLIDE = 31, JOINTS = 32;
 	/** A leg from hip to sole, and the height the hips stand at. */
 	private static final float THIGH = 6f, SHIN = 7f, STANDING = 24f - THIGH - SHIN;
 
@@ -996,6 +996,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		float left = (THIGH * MathHelper.cos(p[L_LEG_P]) + SHIN * MathHelper.cos(p[L_LEG_P] + p[L_KNEE])) * MathHelper.cos(p[L_LEG_R]);
 		float sunk = THIGH + SHIN - Math.max(right, left);
 		this.base.pivotY = STANDING + MathHelper.lerp(p[GROUND], p[LIFT], sunk) + p[RAISE];
+		this.base.pivotZ = p[SLIDE];
 		set(this.hips, p[HIP_P], p[HIP_Y], p[HIP_R]);
 		set(this.waist, p[WAIST_P], p[WAIST_Y], p[WAIST_R]);
 		set(this.chest, p[CHEST_P], p[CHEST_Y], p[CHEST_R]);

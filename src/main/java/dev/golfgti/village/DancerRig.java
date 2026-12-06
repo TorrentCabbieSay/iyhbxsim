@@ -10,7 +10,7 @@ public final class DancerRig {
 	public static final int LIFT = 0, GROUND = 1, HIP_P = 2, HIP_R = 3, HIP_Y = 4, WAIST_P = 5, WAIST_R = 6, WAIST_Y = 7,
 			CHEST_P = 8, CHEST_R = 9, CHEST_Y = 10, HEAD_P = 11, HEAD_Y = 12, HEAD_R = 13,
 			R_ARM_P = 14, R_ARM_Y = 15, R_ARM_R = 16, R_ELBOW = 17, L_ARM_P = 18, L_ARM_Y = 19, L_ARM_R = 20, L_ELBOW = 21,
-			R_LEG_P = 22, R_LEG_Y = 23, R_LEG_R = 24, R_KNEE = 25, L_LEG_P = 26, L_LEG_Y = 27, L_LEG_R = 28, L_KNEE = 29, RAISE = 30, JOINTS = 31;
+			R_LEG_P = 22, R_LEG_Y = 23, R_LEG_R = 24, R_KNEE = 25, L_LEG_P = 26, L_LEG_Y = 27, L_LEG_R = 28, L_KNEE = 29, RAISE = 30, SLIDE = 31, JOINTS = 32;
 	public static final float THIGH = 6f, SHIN = 7f, STANDING = 24f - THIGH - SHIN;
 	/** The ground under the root of her model. */
 	public static final float FLOOR = 24.016f;
@@ -66,7 +66,7 @@ public final class DancerRig {
 			double[] r = FolkRig.zyx(j[3], j[4], j[5]);
 			v = new double[] {r[0] * v[0] + r[1] * v[1] + r[2] * v[2] + j[0], r[3] * v[0] + r[4] * v[1] + r[5] * v[2] + j[1], r[6] * v[0] + r[7] * v[1] + r[8] * v[2] + j[2]};
 		}
-		return new double[] {v[0], v[1] + base(p), v[2]};
+		return new double[] {v[0], v[1] + base(p), v[2] + p[SLIDE]};
 	}
 
 	private static double[] hips(float[] p) {
@@ -118,6 +118,13 @@ public final class DancerRig {
 	/** Where her legs meet, at the front of her hips. */
 	public static double[] crotch(float[] p, Figure figure) {
 		return point(p, figure, HIPS, 0, 0, -1);
+	}
+
+	/** Where her anus is: at the top of the cleft between her cheeks, which DancerModel sets turned by the pitch of the cheeks and as deep as her hips are. */
+	public static double[] anus(float[] p, Figure figure) {
+		double hips = figure.hips();
+		double y = 0.9 * hips, z = hips;
+		return point(p, figure, HIPS, 0, -3.2 + y * Math.cos(0.32) - z * Math.sin(0.32), 0.2 + y * Math.sin(0.32) + z * Math.cos(0.32));
 	}
 
 	/** The end of a forearm, where a hand is. */
