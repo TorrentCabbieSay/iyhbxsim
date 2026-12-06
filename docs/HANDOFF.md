@@ -1163,3 +1163,53 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   (uv 56,25) sits between them, set back; the cheeks are narrower by `PARTED` and stand off the middle, by
   `PARTED_BENT` more as `HIP_P` grows; `dancer_art.CLEFT` paints the strip (dressed: what the inner edge of a
   cheek wears), with the anus low on its back face when nude. None of 1.62.0 was seen in game.
+- 1.63.0: ten acts and a climax. `Intimacy.POSITIONS` is 10 (the five before keep their numbers, 0 to 4): 5 a
+  sixty-nine (`SIXTY_UNDER`/`SIXTY_UNDER_BACK` under, `SIXTY_OVER`/`SIXTY_OVER_MAN` over, `Place.FRONT`: both lie
+  one way, her head to his feet), 6 their hand on him (`STAND_ON_HIM`, `KNEEL_ON_HIM`), 7 his hand on them
+  (`KNEEL_ON_HER`/`KNEEL_ON_HIM`, `STAND_ON_HER`/`STAND_ON_HIM`), 8 he on them and 9 they on him in water
+  (`STRADDLE_HIM`/`STRADDLE_HER` over `LYING`). Ids 15 to 24 are new. `ActFit` (main, pure) names the poses
+  and works out each stage's `apart` for the partner there is (`ActFit.Subject`: a dancer of a build, or a
+  villager at a size and sex); `FolkActs` has the villagers' poses (the player is drawn so too), solved on
+  `FolkRig` by Newton with a few starts; `DancerRig` is new, the dancer's own joints (the 31 of `DancerModel`) and
+  boxes as forward kinematics, and `DancerPose` fits her for four of the acts, grounded by her lowest box (the
+  `RAISE` joint). `DancerModel.love` takes those four from `DancerPose` and keeps its own for the rest.
+  What the fits hold to: a hand is put at a man's sex (0.75 high, `HIM_REACH` before him) or a woman's crotch
+  (0.66 high) by whoever stands bending the knees to that height at any size, so the kneeling one's arm is the
+  same for all; the sixty-nine's mouths meet to 0.00 at rest, 0.03 at the ends of her rocking (a dancer's
+  mouth-to-sex is under 0.02); water starts at a man's tip held out (`FolkActs.HELD`, so `roused` is false and
+  `CitizenModel.show` is given `Intimacy.sexTurn`) or a woman's crotch, and falls on the front of the chest of
+  the one lying, 0.2 to 0.4 below it. Squatting over a man's mouth is the only way both of a dancer's
+  contacts can be met (kneeling, her crotch cannot reach his mouth); a dancer, being taller, needs his head
+  thrown back (`SIXTY_UNDER_BACK`), a villager his chin down. The man over a man meets the root of his sex
+  (`FolkActs.ROOT`): the middle cannot be reached for every size.
+  Choosing: `Intimacy.choose` refuses what does not apply (not the player's own scene, a baby, no `undress`, a
+  number out of range, the end already building) and the menu (`PositionScreen`, two columns, rows shrink to the
+  screen) names each act for the partner: bit 17 of `POSE` tells the client that the other is a woman (`PoseBits`
+  has the packing, tested: pose in the low byte, heading in 9 bits above, bit 17, bit 20 for the choice).
+  Climax: `Intimacy.arrange` lengthens the last act by `Pace.EXTRA` (80 ticks) if it is one that has an end
+  (`ActFit.climaxers`: oral and a hand on him are his, licking and a hand on her hers, behind, astride, on top
+  and the sixty-nine both; a kiss, hands held and water none). The rise is the last `Pace.riseFor` (up to 160)
+  ticks before that, and the server sets the attachment `CLIMAX` on both then (`Pace.code`: the tick the rise
+  began mod 2^19, its length, whether this one and whether the other climaxes), so that every client works the
+  same clock: `LovePose.moment` gives the stroke (`Pace.stroke`: the hips' time runs up to 2.2 times faster,
+  then at a quarter through the climax; the stroke deepens a quarter more, so `FolkPose.rig` takes beats to
+  1.25) and, for the one it is for, `FolkActs.tensed` / `DancerPose.tensed` (arched, head back, arms drawn in,
+  a shudder; only the shudder where a mouth is at the other's sex, and a smaller arch lying so that nothing
+  goes below the ground; tested for ground and contact). The climax lasts 56 ticks, then 24 spent.
+  Server side (`Intimacy.building`): breath every 15 down to 7 ticks and louder, voices more often, a cry at
+  2, 22 and 42 ticks into the climax, hearts at 2 and 32, and for a man five spurts of six `golfgti:spurt`
+  droplets from his tip (the same FK as the figures) to the other's mouth, belly or back by their pose (a
+  dancer's pose is approximated by a villager's at her height). Scenes with no player (couples) and the
+  streetwalkers' and dancers' services get it all, since it is in `run`. `after.accept(whole)` is as before.
+  Water (`Intimacy.water`): three bursts of 70 ticks across the act, two `golfgti:stream` droplets a tick,
+  launched by `Stream.launch` to reach the chest in `Stream.FLIGHT` (7) ticks by the game's own rule (gravity,
+  move, 0.98 drag; tested), where the particle is gone: `DropletParticle` has two new tinted kinds, yellow and
+  white, on the droplet sprites (`tools/gen_fx.py` lists `stream` and `spurt` for their JSON); a splash, and
+  vanilla drip and splash sounds, no new sound files. Couples: a man's couple may have his hand then from
+  behind, or the sixty-nine (not an old man's).
+  Not verified: any of it in game. The poses were fitted by forward kinematics only; arms, legs and heads were
+  not checked against each other or the other's body (an arm may pass through a body), the hand that holds
+  the man's sex is within 4 cm of it, a dancer's existing poses are not tensed under test (their joints are in
+  `DancerModel`), and the size of the particles, the mix of the sounds and the menu at small GUI scales were
+  not seen. Water on them has him stand at her head over her, his feet either side of it, which on a bed is on
+  the mattress.
