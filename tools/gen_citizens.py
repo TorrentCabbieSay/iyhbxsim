@@ -13,6 +13,7 @@ from skin_art import ARM, BODY, HEAD, LEG, Skin, face, hair
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "golfgti", "textures", "entity", "citizen")
 
 # The boxes CitizenModel adds to the biped, where they lie on the sheet
+SHAFT, SAC = (44, 32, 2, 4, 2), (44, 40, 3, 2, 2)
 BUST, SKIRT, BUN, LONG, CANE = (0, 32, 6, 3, 2), (0, 38, 8, 7, 4), (24, 32, 4, 4, 2), (24, 40, 8, 5, 1), (56, 16, 1, 13, 1)
 
 PALE, FAIR, TAN, OLIVE, BROWN, DARK = (240, 204, 176), (228, 184, 148), (206, 156, 112), (186, 140, 100), (150, 100, 68), (104, 68, 48)
@@ -132,7 +133,7 @@ def clothed(s, p, female, skirt):
 
 
 def bare(s, p, female, age):
-    """The same person with nothing on. A woman as the dancers are, with a patch of hair; a man with his sex under his."""
+    """The same person with nothing on. A woman as the dancers are, with a patch of hair; a man with his sex under his, modelled small."""
     skin, hr = p["skin"], p["hair"]
     for box in (BODY, ARM, LEG):
         s.box(*box, skin, "skin")
@@ -155,11 +156,28 @@ def bare(s, p, female, age):
         s.on(BODY, "front", 1, 5, 6, 5, skin, -0.06)
         s.on(BODY, "front", 3, 11, 4, 11, hr, -0.05)
     else:
-        # hair above, and what hangs under it: the legs' inner edges carry the lower part
-        flesh = (max(0, skin[0] - 14), int(skin[1] * 0.8), int(skin[2] * 0.8))
+        # hair above; what hangs under it is two small boxes of CitizenModel, on a sheet twice as fine as the body's
+        flesh = (max(0, skin[0] - 12), int(skin[1] * 0.82), int(skin[2] * 0.82))
+        tip = (min(255, flesh[0] + 6), int(flesh[1] * 0.8), int(flesh[2] * 0.86))
         s.on(BODY, "front", 3, 10, 4, 10, hr, -0.05)
-        s.px(BODY, "front", 3, 11, flesh); s.px(BODY, "front", 4, 11, tone(flesh, -0.1))
-        s.px(LEG, "front", 3, 0, tone(flesh, -0.04)); s.px(LEG, "front", 3, 1, tone(flesh, -0.2))
+        s.px(BODY, "front", 2, 10, tone(hr, 0.1)); s.px(BODY, "front", 5, 10, tone(hr, -0.1))
+        s.on(BODY, "front", 3, 11, 4, 11, hr, -0.12)
+        s.box(*SHAFT, flesh, "skin")
+        for side in ("front", "back", "left", "right"):
+            s.on(SHAFT, side, 0, 0, 1, 0, flesh, -0.12)               # in the shadow of the hair
+            s.on(SHAFT, side, 0, 2, 1, 2, flesh, -0.16)               # the fold of the foreskin
+            s.on(SHAFT, side, 0, 3, 1, 3, tip, 0.0)
+        s.px(SHAFT, "front", 0, 1, tone(flesh, 0.12)); s.px(SHAFT, "front", 0, 3, tone(tip, 0.14))
+        s.px(SHAFT, "left", 1, 1, tone(flesh, -0.2))                  # a vein
+        s.on(SHAFT, "bottom", 0, 0, 1, 1, tip, -0.08)
+        s.px(SHAFT, "bottom", 0, 0, tone(tip, -0.3))
+        sac = tone(flesh, -0.1)
+        s.box(*SAC, sac, "skin")
+        for side in ("front", "back"):
+            s.px(SAC, side, 1, 0, tone(sac, -0.16)); s.px(SAC, side, 1, 1, tone(sac, -0.22))   # the seam between the two
+            s.px(SAC, side, 0, 0, tone(sac, 0.1))
+        s.on(SAC, "bottom", 0, 0, 2, 1, sac, -0.22)
+        s.px(SAC, "front", 2, 1, tone(hr, 0.25))
         s.on(BODY, "front", 1, 3, 6, 3, skin, -0.1)
         s.px(BODY, "front", 3, 3, tone(skin, -0.02)); s.px(BODY, "front", 4, 3, tone(skin, -0.02))
         s.px(BODY, "front", 1, 2, tone(skin, -0.2)); s.px(BODY, "front", 6, 2, tone(skin, -0.24))

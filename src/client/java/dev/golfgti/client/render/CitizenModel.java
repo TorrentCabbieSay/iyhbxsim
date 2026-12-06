@@ -46,6 +46,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	private final ModelPart bun;
 	private final ModelPart longHair;
 	private final ModelPart cane;
+	private final ModelPart sex;
 
 	public CitizenModel(ModelPart root) {
 		super(root);
@@ -54,6 +55,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.bun = this.head.getChild("bun");
 		this.longHair = this.head.getChild("long_hair");
 		this.cane = this.rightArm.getChild("cane");
+		this.sex = this.body.getChild("sex");
 	}
 
 	public static TexturedModelData data() {
@@ -62,6 +64,9 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		ModelPartData body = root.getChild("body");
 		body.addChild("bust", ModelPartBuilder.create().uv(0, 32).cuboid(-3f, 1.6f, -3.3f, 6f, 3f, 2f, new Dilation(-0.15f)), ModelTransform.NONE);
 		body.addChild("skirt", ModelPartBuilder.create().uv(0, 38).cuboid(-4f, 9.5f, -2f, 8f, 7f, 4f, new Dilation(0.55f)), ModelTransform.NONE);
+		// Built at twice its size and drawn at half, so that its sheet is twice as fine as the body's
+		body.addChild("sex", ModelPartBuilder.create().uv(44, 32).cuboid(-1f, 0f, -2f, 2f, 4f, 2f)
+				.uv(44, 40).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, 11.1f, -2f, 0.2f, 0f, 0f));
 		ModelPartData head = root.getChild("head");
 		head.addChild("bun", ModelPartBuilder.create().uv(24, 32).cuboid(-2f, -7.5f, 3.6f, 4f, 4f, 2f), ModelTransform.NONE);
 		head.addChild("long_hair", ModelPartBuilder.create().uv(24, 40).cuboid(-4f, 0f, 3.1f, 8f, 5f, 1f), ModelTransform.NONE);
@@ -96,6 +101,10 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.bun.visible = look.has(BUN);
 		this.longHair.visible = look.has(LONG_HAIR);
 		this.cane.visible = look.has(CANE) && grown && !afraid;
+		this.sex.visible = !look.female() && grown && Holdup.bare(villager);
+		this.sex.xScale = 0.5f;
+		this.sex.yScale = 0.5f;
+		this.sex.zScale = 0.5f;
 		// A villager shakes its head at a trade it will not make
 		this.head.roll = villager.getHeadRollingTimeLeft() > 0 ? 0.3f * MathHelper.sin(0.45f * age) : 0f;
 		if (look.elder() && grown) {

@@ -1096,3 +1096,6 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - 1.58.1: Kill from the menu leaves a body (`CorpseEntity.leave`) if the gun's own shot has not already left one; before, the villager simply died.
 - 1.58.2: a stripped man's sheet has his sex drawn: hair on row 10 of the body's front, flesh on row 11 and on the
   top two pixels of the legs' inner edge (the left leg is the right one mirrored, so one column does for both).
+- 1.58.3: a stripped man's sex is a part of `CitizenModel` (`sex`, a child of the body: shaft and scrotum), built at
+  twice its size and scaled by half in `setAngles`, so its texels are half the body's. `gen_citizens.py` paints it
+  at `SHAFT` and `SAC`; the paint of 1.58.2 on the body and legs is gone but for the hair.
