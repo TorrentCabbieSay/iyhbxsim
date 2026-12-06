@@ -164,6 +164,19 @@ public final class FolkRig {
 		return low;
 	}
 
+	/** How far the boxes of the parts from one to short of another reach along an axis of the scene (0 up, 1 before the figure, 2 to its left): the greatest, or the least. */
+	public static double extent(float[] rig, float scale, int from, int to, int axis, boolean greatest) {
+		double best = greatest ? -Double.MAX_VALUE : Double.MAX_VALUE;
+		for (int part = from; part < to; part++) {
+			float[] b = BOXES[part];
+			for (int corner = 0; corner < 8; corner++) {
+				double u = scene(rig, scale, part, (corner & 1) == 0 ? b[0] : b[3], (corner & 2) == 0 ? b[1] : b[4], (corner & 4) == 0 ? b[2] : b[5])[axis];
+				best = greatest ? Math.max(best, u) : Math.min(best, u);
+			}
+		}
+		return best;
+	}
+
 	/** Lets the figure down, or raises it, until the lowest of it is on the ground. */
 	public static void ground(float[] rig, float scale) {
 		rig[LIFT_Y] -= (float) lowest(rig, scale);
