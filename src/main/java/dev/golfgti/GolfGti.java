@@ -268,6 +268,9 @@ public class GolfGti implements ModInitializer {
 	public static final SimpleParticleType WISP = particle("wisp");
 	public static final SimpleParticleType FIZZ = particle("fizz");
 	public static final SimpleParticleType FIBRE = particle("fibre");
+	/** Droplets thrown on a body in the acts of love: a yellow stream, and white spurts. */
+	public static final SimpleParticleType STREAM = particle("stream");
+	public static final SimpleParticleType SPURT = particle("spurt");
 
 	private static SimpleParticleType particle(String name) {
 		return Registry.register(Registries.PARTICLE_TYPE, id(name), FabricParticleTypes.simple());

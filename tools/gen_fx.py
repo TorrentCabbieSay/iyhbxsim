@@ -538,6 +538,9 @@ def gen_json():
         "dust": ["dust_%d" % i for i in range(6)],
         "mist": ["mist_%d" % i for i in range(4)],
         "droplet": ["droplet_%d" % i for i in range(4)],
+        # The same beads, tinted by the client: the yellow stream and the white spurts of the acts of love
+        "stream": ["droplet_%d" % i for i in range(4)],
+        "spurt": ["droplet_%d" % i for i in range(4)],
         "wisp": ["wisp_%d" % i for i in range(6)],
         "fizz": ["fizz_%d" % i for i in range(3)],
         "fibre": ["fibre_%d" % i for i in range(3)],
