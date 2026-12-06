@@ -678,3 +678,43 @@ def vip_pass():
         sp.px(22 - k, 13 + k, (206, 196, 236))
     sp.outline()
     return sp
+
+
+COLLAR_LEATHER = ramp((52, 40, 56), 5)
+COLLAR_RED = ramp((176, 36, 52), 5)
+
+
+def collar():
+    """A band of dark leather in a loop, a red stripe along it, a steel ring at the front and a buckle at the side."""
+    sp = Sprite()
+    ring = ellipse_mask(S, S, (3, 8, 28, 28)) & ~ellipse_mask(S, S, (8, 12, 23, 22))
+    r = np.hypot((sp.X - 15.5) / 12.5, (sp.Y - 18.0) / 10.0)
+    shade = np.clip(0.8 - (r - 0.5) * 0.9 - 0.25 * ((sp.X + sp.Y) > 40) + 0.15 * ((sp.X + sp.Y) < 24), 0.05, 1)
+    sp.fill(ring, COLLAR_LEATHER, shade)
+    stripe = ring & (np.hypot((sp.X - 15.5) / 11.0, (sp.Y - 18.0) / 8.7) < 1.0) & (np.hypot((sp.X - 15.5) / 11.0, (sp.Y - 18.0) / 8.7) > 0.8)
+    sp.fill(stripe, COLLAR_RED, shade)
+    for k in range(0, 60, 3):
+        sp.fill(ring & ((sp.X * 2 + sp.Y) % 7 == k % 7) & ~stripe, COLLAR_LEATHER, shade * 0.6)
+    # the steel ring hanging at the front, and the buckle at the left
+    hang = ellipse_mask(S, S, (12, 22, 20, 30)) & ~ellipse_mask(S, S, (14, 24, 18, 28))
+    sp.fill(hang, STEEL, np.clip(0.9 - (sp.Y - 22) * 0.08, 0.2, 1))
+    sp.rect(3, 16, 8, 22, STEEL[2])
+    sp.rect(4, 17, 7, 21, DARKSTEEL[0])
+    sp.hline(3, 8, 16, STEEL[4])
+    sp.outline()
+    return sp
+
+
+def leash():
+    """A leather strap in a long curve, a loop for the hand at one end and a steel clip at the other."""
+    sp = Sprite()
+    strap = line_mask(S, S, [(9, 7), (14, 15), (18, 20), (23, 24), (26, 26)], 3)
+    sp.fill(strap, COLLAR_LEATHER, np.clip(0.85 - lin(sp, 6, 4, 28, 28) * 0.35 + 0.1 * ((sp.X + sp.Y) % 5 == 0), 0.1, 1))
+    loop = ellipse_mask(S, S, (3, 3, 15, 13)) & ~ellipse_mask(S, S, (6, 6, 12, 10))
+    sp.fill(loop, COLLAR_LEATHER, np.clip(0.9 - lin(sp, 3, 3, 15, 13) * 0.4, 0.1, 1))
+    sp.fill(loop & (sp.X + sp.Y < 14), COLLAR_RED, np.clip(0.9 - lin(sp, 3, 3, 15, 13) * 0.4, 0.1, 1))
+    clip = poly_mask(S, S, [(24, 24), (29, 23), (30, 28), (26, 30)])
+    sp.fill(clip, STEEL, np.clip(0.95 - lin(sp, 24, 23, 30, 30) * 0.5, 0.1, 1))
+    sp.px(28, 26, DARKSTEEL[1])
+    sp.outline()
+    return sp

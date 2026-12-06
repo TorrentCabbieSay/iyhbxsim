@@ -350,6 +350,19 @@ is not used up. Using the rope without a pass says where to get one.
   the same swings, thrusts and zones at three fifths of the harm, less push, and bones break and wounds open less readily. Grown villagers,
   shopkeepers, the bartender and dancers hit back at fists and knuckles (not at blades or guns) by who they are: a bartender nearly
   always, a shopkeeper often, a villager by sex and age, an old one or a dancer rarely; the others run, and some call for help.
+- Since 1.69.0 there is **consensual play** between grown people, always agreed first and stopped at once by either side. About one grown
+  character in four (villagers, VIP dancers, streetwalkers) is submissive, and only those agree. **Villager:** sneak-use with an empty
+  hand, liking 45 or more, **Raise play**. **VIP dancer:** tip her to the top or visit her bedroom once, then **A session of play** in the
+  VIP menu (the bedroom's price). **Streetwalker:** **A session of play**, 40 emeralds, taken only after she has agreed. Anyone else
+  declines politely (and a villager likes you a little less); a child, anyone frightened or held up, and anywhere in the open is refused.
+  In the session **use** opens the menu: orders (strip, kneel, crawl, present, hold still), a collar, spanking with marks that deepen to five
+  and fade in a day, words on the bare skin (washed by rain, water or the day), begging, and holding back the end to a limit then letting it
+  finish stronger; the usual positions stay under **Positions**. Each character has, for each play, a hidden attitude (enjoys, puts up
+  with, will not), learned by asking or trying, and a trust 0 to 100 that starts at 20: orders need 10, begging 25, words 35, spanking 45,
+  holding back 55, collar 60, and going out collared or leashed 80 and a bold character. A refused play is declined, pressed again it ends
+  the session and costs trust; plays put up with run out after four; aftercare (lying together) raises trust, walking off lowers it, the
+  safeword (End) costs nothing. **Collar** and **Leash** (leather and an iron nugget) are used on a villager that agreed: the leash, held,
+  leads it in private; others who see it react by temperament.
 - Since 1.64.0 scenes have an audience, a car to lean on, and bodies that differ. **Use** offers an eleventh
   position, **on the bonnet**, whenever a parked, empty car of yours (or nobody's) with a low flat bonnet is
   within six blocks: the Golf, the saloon, the estate, the coupe, the rally car and the police car; her or him

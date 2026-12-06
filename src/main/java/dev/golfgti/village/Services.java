@@ -9,15 +9,22 @@ public final class Services {
 	public static final int COMPANY = 0;
 	public static final int QUICK = 1;
 	public static final int NIGHT = 2;
-	private static final String[] KEYS = {"company", "quick", "night"};
-	private static final int[] PRICES = {5, 12, 30};
-	private static final int[] TICKS = {80, 140, 220};
+	/** Offered beside the three, not among them: a session of play, for one who has the trait and agrees. */
+	public static final int PLAY = 3;
+	private static final String[] KEYS = {"company", "quick", "night", "play"};
+	private static final int[] PRICES = {5, 12, 30, 40};
+	private static final int[] TICKS = {80, 140, 220, 300};
 
 	private Services() {
 	}
 
 	public static boolean valid(int service) {
 		return service >= 0 && service < COUNT;
+	}
+
+	/** Any of the services she lists, play included. */
+	public static boolean offered(int service) {
+		return valid(service) || service == PLAY;
 	}
 
 	public static String key(int service) {
