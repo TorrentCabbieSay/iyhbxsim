@@ -248,6 +248,16 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		}
 	}
 
+	/** Only a man's sex and sac, hung or held out from where the pelvis is, over whatever else is drawn of the figure. */
+	public void drawSex(MatrixStack matrices, VertexConsumer buffer, int light, int overlay, int color) {
+		matrices.push();
+		this.body.rotate(matrices);
+		this.pelvis.rotate(matrices);
+		this.sex.render(matrices, buffer, light, overlay, color);
+		this.sac.render(matrices, buffer, light, overlay, color);
+		matrices.pop();
+	}
+
 	@Override
 	public void setArmAngle(Arm arm, MatrixStack matrices) {
 		// What is held is in the hand, at the end of the forearm: turned about the elbow
@@ -318,6 +328,14 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 			this.body.yaw = shake * 0.6f;
 		} else if (limbDistance > 0.01f && !villager.hasVehicle()) {
 			walk(limbAngle, limbDistance);
+		}
+		if (villager.handSwingProgress > 0f && !afraid) {
+			// A punch: the arm drawn back and driven out, the forearm after it, the shoulders into it
+			float punch = MathHelper.sin(villager.handSwingProgress * MathHelper.PI);
+			this.rightArm.pitch = -1.6f * punch;
+			this.rightArm.yaw = 0.1f * punch;
+			this.rightForearm.pitch = -0.5f * punch;
+			this.body.yaw = -0.3f * punch;
 		}
 		this.hat.copyTransform(this.head);
 	}

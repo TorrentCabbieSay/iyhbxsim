@@ -37,7 +37,7 @@ public abstract class HeldItemRendererMixin {
 			}
 			matrices.pop();
 			ci.cancel();
-		} else if (hand == Hand.MAIN_HAND && item.getItem() instanceof WeaponItem) {
+		} else if (hand == Hand.MAIN_HAND && (item.getItem() instanceof WeaponItem || item.isEmpty())) {
 			Swordplay.pose(matrices, tickDelta);
 		} else if (hand == Hand.MAIN_HAND && item.getItem() instanceof dev.golfgti.combat.ShotgunItem) {
 			dev.golfgti.client.Gunplay.pose(matrices, tickDelta, item);

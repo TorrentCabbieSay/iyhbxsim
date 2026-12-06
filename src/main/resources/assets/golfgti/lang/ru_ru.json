@@ -1168,5 +1168,17 @@
   "golfgti.position.glory.0": "Сзади",
   "golfgti.position.glory.1": "Сзади, в анус",
   "golfgti.position.glory.2": "Твой рот на ней",
-  "golfgti.position.glory.3": "Твоя рука на ней"
+  "golfgti.position.glory.3": "Твоя рука на ней",
+  "block.golfgti.stall_hole": "Стенка кабинки с отверстием",
+  "block.golfgti.urine_puddle": "Лужа",
+  "key.golfgti.relieve": "Справить нужду (удерживать)",
+  "golfgti.bladder": "Мочевой пузырь",
+  "message.golfgti.relief_off": "В этом мире так не делают",
+  "message.golfgti.relief_empty": "Нечего выпускать",
+  "message.golfgti.relief_child": "Только не при детях",
+  "message.golfgti.relief_urgent": "Пора бы сходить в туалет",
+  "message.golfgti.indecent_scold": "%s: Не здесь! Уберите это!",
+  "message.golfgti.indecent_on_me": "%s: Да как вы смеете!",
+  "message.golfgti.thrown_out": "%s выставляет вас за дверь: не появляйтесь здесь какое-то время",
+  "message.golfgti.service_refused": "%s сейчас не желает иметь с вами дело"
 }

@@ -123,11 +123,13 @@ class Plan:
             "id": "minecraft:jigsaw", "name": "minecraft:building_entrance", "target": "minecraft:building_entrance",
             "pool": "minecraft:empty", "joint": "aligned", "final_state": "minecraft:air"})
 
-    def npc(self, kind, x, y, z, yaw, vip=False):
+    def npc(self, kind, x, y, z, yaw, vip=False, glory=False):
         """One of the mod's own people (golfgti:car_dealer, golfgti:garage_mechanic, golfgti:bartender, golfgti:dancer)."""
         nbt = {"id": "golfgti:" + kind, "PersistenceRequired": Byte(1), "Rotation": nbtio.Typed(5, [Float(yaw), Float(0.0)])}
         if vip:
             nbt["Vip"] = Byte(1)
+        if glory:
+            nbt["Glory"] = Byte(1)
         (self.below if y < 0 and self.below else self).entities.append((x, y + DEPTH.get(self.below.name, 0) if y < 0 and self.below else y + self.dy, z, nbt))
 
     def decor(self, x, y, z, name, facing="west"):
@@ -416,7 +418,7 @@ def vip_room(p, X0, X1, Z0, Z1):
     and the club's own floor (y = 0) is their ceiling:
 
         x      3 4 5 6 7 8 9 10 11 12 13 14 15
-        z1-2   restroom: cubicles, the glory one at x 7 | closet | apron | stage (podium, pole, curtain), x 13..15 z 1..3
+        z1-2   restroom: toilets at x 3, 5, the glory stall x 7..8 | its closet x 9..11 | apron | stage (podium, pole, curtain), x 13..15 z 1..3
         z3     cubicle doors                             wall     seats
         z4-5   washroom, basins | wall | alcove (x 10..12, z 4) | passage x 13, z 4..6, beside the stage
         z6     wall, door at x 8                                 | bedroom door (13,7)
@@ -479,9 +481,9 @@ def vip_room(p, X0, X1, Z0, Z1):
     p.put(13, -2, 11, "minecraft:pink_candle", {"candles": "3", "lit": "true", "waterlogged": "false"})
     p.put(13, -3, 10, "minecraft:pink_carpet")
     hang(14, -1, 9, "minecraft:soul_lantern")
-    # the restroom in the north-west: three cubicles with doors, a washroom with basins, tiles
+    # the restroom in the north-west: two cubicles with toilets and the glory stall (x 7..8), with doors; a washroom with basins, tiles
     p.fill(3, 9, -3, -1, 1, 6, wall_q)
-    for x in (3, 5, 7):
+    for x in (3, 5):
         p.clear(x, x, -3, -1, 1, 2)
         p.put(x, -3, 1, "golfgti:toilet", {"facing": "south"})
         hang(x, -1, 2)
@@ -500,12 +502,19 @@ def vip_room(p, X0, X1, Z0, Z1):
     p.clear(8, 8, -3, -1, 6, 6)
     put_door(8, 6, "north")
     p.put(8, -1, 6, wall_q)
-    # the glory cubicle's east wall holds a panel with a window, and behind it a closed closet
-    # (one block wide, as the acts are fitted for it; the window block's own back half and the ledge after it are where she leans)
-    p.clear(9, 10, -3, -1, 2, 2)
-    p.put(8, -3, 2, "golfgti:stall_window", {"facing": "west"})
-    p.put(9, -3, 2, "golfgti:stall_ledge", {"facing": "west"})
-    hang(10, -1, 2, "minecraft:soul_lantern")
+    # the glory stall: two by two, no toilet, a door; in its east wall (x 9) the one opening, a thin panel with a hole in it (the block's
+    # own back is open air), and behind it a closed, dark closet (x 9..11, z 1), a pillar at its end. A dancer is bent over at it for good:
+    # on her feet before the panel as far as HoleActs.station() has her (-0.306 before its face), turned to it, held by Glory.
+    p.clear(7, 8, -3, -1, 1, 2)
+    hang(7, -1, 2)
+    put_door(7, 3, "south")
+    p.put(9, -3, 1, "golfgti:stall_hole", {"facing": "west"})
+    p.clear(10, 11, -3, -1, 1, 1)
+    for x in (10, 11):
+        p.fill(x, x, -3, -1, 0, 0, "minecraft:black_concrete")
+        p.fill(x, x, -3, -1, 2, 2, "minecraft:black_concrete")
+    p.fill(12, 12, -3, -1, 1, 1, "minecraft:black_concrete")
+    p.npc("dancer", 9.0 - 0.306, -3, 1.5, -90.0, glory=True)
     # the hall: a lounge about a low table, the host's bar in the south-west corner, light
     p.fill(7, 10, -3, -3, 8, 9, "minecraft:red_carpet")
     for x in (7, 8, 9):
