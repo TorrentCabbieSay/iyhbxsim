@@ -62,6 +62,17 @@ public final class LovePose {
 				matrices.translate(0f, 0.13f, -0.7f);
 				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
 			}
+			case Intimacy.SPREAD -> {
+				matrices.translate(0f, 0.13f, -0.7f + 0.02f * beat);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90f));
+			}
+			case Intimacy.OVER -> {
+				// Face down over the one under, held off on its arms, its hips to theirs
+				matrices.translate(0f, -0.32f - 0.04f * beat, -0.05f * beat);
+				matrices.translate(0f, 0.7f, 0f);
+				matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-74f));
+				matrices.translate(0f, -0.7f, 0f);
+			}
 			case Intimacy.ASTRIDE -> matrices.translate(0f, -0.4f + 0.07f * beat, 0f);
 			default -> {
 			}
@@ -150,6 +161,32 @@ public final class LovePose {
 				model.head.pitch = 0.25f;
 				model.head.yaw = 0f;
 			}
+			case Intimacy.SPREAD -> {
+				// Legs up and apart about the one over, arms up to their shoulders
+				model.rightLeg.pitch = -1.2f - 0.05f * beat;
+				model.leftLeg.pitch = -1.2f - 0.05f * beat;
+				model.rightLeg.yaw = 0.8f;
+				model.leftLeg.yaw = -0.8f;
+				model.rightArm.pitch = -1.1f;
+				model.leftArm.pitch = -1.1f;
+				model.rightArm.roll = 0.3f;
+				model.leftArm.roll = -0.3f;
+				model.head.pitch = 0.2f - 0.08f * beat;
+				model.head.yaw = 0f;
+			}
+			case Intimacy.OVER -> {
+				// Arms straight down to the ground, legs out behind and a little apart
+				model.rightArm.pitch = -1.3f;
+				model.leftArm.pitch = -1.3f;
+				model.rightArm.roll = 0.25f;
+				model.leftArm.roll = -0.25f;
+				model.rightLeg.pitch = 0.22f;
+				model.leftLeg.pitch = 0.22f;
+				model.rightLeg.roll = 0.1f;
+				model.leftLeg.roll = -0.1f;
+				model.head.pitch = -0.7f + 0.06f * beat;
+				model.head.yaw = 0f;
+			}
 			case Intimacy.ASLEEP -> {
 				model.rightArm.pitch = 0f;
 				model.leftArm.pitch = 0f;
@@ -173,6 +210,23 @@ public final class LovePose {
 			}
 		}
 		model.hat.copyTransform(model.head);
+	}
+
+	/**
+	 * Before the game has had the tick's keys: the use key, in a scene whose course is the player's to set, asks how
+	 * to go on and is not passed on to whoever is under the crosshair.
+	 */
+	public static void early(MinecraftClient client) {
+		if (client.player == null || client.currentScreen != null || !Intimacy.choosing(client.player)) {
+			return;
+		}
+		boolean asked = false;
+		while (client.options.useKey.wasPressed()) {
+			asked = true;
+		}
+		if (asked) {
+			client.setScreen(new dev.golfgti.client.PositionScreen());
+		}
 	}
 
 	/**

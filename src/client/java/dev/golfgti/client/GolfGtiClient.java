@@ -54,6 +54,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenHoldupPayload.ID, (payload, context) -> context.client().setScreen(new HoldupScreen(payload.villager(), payload.may())));
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenCourtPayload.ID, (payload, context) -> context.client().setScreen(new CourtScreen(payload.villager(), payload.liking(), payload.state())));
 		ClientTickEvents.END_CLIENT_TICK.register(dev.golfgti.client.render.LovePose::tick);
+		ClientTickEvents.START_CLIENT_TICK.register(dev.golfgti.client.render.LovePose::early);
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.OpenServicesPayload.ID, (payload, context) -> context.client().setScreen(new ServicesScreen(payload.walker())));
 		ClientPlayNetworking.registerGlobalReceiver(dev.golfgti.net.InterludePayload.ID, (payload, context) -> Interlude.begin(payload.ticks()));
 		ClientTickEvents.END_CLIENT_TICK.register(Interlude::tick);

@@ -5,11 +5,15 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.enums.BedPart;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.brain.MemoryModuleType;
@@ -23,6 +27,11 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 
@@ -52,9 +61,17 @@ public final class Intimacy {
 	public static final int LYING = 8;
 	public static final int ASTRIDE = 9;
 	public static final int ASLEEP = 10;
+	/** Face down over one lying under, and that one, on its back with its legs up about the other. */
+	public static final int OVER = 11;
+	public static final int SPREAD = 12;
 
-	/** Where the second of the two is put, the first being where the scene is: before it and facing it, before it with its back to it, over it, beside it. */
-	public enum Place { FACING, FRONT, OVER, SIDE }
+	/** The positions a player in a scene may ask for, as {@link dev.golfgti.net.ScenePositionPayload} names them. */
+	public static final int POSITIONS = 5;
+	/** Set in {@link #POSE} above the heading where the player may ask. */
+	private static final int CHOICE = 1 << 20;
+
+	/** Where the second of the two is put, the first being where the scene is: before it and facing it, before it with its back to it, over it, beside it, under it (the first turned about, over the second). */
+	public enum Place { FACING, FRONT, OVER, SIDE, UNDER }
 
 	public record Stage(int his, int hers, Place place, double apart, int ticks) {
 	}
@@ -80,6 +97,15 @@ public final class Intimacy {
 		return new Stage(LYING, ASTRIDE, Place.OVER, 0, ticks);
 	}
 
+	/** He kneels to her. */
+	public static Stage licking(int ticks) {
+		return new Stage(KNEEL, STAND, Place.FACING, 0.55, ticks);
+	}
+
+	public static Stage missionary(int ticks) {
+		return new Stage(OVER, SPREAD, Place.UNDER, 0, ticks);
+	}
+
 	public static Stage asleep(int ticks) {
 		return new Stage(ASLEEP, ASLEEP, Place.SIDE, 0.6, ticks);
 	}
@@ -95,6 +121,11 @@ public final class Intimacy {
 		int age;
 		boolean undress;
 		boolean rooted;
+		/** On a bed, a player may ask for a position, their clothes are off by now, the last stage is the two lying together after. */
+		boolean bed;
+		boolean choice;
+		boolean stripped;
+		boolean rest;
 		int hisCostume = -1;
 		int hersCostume = -1;
 		Consumer<Boolean> after;
@@ -108,6 +139,8 @@ public final class Intimacy {
 
 	static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(Intimacy::tick);
+		net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(dev.golfgti.net.ScenePositionPayload.ID, dev.golfgti.net.ScenePositionPayload.CODEC);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.golfgti.net.ScenePositionPayload.ID, (payload, context) -> choose(context.player(), payload.position()));
 	}
 
 	public static int pose(Entity entity) {
@@ -116,12 +149,17 @@ public final class Intimacy {
 
 	/** The heading an entity in a pose is to be drawn at, whichever way it has turned since; NaN if it is free to turn. */
 	public static float heading(Entity entity) {
-		int way = entity.getAttachedOrElse(POSE, 0) >>> 8;
+		int way = entity.getAttachedOrElse(POSE, 0) >>> 8 & 0x1FF;
 		return way >= 360 ? Float.NaN : way;
 	}
 
-	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw) {
-		body.setAttached(POSE, pose | (rooted ? Math.floorMod(Math.round(yaw), 360) : ANY_WAY) << 8);
+	/** Whether the player in this pose may ask for a position. */
+	public static boolean choosing(Entity entity) {
+		return (entity.getAttachedOrElse(POSE, 0) & CHOICE) != 0;
+	}
+
+	private static void pose(LivingEntity body, int pose, boolean rooted, float yaw, boolean choice) {
+		body.setAttached(POSE, pose | (rooted ? Math.floorMod(Math.round(yaw), 360) : ANY_WAY) << 8 | (choice ? CHOICE : 0));
 	}
 
 	public static boolean undressed(Entity entity) {
@@ -165,9 +203,25 @@ public final class Intimacy {
 		scene.undress = undress;
 		scene.rooted = rooted;
 		scene.after = after;
-		if (undress) {
-			scene.hisCostume = strip(his, true);
-			scene.hersCostume = strip(hers, false);
+		if (undress && rooted) {
+			// They kiss as they are, she with her top off if she is a dancer; the rest comes off as they go on,
+			// and when they are done they lie a while together before they dress
+			scene.hisCostume = half(his);
+			scene.hersCostume = half(hers);
+			List<Stage> all = new ArrayList<>(stages);
+			all.add(asleep(100));
+			scene.stages = all;
+			scene.rest = true;
+			scene.choice = his instanceof ServerPlayerEntity || hers instanceof ServerPlayerEntity;
+			toBed(scene);
+			for (LivingEntity each : List.of(his, hers)) {
+				if (each instanceof ServerPlayerEntity player) {
+					player.sendMessage(Text.translatable("message.golfgti.love_hint"), true);
+				}
+			}
+		} else if (undress) {
+			scene.hisCostume = half(his);
+			scene.hersCostume = half(hers);
 		}
 		SCENES.add(scene);
 		BUSY.put(his, scene);
@@ -175,19 +229,110 @@ public final class Intimacy {
 		return true;
 	}
 
-	/** Has one of the two undress; what a dancer had on is the answer, to be put back on her. */
-	private static int strip(LivingEntity body, boolean man) {
+	/** A bed that is near and free is where they go: the two lie along it, their heads at its head. */
+	private static void toBed(Scene scene) {
+		if (!(scene.his.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		Optional<BlockPos> found = BlockPos.findClosest(scene.his.getBlockPos(), 3, 2, pos -> {
+			BlockState state = world.getBlockState(pos);
+			return state.getBlock() instanceof BedBlock && !state.get(BedBlock.OCCUPIED) && world.getBlockState(pos.up()).getCollisionShape(world, pos.up()).isEmpty();
+		});
+		if (found.isEmpty()) {
+			return;
+		}
+		BlockState state = world.getBlockState(found.get());
+		Direction facing = state.get(BedBlock.FACING);
+		BlockPos foot = state.get(BedBlock.PART) == BedPart.HEAD ? found.get().offset(facing.getOpposite()) : found.get();
+		// Their hips where its two halves meet. One lying has its head behind it, so they face its foot
+		scene.at = new Vec3d(foot.getX() + 0.5 + 0.5 * facing.getOffsetX(), foot.getY() + 0.5625, foot.getZ() + 0.5 + 0.5 * facing.getOffsetZ());
+		scene.yaw = facing.getOpposite().asRotation();
+		scene.bed = true;
+	}
+
+	/** The player in a scene asks for one of the positions: the time that was left is spent in it. */
+	public static void choose(ServerPlayerEntity player, int position) {
+		Scene scene = BUSY.get(player);
+		if (scene == null || !scene.choice || scene.stage < 0 || scene.stage >= scene.stages.size() - 1) {
+			return;
+		}
+		int ticks = scene.left;
+		for (int i = scene.stage + 1; i < scene.stages.size() - 1; i++) {
+			ticks += scene.stages.get(i).ticks();
+		}
+		if (ticks < 20) {
+			return;
+		}
+		Stage chosen = switch (position) {
+			case 0 -> oral(ticks);
+			case 1 -> licking(ticks);
+			case 2 -> behind(scene.hers, ticks);
+			case 3 -> astride(ticks);
+			case 4 -> missionary(ticks);
+			default -> null;
+		};
+		if (chosen == null) {
+			return;
+		}
+		scene.stages = List.of(chosen, scene.stages.get(scene.stages.size() - 1));
+		scene.stage = -1;
+		scene.left = 0;
+	}
+
+	/** What a dancer has on, to be put back on her; for the kiss she is down to her skirt. */
+	private static int half(LivingEntity body) {
 		if (body instanceof DancerEntity dancer) {
 			int costume = dancer.costume();
-			dancer.show(dancer.look(), DancerEntity.NUDE);
+			if (costume < DancerEntity.TOPLESS) {
+				dancer.show(dancer.look(), DancerEntity.TOPLESS);
+			}
 			return costume;
 		}
-		if (body instanceof VillagerEntity) {
+		return -1;
+	}
+
+	/** Has one of the two undress. */
+	private static void strip(LivingEntity body, boolean man) {
+		if (body instanceof DancerEntity dancer) {
+			dancer.show(dancer.look(), DancerEntity.NUDE);
+		} else if (body instanceof VillagerEntity) {
 			body.setAttached(UNDRESSED, 1);
 		} else if (body instanceof PlayerEntity) {
 			body.setAttached(UNDRESSED, man ? 1 : 2);
 		}
-		return -1;
+	}
+
+	private static void sound(Scene scene, SoundEvent sound, float volume) {
+		scene.his.getWorld().playSound(null, scene.at.x, scene.at.y + 0.8, scene.at.z, sound, SoundCategory.NEUTRAL, volume, 0.92f + 0.16f * scene.his.getRandom().nextFloat());
+	}
+
+	/** What is to be heard of them: kisses, then breath in time with them, a voice now and then, and the bed. */
+	private static void sounds(Scene scene, Stage stage) {
+		if (stage.his() == ASLEEP) {
+			return;
+		}
+		if (stage.his() == KISS) {
+			if (scene.age % 32 == 8) {
+				sound(scene, GolfGti.LOVE_KISS, 0.5f);
+			}
+			return;
+		}
+		if (!scene.stripped || scene.age % 15 != 0) {
+			return;
+		}
+		sound(scene, GolfGti.LOVE_BREATH, 0.45f);
+		if (scene.bed) {
+			sound(scene, GolfGti.BED_CREAK, 0.4f);
+		}
+		// Whoever has their mouth full is not the one heard
+		boolean hers = stage.hers() != KNEEL;
+		boolean his = stage.his() != KNEEL;
+		int turn = scene.his.getRandom().nextInt(6);
+		if (hers && turn < 2) {
+			sound(scene, GolfGti.LOVE_MOAN_F, 0.6f);
+		} else if (his && turn == 2) {
+			sound(scene, GolfGti.LOVE_MOAN_M, 0.5f);
+		}
 	}
 
 	private static void dress(LivingEntity body, int costume) {
@@ -209,7 +354,8 @@ public final class Intimacy {
 		if (!his.isAlive() || !hers.isAlive() || his.isRemoved() || hers.isRemoved() || his.getWorld() != hers.getWorld()
 				|| his.squaredDistanceTo(hers) > 36 || scene.age > 20 && (his.isSneaking() || hers.isSneaking())
 				|| Holdup.afraid(his) || Holdup.afraid(hers)) {
-			end(scene, false);
+			// Broken off while they lie together after, it was had whole
+			end(scene, scene.rest && scene.stage == scene.stages.size() - 1);
 			return;
 		}
 		scene.age++;
@@ -222,8 +368,15 @@ public final class Intimacy {
 			Stage stage = scene.stages.get(scene.stage);
 			scene.left = stage.ticks();
 			boolean turned = stage.place() == Place.FACING || stage.place() == Place.OVER;
-			pose(his, stage.his(), scene.rooted, scene.yaw);
-			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw);
+			// A player may ask for a position until the two lie down after
+			boolean pick = scene.choice && scene.stage < scene.stages.size() - 1;
+			if (scene.undress && !scene.stripped && stage.his() > HAND_LEFT) {
+				scene.stripped = true;
+				strip(his, true);
+				strip(hers, false);
+			}
+			pose(his, stage.his(), scene.rooted, stage.place() == Place.UNDER ? scene.yaw + 180f : scene.yaw, pick);
+			pose(hers, stage.hers(), scene.rooted, turned ? scene.yaw + 180f : scene.yaw, pick);
 			entered = true;
 		}
 		if (!scene.rooted) {
@@ -235,20 +388,24 @@ public final class Intimacy {
 		Vec3d ahead = new Vec3d(-MathHelper.sin(rad), 0, MathHelper.cos(rad));
 		Vec3d right = new Vec3d(-MathHelper.cos(rad), 0, -MathHelper.sin(rad));
 		boolean low = lying(stage.his()) || lying(stage.hers());
-		hold(his, scene.at, yaw, entered, low);
+		boolean under = stage.place() == Place.UNDER;
+		Vec3d first = stage.place() == Place.SIDE ? scene.at.subtract(right.multiply(stage.apart() / 2)) : scene.at;
+		hold(his, first, under ? yaw + 180f : yaw, entered, low);
 		switch (stage.place()) {
 			case FACING -> hold(hers, scene.at.add(ahead.multiply(stage.apart())), yaw + 180f, entered, low);
 			case FRONT -> hold(hers, scene.at.add(ahead.multiply(stage.apart())), yaw, entered, low);
 			case OVER -> hold(hers, scene.at, yaw + 180f, entered, low);
-			default -> hold(hers, scene.at.add(right.multiply(stage.apart())), yaw, entered, low);
+			case UNDER -> hold(hers, scene.at, yaw, entered, low);
+			default -> hold(hers, scene.at.add(right.multiply(stage.apart() / 2)), yaw, entered, low);
 		}
 		if (scene.age % 25 == 0 && stage.his() != ASLEEP && his.getWorld() instanceof ServerWorld world) {
 			world.spawnParticles(ParticleTypes.HEART, scene.at.x, scene.at.y + 2.0, scene.at.z, 1, 0.3, 0.15, 0.3, 0.0);
 		}
+		sounds(scene, stage);
 	}
 
 	private static boolean lying(int pose) {
-		return pose == LYING || pose == ASLEEP || pose == ASTRIDE;
+		return pose == LYING || pose == ASLEEP || pose == ASTRIDE || pose == OVER || pose == SPREAD;
 	}
 
 	/** Keeps one of the two where the stage has it. A player is put there once and then kept from walking off. */

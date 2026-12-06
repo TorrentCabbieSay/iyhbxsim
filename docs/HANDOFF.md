@@ -1113,3 +1113,11 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
   `PlayerEntityRendererMixin` hides the body, limbs and second layer meanwhile and `ArmorFeatureRendererMixin` the
   armour. The sac is a part of its own (`sac`) so that the shaft alone turns to `CitizenModel.ERECT` while
   `Intimacy.roused`. `CameraMixin` lowers the third-person camera 0.7 during a scene.
+- 1.60.0: a rooted scene with `undress` now opens clothed (a dancer down to `TOPLESS`), strips at its first stage
+  past the kiss, and has `asleep(100)` appended as the two lying together after; broken off there it still counts
+  as whole. `Intimacy.toBed` moves it onto a free bed within 3 blocks (hips where the halves meet, facing the
+  foot, since one lying has its head behind it). A player in such a scene has `CHOICE` set in `POSE`: the use
+  key (`LovePose.early`, read before the game takes it) opens `PositionScreen`, and `ScenePositionPayload` ->
+  `Intimacy.choose` spends the time left in the one position. New poses `OVER`/`SPREAD` (`Place.UNDER`: he is
+  turned about over her) and stage `licking`. Sounds `love_*` and `bed_creak` are in `gen_sounds.py` (run with
+  the names to regenerate) and were checked by subtitle only, not by ear. Not done: chair, table, bath, car.

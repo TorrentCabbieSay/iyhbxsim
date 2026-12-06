@@ -298,6 +298,11 @@ is not used up. Using the rope without a pass says where to get one.
 - Since 1.59.1 you undress for it as well: your own head on a bare body, a man's or a woman's as your part in
   the scene has it, armour and all left off until it is over. A man is roused while it lasts, a villager as
   much as you, and the camera sits lower so that both of you are in the picture.
+- Since 1.60.0 there is more to a scene. It opens with a kiss as you are (a dancer down to her skirt), the
+  clothes come off as it goes on, and when it is done the two of you lie together a while before dressing.
+  **Use** during it asks how to go on: her mouth on him, his on her, from behind, her astride, or him on top;
+  the time that was left is spent that way. With a free bed within three blocks it happens on the bed. And it
+  is heard: kisses, breath, a voice now and then, and the bed creaking.
 - Since 1.59.0 a grown villager can be **courted**: sneak and use one, empty-handed or with a gift. Talking
   (once in a while) and gifts (flowers, sweets, emeralds, a diamond best of all) raise how much it likes you,
   shown in hearts. At 30 it will kiss you, at 60 make love with you under a roof, and at 90, asked with a

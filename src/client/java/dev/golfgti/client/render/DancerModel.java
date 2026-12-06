@@ -710,6 +710,29 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_LEG_R] = -0.22f;
 				p[RAISE] = -1.6f;
 			}
+			case dev.golfgti.village.Intimacy.SPREAD -> {
+				// On her back under him, her knees up and apart about him, her arms up to his shoulders
+				float thigh = -0.9f - 0.06f * beat;
+				float knee = 1.0f;
+				float apart = 0.5f;
+				p[HIP_P] = -1.5f;
+				p[WAIST_P] = 0.05f * beat;
+				p[HEAD_P] = 0.25f - 0.1f * beat;
+				p[R_ARM_P] = -1.2f;
+				p[L_ARM_P] = -1.2f;
+				p[R_ARM_R] = 0.3f;
+				p[L_ARM_R] = -0.3f;
+				p[R_ELBOW] = -0.4f;
+				p[L_ELBOW] = -0.4f;
+				p[R_LEG_P] = thigh;
+				p[L_LEG_P] = thigh;
+				p[R_KNEE] = knee;
+				p[L_KNEE] = knee;
+				p[R_LEG_R] = apart;
+				p[L_LEG_R] = -apart;
+				// Her hips on the ground, whatever her legs would have had them at
+				p[RAISE] = 11f - (THIGH + SHIN - (THIGH * MathHelper.cos(thigh) + SHIN * MathHelper.cos(thigh + knee)) * MathHelper.cos(apart));
+			}
 			case dev.golfgti.village.Intimacy.ASTRIDE -> {
 				// Kneeling astride him, sinking to him and rising, her hands on his chest
 				float sit = 0.5f + 0.5f * beat;

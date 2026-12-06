@@ -928,6 +928,83 @@ def club_tip():
     return out
 
 
+def _formant(x, fc, q):
+    """A resonance at fc of sharpness q, as a mouth or a wooden frame has them."""
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    r = f / fc
+    return np.fft.irfft(np.fft.rfft(x) / np.sqrt((1 - r ** 2) ** 2 + (r / q) ** 2), len(x))
+
+
+def _voice(dur, f0a, f0b, formants, breath, seed, hold=0.5):
+    """An open-mouthed "ah" let out: a glottal buzz gliding f0a..f0b through the vowel's resonances, breath over it."""
+    own = np.random.default_rng(seed)
+    t = tt(dur)
+    n = len(t)
+    f0 = f0a + (f0b - f0a) * (t / dur) ** 0.7
+    f0 = f0 * (1 + 0.014 * np.sin(TAU * 5.3 * t) * np.clip(t / 0.25, 0, 1)) * (1 + 0.006 * lowpass(own.normal(size=n), 12))
+    ph = np.cumsum(f0) / SR
+    src = np.zeros(n)
+    for k in range(1, 36):
+        src += np.sin(TAU * k * ph) / k ** 1.7
+    src /= np.abs(src).max()
+    x = src + breath * fnoise(n, 300, 9000, 0.5, own)
+    y = np.zeros(n)
+    for (fc, q), g in zip(formants, (1.0, 0.6, 0.22)):
+        y += g * _formant(x, fc, q)
+    env = np.clip(t / 0.09, 0, 1) ** 1.5 * np.exp(-np.maximum(t - hold * dur, 0) * 7 / dur)
+    return env_fade(np.tanh(0.25 * y) * env, 0.01, 0.08)
+
+
+AH_F = ((850, 7), (1220, 8), (2810, 9))
+AH_M = ((730, 7), (1090, 8), (2440, 9))
+
+
+def love_moan_f(i):
+    dur, a, b, breath, hold = ((0.75, 335, 262, 0.35, 0.45), (0.42, 290, 372, 0.5, 0.35), (1.05, 300, 228, 0.3, 0.55))[i]
+    return _voice(dur, a, b, AH_F, breath, 1987_90 + i, hold)
+
+
+def love_moan_m(i):
+    dur, a, b, breath, hold = ((0.7, 138, 108, 0.3, 0.45), (0.5, 122, 96, 0.45, 0.4))[i]
+    return _voice(dur, a, b, AH_M, breath, 1987_95 + i, hold)
+
+
+def love_breath(i):
+    """A breath through an open mouth: out alone, or sharply in and then out."""
+    own = np.random.default_rng(1987_80 + i)
+    t = tt(0.9)
+    n = len(t)
+    out = _formant(fnoise(n, 300, 7000, 0.8, own), 1300, 1.6)
+    at = 0.0 if i == 0 else 0.32
+    y = out * np.sin(np.pi * np.clip((t - at) / 0.55, 0, 1)) ** 2 * np.exp(-np.maximum(t - at - 0.1, 0) * 3)
+    if i:
+        y += 0.5 * _formant(fnoise(n, 800, 9000, 0.4, own), 2600, 1.4) * np.sin(np.pi * np.clip(t / 0.28, 0, 1)) ** 2
+    return env_fade(y, 0.01, 0.1)
+
+
+def love_kiss():
+    """Lips parting: a short wet smack, its pitch running up as the gap opens."""
+    own = np.random.default_rng(1987_85)
+    t = tt(0.22)
+    n = len(t)
+    smack = bandpass(fnoise(n, 1500, 9000, 0.3, own), 1800, 8000) * np.exp(-np.maximum(t - 0.05, 0) * 110) * np.clip(t / 0.05, 0, 1) ** 3
+    chirp = np.sin(TAU * np.cumsum(700 + 2600 * np.clip(t / 0.07, 0, 1) ** 2) / SR) * np.exp(-np.maximum(t - 0.05, 0) * 90) * np.clip(t / 0.05, 0, 1) ** 2
+    return env_fade(smack + 0.5 * chirp, 0.002, 0.05)
+
+
+def bed_creak(i):
+    """A wooden bed frame taking weight: a joint that sticks and slips, and the dull give of the mattress."""
+    own = np.random.default_rng(1987_87 + i)
+    t = tt(0.32)
+    n = len(t)
+    f = (430 + 90 * t / 0.32 if i == 0 else 540 - 120 * t / 0.32) * (1 + 0.03 * lowpass(own.normal(size=n), 60) * 8)
+    saw = 2 * ((np.cumsum(f) / SR) % 1.0) - 1
+    y = _formant(saw, 760, 14) + 0.6 * _formant(saw, 1540, 16) + 0.3 * _formant(saw, 2350, 12)
+    y = y / np.abs(y).max() * np.sin(np.pi * np.clip(t / 0.2, 0, 1)) ** 2
+    thump = np.sin(TAU * 85 * t) * np.exp(-t * 28) * 0.8 + lowpass(fnoise(n, 60, 900, 1.0, own), 400) * np.exp(-t * 30) * 0.3
+    return env_fade(0.7 * y + thump, 0.004, 0.06)
+
+
 def main(only=()):
     os.makedirs(OUT, exist_ok=True)
     for name, rpm, cyc, br, nl, pk in (("engine_low", 1500, 40, 0.0, 0.35, -2.0),
@@ -967,6 +1044,10 @@ def main(only=()):
         "bone_snap": (bone_snap, -3, 0), "bandage_wrap": (bandage_wrap, -10, 0), "tourniquet_tighten": (tourniquet_tighten, -8, 0),
         "match_strike": (match_strike, -10, 0), "dynamite_throw": (dynamite_throw, -9, 0), "champagne_pop": (champagne_pop, -5, 0),
         "stage_switch": (stage_switch, -8, 0), "speaker_on": (speaker_on, -7, 0), "speaker_off": (speaker_off, -9, 0),
+        "love_kiss": (love_kiss, -14, 0), "love_breath_1": (lambda: love_breath(0), -16, 0), "love_breath_2": (lambda: love_breath(1), -16, 0),
+        "love_moan_f_1": (lambda: love_moan_f(0), -9, 0), "love_moan_f_2": (lambda: love_moan_f(1), -9, 0),
+        "love_moan_f_3": (lambda: love_moan_f(2), -9, 0), "love_moan_m_1": (lambda: love_moan_m(0), -10, 0),
+        "love_moan_m_2": (lambda: love_moan_m(1), -10, 0), "bed_creak_1": (lambda: bed_creak(0), -12, 0), "bed_creak_2": (lambda: bed_creak(1), -12, 0),
     }
     for name, (fn, pk, lp) in sounds.items():
         if not only or name in only:
