@@ -62,6 +62,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		HudRenderCallback.EVENT.register(Interlude::render);
 		IntimacyClient.register();
 		ReliefClient.register();
+		DirectClient.register();
 		EntityRendererRegistry.register(GolfGti.HIT_PART, dev.golfgti.client.render.HitPartRenderer::new);
 		EntityRendererRegistry.register(GolfGti.DYNAMITE_STICK, dev.golfgti.client.render.DynamiteRenderer::new);
 		dev.golfgti.client.render.DynamiteRenderer.register();
