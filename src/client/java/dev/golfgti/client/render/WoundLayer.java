@@ -71,6 +71,14 @@ public class WoundLayer<T extends LivingEntity, M extends EntityModel<T>> extend
 				}
 			}
 		}
+		// The small curves of a bare body have no place on a wound sheet, which has other things where theirs lie
+		ModelPart[] curves = model instanceof CitizenModel citizen ? citizen.curves() : model instanceof DancerModel dancer ? dancer.curves() : new ModelPart[0];
+		for (ModelPart curve : curves) {
+			if (curve.visible) {
+				curve.visible = false;
+				this.unseen.add(curve);
+			}
+		}
 		model.render(matrices, consumers.getBuffer(RenderLayer.getEntityTranslucent(texture)), light, OverlayTexture.DEFAULT_UV);
 		for (ModelPart part : this.unseen) {
 			part.visible = true;

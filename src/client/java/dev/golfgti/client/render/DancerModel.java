@@ -11,6 +11,7 @@ import dev.golfgti.village.SceneFit;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
+import dev.golfgti.village.Body;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelData;
 import net.minecraft.client.model.ModelPart;
@@ -102,6 +103,13 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private static final float TOUCH_EVERY = 10f;
 	private final ModelPart bustRight;
 	private final ModelPart bustLeft;
+	// The small curves of the bare dancer (tools/dancer_art.py EXTRAS): over the bust from the topless costume on, and under the cheeks in the nude
+	private final ModelPart[] bustCurves;
+	private final ModelPart[] buttCurves;
+	private Body figure = Body.AVERAGE_BODY;
+	// Whether she has the rounded body of 1.75.0 (the dancers are women, who do not): its curves and body-type scaling
+	private boolean rounded;
+	private int costume;
 	// The cheeks, tilted as the bust is, and what a weight out of place does to them and to the hair
 	private static final float BUTT_Y = -3.2f, BUTT_Z = 0.2f, BUTT_PITCH = 0.32f, BUTT_YAW = 0.1f;
 	private static final float BUTT_SWING = 0.16f, MOST_BUTT = 0.4f, THIGH_GIVE = 0.07f, MOST_GIVE = 0.09f;
@@ -154,6 +162,14 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.rightForearm = this.rightArm.getChild("forearm");
 		this.leftArm = this.chest.getChild("left_arm");
 		this.leftForearm = this.leftArm.getChild("forearm");
+		this.bustCurves = new ModelPart[] {this.bustRight.getChild("top"), this.bustRight.getChild("side"), this.bustLeft.getChild("top"), this.bustLeft.getChild("side")};
+		this.buttCurves = new ModelPart[] {this.buttRight.getChild("low"), this.buttLeft.getChild("low")};
+		for (ModelPart curve : this.bustCurves) {
+			curve.visible = false;
+		}
+		for (ModelPart curve : this.buttCurves) {
+			curve.visible = false;
+		}
 		this.rightLeg = this.base.getChild("right_leg");
 		this.rightShin = this.rightLeg.getChild("shin");
 		this.leftLeg = this.base.getChild("left_leg");
@@ -185,10 +201,13 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		ModelPartData hips = base.addChild("hips", ModelPartBuilder.create(), ModelTransform.NONE);
 		hips.addChild("pelvis", ModelPartBuilder.create().uv(40, 16).cuboid(-4f, -3f, -2f, 8f, 3f, 4f), ModelTransform.NONE);
 		// Buttocks: tilted so that they stand out further below than above
-		hips.addChild("butt_right", ModelPartBuilder.create().uv(28, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
+		ModelPartData buttRight = hips.addChild("butt_right", ModelPartBuilder.create().uv(28, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
 				ModelTransform.of(-2f, BUTT_Y, BUTT_Z, BUTT_PITCH, -BUTT_YAW, 0f));
-		hips.addChild("butt_left", ModelPartBuilder.create().uv(42, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
+		ModelPartData buttLeft = hips.addChild("butt_left", ModelPartBuilder.create().uv(42, 25).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)),
 				ModelTransform.of(2f, BUTT_Y, BUTT_Z, BUTT_PITCH, BUTT_YAW, 0f));
+		// The underside of each cheek, rounded down into the thigh
+		buttRight.addChild("low", ModelPartBuilder.create().uv(38, 42).cuboid(-2f, 2.7f, 0.2f, 4f, 2f, 2f, new Dilation(-0.15f)), ModelTransform.rotation(0.3f, 0f, 0f));
+		buttLeft.addChild("low", ModelPartBuilder.create().uv(38, 42).mirrored().cuboid(-2f, 2.7f, 0.2f, 4f, 2f, 2f, new Dilation(-0.15f)), ModelTransform.rotation(0.3f, 0f, 0f));
 		// What is seen between them: set back from their faces, so that the two stand as cheeks to either side of it
 		hips.addChild("cleft", ModelPartBuilder.create().uv(56, 25).cuboid(-0.5f, -0.3f, -1f, 1f, 4f, 2f),
 				ModelTransform.of(0f, BUTT_Y, BUTT_Z, BUTT_PITCH, 0f, 0f));
@@ -196,10 +215,15 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		waist.addChild("belly", ModelPartBuilder.create().uv(22, 16).cuboid(-3f, -3f, -1.5f, 6f, 3f, 3f), ModelTransform.NONE);
 		ModelPartData chest = waist.addChild("chest", ModelPartBuilder.create().uv(0, 16).cuboid(-4f, -6f, -1.5f, 8f, 6f, 3f), ModelTransform.pivot(0f, -3f, 0f));
 		// The bust the other way: the underside stands out further than the top
-		chest.addChild("bust_right", ModelPartBuilder.create().uv(0, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
+		ModelPartData bustRight = chest.addChild("bust_right", ModelPartBuilder.create().uv(0, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
 				ModelTransform.of(-BUST_X, BUST_Y, BUST_Z, BUST_PITCH, BUST_YAW, 0f));
-		chest.addChild("bust_left", ModelPartBuilder.create().uv(14, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
+		ModelPartData bustLeft = chest.addChild("bust_left", ModelPartBuilder.create().uv(14, 25).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)),
 				ModelTransform.of(BUST_X, BUST_Y, BUST_Z, BUST_PITCH, -BUST_YAW, 0f));
+		// The slope above a breast and its outer flank
+		bustRight.addChild("top", ModelPartBuilder.create().uv(18, 42).cuboid(-2f, -1.2f, -2.4f, 4f, 2f, 2f, new Dilation(-0.1f)), ModelTransform.rotation(0.5f, 0f, 0f));
+		bustLeft.addChild("top", ModelPartBuilder.create().uv(18, 42).mirrored().cuboid(-2f, -1.2f, -2.4f, 4f, 2f, 2f, new Dilation(-0.1f)), ModelTransform.rotation(0.5f, 0f, 0f));
+		bustRight.addChild("side", ModelPartBuilder.create().uv(30, 42).cuboid(-2.5f, 0.6f, -2.7f, 2f, 2f, 2f, new Dilation(-0.1f)), ModelTransform.rotation(0f, -0.3f, 0.12f));
+		bustLeft.addChild("side", ModelPartBuilder.create().uv(30, 42).mirrored().cuboid(0.5f, 0.6f, -2.7f, 2f, 2f, 2f, new Dilation(-0.1f)), ModelTransform.rotation(0f, 0.3f, -0.12f));
 		ModelPartData head = chest.addChild("head", ModelPartBuilder.create().uv(0, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f), ModelTransform.pivot(0f, -6f, 0f));
 		head.addChild("hat", ModelPartBuilder.create().uv(32, 0).cuboid(-4f, -8f, -4f, 8f, 8f, 8f, new Dilation(0.5f)), ModelTransform.NONE);
 		// The hair is anywhere on the foot of the sheet, which is strands all over
@@ -230,6 +254,11 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			shin.addChild("heel", ModelPartBuilder.create().uv(14, 41).cuboid(-0.5f, 6f, 0.7f, 1f, 1f, 1f), ModelTransform.NONE);
 		}
 		return TexturedModelData.of(data, 64, 64);
+	}
+
+	/** The small curves, which a layer that draws what is hit leaves out. */
+	public ModelPart[] curves() {
+		return new ModelPart[] {this.bustCurves[0], this.bustCurves[1], this.bustCurves[2], this.bustCurves[3], this.buttCurves[0], this.buttCurves[1]};
 	}
 
 	@Override
@@ -271,6 +300,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 
 	@Override
 	public void setAngles(DancerEntity dancer, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
+		this.rounded = Body.rounded(dev.golfgti.village.Person.female(dancer));
+		this.figure = this.rounded ? Body.of(dancer) : Body.AVERAGE_BODY;
+		this.costume = dancer.costume();
 		float[] p = this.pose;
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
 		if (love != 0) {
@@ -377,7 +409,7 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 			part.pivotY = BUTT_Y + MathHelper.clamp(SHIFT * down, -MOST_SHIFT, MOST_SHIFT);
 			// Across only: that is the axis the knee turns on, so the shin can be given its own width back
 			float give = 1f + MathHelper.clamp(THIGH_GIVE * down, -MOST_GIVE, MOST_GIVE);
-			(side < 0 ? this.rightLeg : this.leftLeg).xScale = figure.limbs() * give;
+			(side < 0 ? this.rightLeg : this.leftLeg).xScale = figure.limbs() * give * this.figure.limb();
 			(side < 0 ? this.rightShin : this.leftShin).xScale = 1f / give;
 		}
 
@@ -1044,25 +1076,44 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.lean = p[HIP_P] + p[WAIST_P] + p[CHEST_P] + p[HEAD_P];
 		// Her build: the shared boxes drawn out or in to it. The legs stand under the hips wherever those end.
 		Figure figure = Figure.of(look);
-		this.pelvis.xScale = figure.hips();
-		this.pelvis.zScale = 0.5f + 0.5f * figure.hips();
-		this.belly.xScale = figure.waist();
-		this.belly.zScale = figure.waist();
+		// What the body type adds to her figure: the bust and hips of her own, thicker or slimmer limbs and trunk, and the curves a bare body has besides
+		Body body = this.figure;
+		float hipsOf = figure.hips() * body.hips();
+		float bustOf = figure.bust() * body.bust();
+		boolean topless = this.costume >= DancerEntity.TOPLESS && this.costume <= DancerEntity.NUDE;
+		boolean nude = this.costume == DancerEntity.NUDE;
+		for (ModelPart curve : this.bustCurves) {
+			curve.visible = topless && this.rounded;
+		}
+		for (ModelPart curve : this.buttCurves) {
+			curve.visible = nude && this.rounded;
+		}
+		for (ModelPart part : this.rounded ? new ModelPart[] {this.rightArm, this.leftArm} : new ModelPart[0]) {
+			part.xScale = body.limb();
+			part.zScale = body.limb();
+		}
+		this.pelvis.xScale = hipsOf;
+		this.pelvis.zScale = 0.5f + 0.5f * hipsOf;
+		this.belly.xScale = figure.waist() * body.trunk();
+		this.belly.zScale = figure.waist() * body.trunk();
 		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
-			part.xScale = part.yScale = part.zScale = figure.bust();
+			part.xScale = part.yScale = part.zScale = bustOf;
 		}
 		// Her cheeks part as she bends at the hips, and stay as wide over all: each is as much narrower as it stands off
 		this.parted = PARTED + PARTED_BENT * MathHelper.clamp(Math.abs(p[HIP_P]) / 1.45f, 0f, 1f);
 		for (ModelPart part : new ModelPart[] {this.buttRight, this.buttLeft}) {
-			part.yScale = part.zScale = figure.hips();
-			part.xScale = figure.hips() * (1f - PARTED / 2f);
+			part.yScale = part.zScale = hipsOf;
+			part.xScale = hipsOf * (1f - PARTED / 2f);
 		}
 		// A little wider than the gap, so that no light shows at its edges
-		this.cleft.xScale = 2f * this.parted * figure.hips() + 0.2f;
-		this.cleft.yScale = this.cleft.zScale = figure.hips();
-		this.rightLeg.pivotX = -2f * figure.hips();
-		this.leftLeg.pivotX = 2f * figure.hips();
-		this.rightLeg.zScale = this.leftLeg.zScale = figure.limbs();
+		this.cleft.xScale = 2f * this.parted * hipsOf + 0.2f;
+		this.cleft.yScale = this.cleft.zScale = hipsOf;
+		this.rightLeg.pivotX = -2f * hipsOf;
+		this.leftLeg.pivotX = 2f * hipsOf;
+		this.rightLeg.zScale = this.leftLeg.zScale = figure.limbs() * body.limb();
+		if (this.rounded) {
+			this.rightLeg.xScale = this.leftLeg.xScale = body.limb();
+		}
 	}
 
 	private static void set(ModelPart part, float pitch, float yaw, float roll) {

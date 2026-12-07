@@ -24,12 +24,13 @@ class CitizenSkinsTest {
 	}
 
 	@Test
-	void everyoneHasASheetTwoPixelsToTheUnit() throws IOException {
+	void clothedSheetsHaveTwoPixelsToTheUnitAndMensBareOnesFour() throws IOException {
 		for (String name : ADULTS) {
 			for (String skin : new String[] {name, name + "_bare"}) {
 				BufferedImage image = read(skin);
-				assertEquals(128, image.getWidth(), skin);
-				assertEquals(128, image.getHeight(), skin);
+				int fine = skin.endsWith("_bare") && !skin.contains("woman") ? 256 : 128;
+				assertEquals(fine, image.getWidth(), skin);
+				assertEquals(fine, image.getHeight(), skin);
 			}
 		}
 		for (String name : CHILDREN) {

@@ -12,7 +12,14 @@ from PIL import Image
 
 from pixelart import mix, tone
 
-SIZE, PPU = 128, 2
+SIZE, PPU, K = 128, 2, 1
+
+
+def scale(ppu):
+    """Paints on a sheet of this many pixels to the model unit from here on (2 is the clothed sheets', 4 the bare ones'); K is how many
+    of its pixels are one of the two-to-the-unit grid that the pixel-pattern details were drawn on."""
+    global SIZE, PPU, K
+    SIZE, PPU, K = 64 * ppu, ppu, max(1, ppu // 2)
 
 HEAD, HAT = (0, 0, 8, 8, 8), (32, 0, 8, 8, 8)
 CHEST, PELVIS = (16, 16, 8, 8, 4), (16, 28, 8, 4, 4)
@@ -21,6 +28,13 @@ THIGH, SHIN = (0, 16, 4, 6, 4), (0, 26, 4, 6, 4)
 BUST, CHEEK = (0, 36, 4, 4, 3), (14, 36, 4, 4, 3)
 SHAFT, SAC = (30, 36, 2, 4, 2), (38, 36, 3, 2, 2)
 BUN, CLEFT, LONG, SKIRT, CANE = (48, 36, 4, 4, 2), (60, 36, 1, 3, 1), (0, 44, 8, 5, 1), (20, 44, 8, 7, 4), (56, 16, 1, 13, 1)
+
+# The small curves the bare body has besides: (u, v, width, height, depth), laid in the foot and the right of the sheet that
+# nothing else uses. CitizenModel.data() has the same boxes; they are shown on a bare grown body only, so no clothed sheet has them.
+EXTRAS = {
+    "belly": (44, 42, 6, 3, 3), "delt": (44, 48, 4, 3, 4), "bust_top": (0, 56, 4, 2, 3), "bust_side": (14, 56, 2, 3, 3),
+    "cheek_low": (24, 56, 4, 2, 3), "lumbar": (38, 56, 4, 3, 2), "pec": (50, 56, 4, 3, 2),
+}
 
 # Where the corner of each box is in its own part, and where that part's joint is in the body, neck at the top
 # and the soles at 24 (the right side only: the left is its mirror image)
@@ -42,10 +56,29 @@ class Sheet:
 
     def put(self, x, y, c):
         if 0 <= x < SIZE and 0 <= y < SIZE:
-            self.a[y, x] = tuple(int(v) for v in c[:3]) + (255,)
+            self.a[y, x] = tuple(int(v) for v in c[:3]) + (int(c[3]) if len(c) > 3 else 255,)
 
     def image(self):
         return Image.fromarray(self.a, "RGBA")
+
+
+def soften(sheet, boxes):
+    """Rounds off the one-pixel stripes of a fine sheet: each face is blurred by itself (3x3, edges held), so that no colour runs from a
+    face over its border into the neighbour on the sheet that is not its neighbour on the body."""
+    k = np.array([1.0, 2.0, 1.0]) / 4.0
+    for box in boxes:
+        for x0, y0, fw, fh in rects(box).values():
+            block = sheet.a[y0:y0 + fh, x0:x0 + fw]
+            live = block[:, :, 3] > 0
+            if not live.any() or fw < 3 or fh < 3:
+                continue
+            rgb = block[:, :, :3].astype(np.float64)
+            for axis in (0, 1):
+                padded = np.pad(rgb, [(1, 1) if a == axis else (0, 0) for a in (0, 1, 2)], mode="edge")
+                n = rgb.shape[axis]
+                parts = [padded.take(range(i, i + n), axis=axis) for i in range(3)]
+                rgb = k[0] * parts[0] + k[1] * parts[1] + k[2] * parts[2]
+            block[:, :, :3] = np.where(live[:, :, None], np.clip(np.rint(rgb), 0, 255), block[:, :, :3]).astype(np.uint8)
 
 
 def rects(box):
@@ -86,14 +119,15 @@ def paint(sheet, name, fn, faces=None):
                     sheet.put(x0 + fx, y0 + fy, c)
 
 
-def paint_box(sheet, box, fn, faces=None):
-    """For the boxes that are not of the body: fn(face, fx, fy, face_w, face_h) as the dancers' sheets have it."""
+def paint_box(sheet, box, fn, faces=None, coarse=False):
+    """For the boxes that are not of the body: fn(face, fx, fy, face_w, face_h) as the dancers' sheets have it.
+    With coarse, fn is the one drawn for a sheet at two pixels to the unit, each of its pixels laid as K by K."""
     for face, (x0, y0, fw, fh) in rects(box).items():
         if faces and face not in faces:
             continue
         for fy in range(fh):
             for fx in range(fw):
-                c = fn(face, fx, fy, fw, fh)
+                c = fn(face, fx // K, fy // K, fw // K, fh // K) if coarse else fn(face, fx, fy, fw, fh)
                 if c is not None:
                     sheet.put(x0 + fx, y0 + fy, c)
 
@@ -136,6 +170,75 @@ def near(v, at, width):
     return max(0.0, 1.0 - abs(v - at) / width)
 
 
+# ---------------------------------------------------------------- body hair and age, as sheets of their own
+# Drawn over the bare skin by the same model: hair is white strands (the game tints it to the hair), age is soft shadow in
+# creases. Each is painted at a place of the body as the skin is, so it lies on the right part whatever the skin under it.
+HAIR_DENSITY = {False: (0.0, 0.3, 0.55, 0.85), True: (0.0, 0.12, 0.26)}
+
+
+def hair_dot(female, level, name, face, X, Y, Z, n, fx, fy, fw, fh, seed):
+    """White where a strand lies on the body at this point, for a level of hair; None elsewhere."""
+    d = HAIR_DENSITY[female][min(level, len(HAIR_DENSITY[female]) - 1)]
+    if d <= 0:
+        return None
+    x = abs(X)
+    front, back = n[2] < 0, n[2] > 0
+    w = 0.0
+    if name in ("chest", "pelvis"):
+        if front and not female:
+            w = max(0.9 * ell(x, Y, 0.0, 3.0, 3.2, 2.4), 0.8 * near(x, 0.0, 0.7) * (Y > 3.0))
+            w = max(w, 0.9 * near(x, 0.0, 0.9) * (Y > 7.4), 0.6 * ell(x, Y, 0.0, 11.4, 2.6, 1.3))
+        elif front:
+            w = 0.7 * ell(x, Y, 0.0, 11.5, 2.4, 1.2) + 0.3 * near(x, 0.0, 0.4) * (Y > 9.0)
+        elif back and not female and name == "chest":
+            w = 0.35 * ell(x, Y, 0.0, 2.0, 3.0, 1.5)
+    elif name == "arm":
+        w = 0.25 if not female else 0.15
+    elif name == "forearm":
+        w = 0.85 if Y < 10.0 else 0.0
+    elif name == "thigh":
+        w = 0.7 if (front or face in ("left", "right")) else 0.3
+    elif name == "shin":
+        w = 0.8 if (front or face in ("left", "right")) else 0.4
+        if Y > 23.0:
+            w = 0.0
+    if w <= 0 or hash01(fx, fy, seed + 61) >= d * w:
+        return None
+    return 255, 255, 255, 255
+
+
+AGE_SHADOW = (70, 44, 32)
+
+
+def age_line(female, name, face, X, Y, Z, n, fx, fy, fw, fh, seed):
+    """A fine crease or a spot of age, as a translucent colour; None where the skin is smooth. Never the face or the hands."""
+    x = abs(X)
+    front, back = n[2] < 0, n[2] > 0
+    a = 0.0
+    if name in ("chest", "pelvis") and front:
+        # the fold under the collarbone, the lines under a heavier bust or across the belly, the crease at the groin
+        a = max(0.5 * near(Y, 1.5, 0.3) * (x < 3.2), 0.4 * near(Y, 4.4 + (0.0 if female else 0.4), 0.3) * (x < 3.2 and x > 0.4),
+                0.45 * near(Y, 9.6, 0.3) * (x < 3.2), 0.35 * near(Y, 10.6, 0.3) * (x < 3.4), 0.4 * near(x, 3.4, 0.25) * (3.0 < Y < 7.0))
+    elif name in ("chest", "pelvis") and back:
+        a = 0.4 * near(Y, 2.2, 0.3) * (x < 3.6) + 0.35 * near(Y, 6.0, 0.3) * (x < 3.4)
+    elif name == "arm":
+        a = 0.4 * near(Y, 4.4, 0.3) * (front or back) * (n[0] == 0)
+    elif name == "forearm":
+        a = 0.5 * max(near(Y, 6.6, 0.3), near(Y, 7.4, 0.3)) * (front or back or face in ("left", "right"))
+    elif name == "thigh":
+        a = 0.35 * near(Y, 16.4, 0.3) * front
+    elif name == "shin":
+        a = 0.5 * max(near(Y, 18.0, 0.3), near(Y, 18.7, 0.3)) * front
+    if name in ("forearm", "arm") and Y > 9.8:
+        a = 0.0
+    # age spots on the backs of the arms and the shoulders, a few
+    if name in ("arm", "forearm", "chest") and (back or face in ("top",)) and hash01(fx // 2, fy // 2, seed + 71) < 0.03:
+        a = max(a, 0.55)
+    if a <= 0:
+        return None
+    return AGE_SHADOW + (int(255 * min(1.0, a)),)
+
+
 # ---------------------------------------------------------------- bare skin
 class Build:
     """What makes one body unlike another: how muscled and how full, how hairy, how weathered."""
@@ -152,6 +255,8 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
     """Bare skin at a point of the body: its colour, with the form under it shown in light and shade."""
     x = abs(X)
     f = lit(face, fx, fy, fw, fh)
+    cfx, cfy = fx // K, fy // K
+    f0 = f
     front, back = n[2] < 0, n[2] > 0
     muscle, fat = b.muscle, b.fat
     colour = None
@@ -198,8 +303,8 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
             low = Y - 10.0
             width = 2.1 - 0.85 * low if b.female else 2.3 - 0.9 * low
             cell = (int(fx), int(fy))
-            if low > 0.05 and x < width and hash01(cell[0], cell[1], b.seed + 11) < 0.96 - 0.16 * low:
-                colour = tone(b.pubic, 0.16 * (hash01(cell[0], cell[1], b.seed + 5) - 0.5) * 2)
+            if low > 0.05 and x < width and hash01(cell[0], cell[1], b.seed + 11) < 0.8 - 0.2 * low:
+                colour = mix(tone(b.pubic, 0.22 * (hash01(cell[0], cell[1], b.seed + 5) - 0.5) * 2), b.skin, 0.12 + 0.2 * hash01(cell[0], cell[1], b.seed + 6))
             elif not b.female and b.hairy and 3.0 < Y < 10.0 and x < 0.5 + 0.1 * (10.0 - Y) and hash01(cell[0], cell[1], b.seed + 3) < 0.5 * b.hairy:
                 colour = mix(b.skin, b.hair, 0.45)
             elif not b.female and b.hairy > 0.6 and Y < 4.4 and x < 3.4 and ell(x, Y, 2.1, 2.7, 2.3, 1.8) > 0.05 and hash01(cell[0], cell[1], b.seed + 4) < 0.3 * b.hairy:
@@ -244,12 +349,12 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
         # the hand: the fingers are told apart, and the nails lie across their ends
         if Y > 10.0:
             f += 0.03
-            if abs(((fx / 1.0) % 2) - 0.5) < 0.6 and face in ("front", "back", "left", "right") and Y > 10.4:
-                f += -0.06 * (fx % 2 == 0)
+            if abs(((cfx % 2)) - 0.5) < 0.6 and face in ("front", "back", "left", "right") and Y > 10.4:
+                f += -0.06 * (cfx % 2 == 0)
             if Y > 11.5:
-                colour = tone(b.skin, 0.1 + 0.05 * (fx % 2 == 0)) if face in ("front", "back") else None
+                colour = tone(b.skin, 0.1 + 0.05 * (cfx % 2 == 0)) if face in ("front", "back") else None
         if face == "bottom":
-            f += -0.08 * (int(fx) % 2 == 0)
+            f += -0.08 * (cfx % 2 == 0)
         if b.tan and name == "forearm":
             f += -0.06
     elif name in ("thigh", "shin"):
@@ -272,11 +377,11 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
             f += -0.04
         if face == "bottom":
             # the sole of a bare foot, with the toes along its front
-            f = -0.22 + 0.04 * (Z < -0.6 and int(fx) % 2 == 0)
+            f = -0.22 + 0.04 * (Z < -0.6 and cfx % 2 == 0)
             if Z > 1.0:
                 f += 0.05
         if Y > 22.6 and front:
-            f += -0.05 * (int(fx) % 2 == 0)
+            f += -0.05 * (cfx % 2 == 0)
             if Y > 23.3:
                 colour = tone(b.skin, 0.12)
         if b.tan and name == "shin":
@@ -294,6 +399,8 @@ def skin_body(b, name, face, X, Y, Z, n, fx, fy, fw, fh):
     if warm > 0.05:
         colour = mix(colour if colour is not None else b.skin, b.areola, 0.2 * warm)
     # the fine grain of skin, the blotches of a life outdoors, and hair on the legs and arms of some
+    # the form under the skin shown a good deal plainer than the sheet of two pixels to the unit had it
+    f = f0 + 1.7 * (f - f0)
     f += 0.012 * (hash01(int(fx), int(fy), b.seed) - 0.5) * 2 + 0.03 * blotch(int(X * 3 + 90 * (n[0] != 0)), int(Y * 3 + 40 * (n[2] > 0)), b.seed)
     if colour is None and b.hairy and not b.female and name in ("forearm", "thigh", "shin", "arm") and hash01(int(fx), int(fy), b.seed + 9) < 0.16 * b.hairy:
         colour = mix(b.skin, b.hair, 0.3)
@@ -347,6 +454,20 @@ def bare_cheek(b, face, fx, fy, fw, fh):
     return tone(b.skin, f)
 
 
+def bare_flesh(b, kind, face, fx, fy, fw, fh):
+    """A small extra curve of the bare body: plain skin lit by its face, a little rounder at its middle, with the grain of the rest."""
+    x, y = fx / PPU, fy / PPU
+    f = lit(face, fx, fy, fw, fh)
+    f += 0.05 * ell(x, y, fw / PPU / 2, fh / PPU / 2, fw / PPU / 2 + 0.4, fh / PPU / 2 + 0.4)
+    if kind in ("bust_top", "bust_side") and face in ("bottom", "right", "left"):
+        f -= 0.06
+    if kind == "belly" and face == "front":
+        # a navel-height fold under a full belly
+        f += -0.08 * near(y, fh / PPU * 0.78, 0.35) * b.fat
+    f += 0.012 * (hash01(fx, fy, b.seed + 41) - 0.5) * 2 + 0.03 * blotch(fx + 70, fy + 10, b.seed)
+    return tone(b.skin, f)
+
+
 def bare_cleft(b, face, fx, fy, fw, fh):
     """What is seen between the cheeks: the cleft, in shadow, and at the foot of it the anus, a little darker and redder."""
     x, y = fx / PPU, fy / PPU
@@ -355,7 +476,7 @@ def bare_cleft(b, face, fx, fy, fw, fh):
     if face == "back":
         if y > fh / PPU - 1.2:
             ring = tone((max(0, b.skin[0] - 40), int(b.skin[1] * 0.52), int(b.skin[2] * 0.54)), -0.1)
-            colour = ring if (fx + fy) % 2 == 0 or y > fh / PPU - 0.6 else tone(ring, 0.1)
+            colour = ring if (fx // K + fy // K) % 2 == 0 or y > fh / PPU - 0.6 else tone(ring, 0.1)
         elif y > fh / PPU - 1.8:
             colour = tone(b.skin, -0.3)
     elif face == "bottom":
@@ -376,10 +497,10 @@ def bare_shaft(b, face, fx, fy, fw, fh):
             c = tip
             if fy == fh - 3:
                 return tone(flesh, f - 0.18)
-            return tone(c, f + 0.03 * (fx % 2 == 0))
+            return tone(c, f + 0.03 * (fx // K % 2 == 0))
         if face == "left" and fx == fw // 2:
             return tone(flesh, f - 0.2)
-        if face == "front" and fx == 0 and fy % 3 == 0:
+        if face == "front" and fx < K and fy // K % 3 == 0:
             return tone(flesh, f + 0.1)
         return tone(flesh, f + 0.02 * blotch(fx * 3, fy * 3, b.seed + 51) * 4)
     if face == "bottom":

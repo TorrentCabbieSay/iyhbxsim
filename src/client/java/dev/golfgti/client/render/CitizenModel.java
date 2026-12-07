@@ -3,6 +3,7 @@ package dev.golfgti.client.render;
 import dev.golfgti.GolfGti;
 import dev.golfgti.village.FolkPose;
 import dev.golfgti.village.FolkRig;
+import dev.golfgti.village.Body;
 import dev.golfgti.village.Holdup;
 import dev.golfgti.village.Intimacy;
 import dev.golfgti.village.Size;
@@ -83,6 +84,15 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	private final ModelPart cane;
 	private final ModelPart sex;
 	private final ModelPart sac;
+	// The small curves of a bare body (tools/folk_art.py EXTRAS has their boxes): each a child of what it rounds off
+	private final ModelPart belly;
+	private final ModelPart deltRight;
+	private final ModelPart deltLeft;
+	private final ModelPart pecRight;
+	private final ModelPart pecLeft;
+	private final ModelPart lumbar;
+	private final ModelPart[] bustCurves;
+	private final ModelPart[] cheekCurves;
 
 	public CitizenModel(ModelPart root) {
 		super(root);
@@ -95,6 +105,14 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.skirt = this.pelvis.getChild("skirt");
 		this.sex = this.pelvis.getChild("sex");
 		this.sac = this.pelvis.getChild("sac");
+		this.belly = this.pelvis.getChild("belly");
+		this.lumbar = this.pelvis.getChild("lumbar");
+		this.pecRight = this.body.getChild("pec_right");
+		this.pecLeft = this.body.getChild("pec_left");
+		this.bustCurves = new ModelPart[] {this.bustRight.getChild("top"), this.bustRight.getChild("side"), this.bustLeft.getChild("top"), this.bustLeft.getChild("side")};
+		this.cheekCurves = new ModelPart[] {this.cheekRight.getChild("low"), this.cheekLeft.getChild("low")};
+		this.deltRight = this.rightArm.getChild("delt");
+		this.deltLeft = this.leftArm.getChild("delt");
 		this.rightForearm = this.rightArm.getChild("right_forearm");
 		this.leftForearm = this.leftArm.getChild("left_forearm");
 		this.rightShin = this.rightLeg.getChild("right_shin");
@@ -120,21 +138,38 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		head.addChild("long_hair", ModelPartBuilder.create().uv(0, 44).cuboid(-4f, 0f, 3.1f, 8f, 5f, 1f), ModelTransform.NONE);
 		// The trunk: a chest, and the pelvis that hangs from its waist with the cheeks, the skirt and a man's sex
 		ModelPartData body = root.addChild("body", ModelPartBuilder.create().uv(16, 16).cuboid(-4f, 0f, -2f, 8f, FolkRig.WAIST, 4f), ModelTransform.NONE);
-		body.addChild("bust_right", ModelPartBuilder.create().uv(0, 36).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)), ModelTransform.of(-BUST_X, BUST_Y, BUST_Z, BUST_PITCH, BUST_YAW, 0f));
-		body.addChild("bust_left", ModelPartBuilder.create().uv(0, 36).mirrored().cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)), ModelTransform.of(BUST_X, BUST_Y, BUST_Z, BUST_PITCH, -BUST_YAW, 0f));
+		ModelPartData bustRight = body.addChild("bust_right", ModelPartBuilder.create().uv(0, 36).cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)), ModelTransform.of(-BUST_X, BUST_Y, BUST_Z, BUST_PITCH, BUST_YAW, 0f));
+		ModelPartData bustLeft = body.addChild("bust_left", ModelPartBuilder.create().uv(0, 36).mirrored().cuboid(-2f, 0f, -3f, 4f, 4f, 3f, new Dilation(-0.05f)), ModelTransform.of(BUST_X, BUST_Y, BUST_Z, BUST_PITCH, -BUST_YAW, 0f));
+		// The slope above a breast, running up into the chest, and its outer flank, tilted out: the box of a breast alone is a block
+		bustRight.addChild("top", ModelPartBuilder.create().uv(0, 56).cuboid(-2f, -1.2f, -2.4f, 4f, 2f, 3f, new Dilation(-0.1f)), ModelTransform.rotation(0.5f, 0f, 0f));
+		bustLeft.addChild("top", ModelPartBuilder.create().uv(0, 56).mirrored().cuboid(-2f, -1.2f, -2.4f, 4f, 2f, 3f, new Dilation(-0.1f)), ModelTransform.rotation(0.5f, 0f, 0f));
+		bustRight.addChild("side", ModelPartBuilder.create().uv(14, 56).cuboid(-2.5f, 0.6f, -2.7f, 2f, 3f, 3f, new Dilation(-0.1f)), ModelTransform.rotation(0f, -0.3f, 0.12f));
+		bustLeft.addChild("side", ModelPartBuilder.create().uv(14, 56).mirrored().cuboid(0.5f, 0.6f, -2.7f, 2f, 3f, 3f, new Dilation(-0.1f)), ModelTransform.rotation(0f, 0.3f, -0.12f));
+		// A man's upper chest, standing a little out of the flat of it
+		body.addChild("pec_right", ModelPartBuilder.create().uv(50, 56).cuboid(-2f, 0f, -2f, 4f, 3f, 2f), ModelTransform.of(-2.05f, 0.3f, -1.8f, -0.12f, 0.06f, 0f));
+		body.addChild("pec_left", ModelPartBuilder.create().uv(50, 56).mirrored().cuboid(-2f, 0f, -2f, 4f, 3f, 2f), ModelTransform.of(2.05f, 0.3f, -1.8f, -0.12f, -0.06f, 0f));
 		ModelPartData pelvis = body.addChild("pelvis", ModelPartBuilder.create().uv(16, 28).cuboid(-4f, 0f, -2f, 8f, FolkRig.PELVIS_DEPTH, 4f), ModelTransform.pivot(0f, FolkRig.WAIST, 0f));
 		// The cheeks stand out behind, further below than above, with the strip between them set back
-		pelvis.addChild("cheek_right", ModelPartBuilder.create().uv(14, 36).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)), ModelTransform.of(-CHEEK_X, CHEEK_Y, CHEEK_Z, CHEEK_PITCH, -0.08f, 0f));
-		pelvis.addChild("cheek_left", ModelPartBuilder.create().uv(14, 36).mirrored().cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)), ModelTransform.of(CHEEK_X, CHEEK_Y, CHEEK_Z, CHEEK_PITCH, 0.08f, 0f));
+		ModelPartData cheekRight = pelvis.addChild("cheek_right", ModelPartBuilder.create().uv(14, 36).cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)), ModelTransform.of(-CHEEK_X, CHEEK_Y, CHEEK_Z, CHEEK_PITCH, -0.08f, 0f));
+		ModelPartData cheekLeft = pelvis.addChild("cheek_left", ModelPartBuilder.create().uv(14, 36).mirrored().cuboid(-2f, 0f, 0f, 4f, 4f, 3f, new Dilation(-0.1f)), ModelTransform.of(CHEEK_X, CHEEK_Y, CHEEK_Z, CHEEK_PITCH, 0.08f, 0f));
+		// The underside of each cheek, rounded down into the thigh, and the small of the back above them
+		cheekRight.addChild("low", ModelPartBuilder.create().uv(24, 56).cuboid(-2f, 2.7f, 0.2f, 4f, 2f, 3f, new Dilation(-0.15f)), ModelTransform.rotation(0.3f, 0f, 0f));
+		cheekLeft.addChild("low", ModelPartBuilder.create().uv(24, 56).mirrored().cuboid(-2f, 2.7f, 0.2f, 4f, 2f, 3f, new Dilation(-0.15f)), ModelTransform.rotation(0.3f, 0f, 0f));
+		pelvis.addChild("lumbar", ModelPartBuilder.create().uv(38, 56).cuboid(-2f, -0.3f, 1.3f, 4f, 3f, 2f, new Dilation(-0.1f)), ModelTransform.rotation(-0.15f, 0f, 0f));
+		// A full belly: the lower front of the trunk, drawn out as far as the build asks
+		pelvis.addChild("belly", ModelPartBuilder.create().uv(44, 42).cuboid(-3f, 1.3f, -3f, 6f, 3f, 3f, new Dilation(-0.1f)), ModelTransform.NONE);
 		pelvis.addChild("cleft", ModelPartBuilder.create().uv(60, 36).cuboid(-0.5f, 0.4f, 1.1f, 1f, 3f, 1f), ModelTransform.NONE);
 		pelvis.addChild("skirt", ModelPartBuilder.create().uv(20, 44).cuboid(-4f, 1.5f, -2f, 8f, 7f, 4f, new Dilation(0.55f)), ModelTransform.NONE);
 		pelvis.addChild("sex", ModelPartBuilder.create().uv(30, 36).cuboid(-1f, 0f, -2f, 2f, 4f, 2f), ModelTransform.of(0f, SEX_Y, SEX_Z, FolkPose.HANGING, 0f, 0f));
 		pelvis.addChild("sac", ModelPartBuilder.create().uv(38, 36).cuboid(-1.5f, 0.6f, -0.6f, 3f, 2f, 2f), ModelTransform.of(0f, SEX_Y, SEX_Z, FolkPose.HANGING, 0f, 0f));
 		// Arms with an elbow and legs with a knee; the left of each is the right's, turned about
 		ModelPartData rightArm = root.addChild("right_arm", ModelPartBuilder.create().uv(40, 16).cuboid(-3f, -2f, -2f, 4f, 7f, 4f), ModelTransform.pivot(-FolkRig.SHOULDER_X, FolkRig.SHOULDER_Y, 0f));
+		// The round of the shoulder, a thin shell over the top of the arm
+		rightArm.addChild("delt", ModelPartBuilder.create().uv(44, 48).cuboid(-3f, -2f, -2f, 4f, 3f, 4f, new Dilation(0.3f)), ModelTransform.NONE);
 		ModelPartData rightForearm = rightArm.addChild("right_forearm", ModelPartBuilder.create().uv(40, 27).cuboid(-2f, 0f, -2f, 4f, 5f, 4f, new Dilation(-0.03f)), ModelTransform.pivot(-1f, FolkRig.UPPER_ARM, 0f));
 		rightForearm.addChild("cane", ModelPartBuilder.create().uv(56, 16).cuboid(-0.5f, 0f, -0.5f, 1f, 13f, 1f), ModelTransform.pivot(0f, 4f, -1.5f));
 		ModelPartData leftArm = root.addChild("left_arm", ModelPartBuilder.create().uv(40, 16).mirrored().cuboid(-1f, -2f, -2f, 4f, 7f, 4f), ModelTransform.pivot(FolkRig.SHOULDER_X, FolkRig.SHOULDER_Y, 0f));
+		leftArm.addChild("delt", ModelPartBuilder.create().uv(44, 48).mirrored().cuboid(-1f, -2f, -2f, 4f, 3f, 4f, new Dilation(0.3f)), ModelTransform.NONE);
 		leftArm.addChild("left_forearm", ModelPartBuilder.create().uv(40, 27).mirrored().cuboid(-2f, 0f, -2f, 4f, 5f, 4f, new Dilation(-0.03f)), ModelTransform.pivot(1f, FolkRig.UPPER_ARM, 0f));
 		ModelPartData rightLeg = root.addChild("right_leg", ModelPartBuilder.create().uv(0, 16).cuboid(-2f, 0f, -2f, 4f, 6f, 4f), ModelTransform.pivot(-FolkRig.HIP_X, FolkRig.HIP, 0f));
 		rightLeg.addChild("right_shin", ModelPartBuilder.create().uv(0, 26).cuboid(-2f, 0f, -2f, 4f, 6f, 4f, new Dilation(-0.03f)), ModelTransform.pivot(0f, FolkRig.THIGH, 0f));
@@ -198,7 +233,15 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 
 	/** The same of a man whose sex is of this size: longer or shorter about the middle of it, thicker or slimmer, with a sac to match. */
 	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted, Size size) {
-		boolean nude = grown && bare;
+		show(look, grown, bare, sexTurn, parted, size, Body.legacy(look.bust(), look.hips()));
+	}
+
+	/** The same of this body: its build, its bust and hips, and the small curves a bare grown one has besides. */
+	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted, Size size, Body body) {
+		boolean rounded = Body.rounded(look.female());
+		// A woman keeps the figure she had before bodies varied
+		Body figure = rounded ? body : Body.legacy(look.bust(), look.hips());
+		boolean nude = Body.nude(grown, bare);
 		this.bustRight.visible = look.female() && grown;
 		this.bustLeft.visible = this.bustRight.visible;
 		this.cheekRight.visible = nude;
@@ -221,19 +264,94 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.sac.xScale = 0.5f * size.sac();
 		this.sac.yScale = 0.5f * size.sac();
 		this.sac.zScale = 0.5f * size.sac();
-		float bust = grown ? look.bust() : 1f;
+		float bust = grown ? figure.bust() : 1f;
 		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
 			part.xScale = bust;
 			part.yScale = bust;
 			part.zScale = bust;
 		}
+		// The build: thicker or slimmer limbs and trunk (a child's stay as they were), the trunk a little narrower at the waist for a woman
+		float limb = grown ? figure.limb() : 1f;
+		float trunkX = grown ? figure.trunk() : 1f;
+		float trunkZ = grown ? figure.trunk() : 1f;
+		this.body.xScale = trunkX;
+		this.body.zScale = trunkZ;
+		for (ModelPart part : new ModelPart[] {this.rightArm, this.leftArm, this.rightLeg, this.leftLeg}) {
+			part.xScale = limb;
+			part.zScale = limb;
+		}
 		// Hips as wide as a build has them, but not into the arms that hang by them
-		this.pelvis.xScale = grown ? 1f + 0.4f * (look.hips() - 1f) : 1f;
-		this.pelvis.zScale = grown ? 0.5f + 0.5f * look.hips() : 1f;
+		float hips = grown ? figure.hips() : 1f;
+		this.pelvis.xScale = (1f + 0.4f * (hips - 1f)) / trunkX;
+		this.pelvis.zScale = (0.5f + 0.5f * hips) / trunkZ;
 		// The cheeks part as the hips are bent
 		this.cheekRight.pivotX = -(CHEEK_X + 0.6f * parted);
 		this.cheekLeft.pivotX = CHEEK_X + 0.6f * parted;
 		this.cleft.pivotX = 0f;
+		// The small curves, of a bare grown body only
+		for (ModelPart part : this.bustCurves) {
+			part.visible = nude && rounded && look.female();
+		}
+		for (ModelPart part : this.cheekCurves) {
+			part.visible = nude && rounded;
+		}
+		this.lumbar.visible = nude && rounded;
+		this.deltRight.visible = nude && rounded;
+		this.deltLeft.visible = nude && rounded;
+		float brawn = figure.brawn();
+		this.deltRight.xScale = this.deltLeft.xScale = this.deltRight.zScale = this.deltLeft.zScale = 1f + 0.12f * brawn;
+		this.pecRight.visible = nude && rounded && !look.female();
+		this.pecLeft.visible = this.pecRight.visible;
+		this.pecRight.zScale = this.pecLeft.zScale = 0.45f + 0.5f * brawn;
+		this.pecRight.xScale = this.pecLeft.xScale = 0.9f + 0.2f * brawn;
+		this.belly.visible = nude && rounded && figure.belly() > 0.3f;
+		this.belly.zScale = 0.6f + 0.45f * figure.belly();
+		this.belly.yScale = 0.9f;
+		// Every soft part at rest, until a spring moves it
+		for (ModelPart part : new ModelPart[] {this.bustRight, this.bustLeft}) {
+			part.pivotY = BUST_Y;
+			part.pivotZ = BUST_Z;
+		}
+		this.cheekRight.pivotY = this.cheekLeft.pivotY = CHEEK_Y;
+		this.cheekRight.pivotZ = this.cheekLeft.pivotZ = CHEEK_Z;
+		this.belly.pivotY = 0f;
+		this.belly.pivotZ = 0f;
+	}
+
+	/** Moves the soft parts of a bare body by what its springs are at: a heavier bust, a fuller belly and wider hips swing further. */
+	public void soft(SoftBody.State state, Body body, boolean female) {
+		boolean rounded = Body.rounded(female);
+		// A woman's spring moves only the parts she always had, by a fixed amount
+		Body figure = rounded ? body : Body.AVERAGE_BODY;
+		float bust = 0.7f + 0.8f * (figure.bust() - 0.8f);
+		if (female) {
+			this.bustRight.pivotY = BUST_Y - state.bust.up() * bust;
+			this.bustRight.pivotZ = BUST_Z - state.bust.out() * bust;
+			this.bustLeft.pivotY = BUST_Y - state.bust.up() * bust * 0.92f;
+			this.bustLeft.pivotZ = BUST_Z - state.bust.out() * bust * 0.92f;
+		}
+		float butt = 0.55f + 0.7f * (figure.hips() - 0.9f);
+		this.cheekRight.pivotY = CHEEK_Y - state.butt.up() * butt;
+		this.cheekRight.pivotZ = CHEEK_Z - state.butt.out() * butt;
+		this.cheekLeft.pivotY = CHEEK_Y - state.butt.up() * butt * 0.94f;
+		this.cheekLeft.pivotZ = CHEEK_Z - state.butt.out() * butt * 0.94f;
+		this.belly.pivotY = rounded ? -state.belly.up() * figure.belly() : 0f;
+		this.belly.pivotZ = rounded ? -state.belly.out() * figure.belly() : 0f;
+	}
+
+	/** The small curves, which a layer that draws what is hit leaves out. */
+	public ModelPart[] curves() {
+		ModelPart[] all = new ModelPart[this.bustCurves.length + this.cheekCurves.length + 6];
+		System.arraycopy(this.bustCurves, 0, all, 0, this.bustCurves.length);
+		System.arraycopy(this.cheekCurves, 0, all, this.bustCurves.length, this.cheekCurves.length);
+		int at = this.bustCurves.length + this.cheekCurves.length;
+		all[at++] = this.lumbar;
+		all[at++] = this.belly;
+		all[at++] = this.deltRight;
+		all[at++] = this.deltLeft;
+		all[at++] = this.pecRight;
+		all[at] = this.pecLeft;
+		return all;
 	}
 
 	/** A man's or woman's bare body is drawn without its head, for one that has a head of its own. */
@@ -276,15 +394,22 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		boolean afraid = Holdup.afraid(villager);
 		boolean bare = Holdup.bare(villager);
 		int pose = Intimacy.pose(villager);
+		Body figure = Body.of(villager);
 		if (pose != 0) {
 			// LovePose has it
 			float[] rig = LovePose.rig(villager, FolkPose.scale(look.female(), look.elder()), age);
 			put(rig);
-			show(look, grown, bare, Intimacy.sexTurn(villager), parted(rig), Size.of(villager));
+			show(look, grown, bare, Intimacy.sexTurn(villager), parted(rig), Size.of(villager), figure);
+			if (Body.nude(grown, bare)) {
+				soft(SoftBody.at(villager, age, limbAngle, limbDistance, pose != Intimacy.ASLEEP && !dev.golfgti.village.ActFit.passing(pose)), figure, look.female());
+			}
 			this.cane.visible = false;
 			return;
 		}
-		show(look, grown, bare, FolkPose.HANGING, 0f, Size.of(villager));
+		show(look, grown, bare, FolkPose.HANGING, 0f, Size.of(villager), figure);
+		if (Body.nude(grown, bare)) {
+			soft(SoftBody.at(villager, age, limbAngle, limbDistance, false), figure, look.female());
+		}
 		this.cane.visible = look.has(CANE) && grown && !afraid;
 		// A villager shakes its head at a trade it will not make
 		this.head.roll = villager.getHeadRollingTimeLeft() > 0 ? 0.3f * MathHelper.sin(0.45f * age) : 0f;

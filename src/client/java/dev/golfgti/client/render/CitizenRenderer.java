@@ -32,6 +32,7 @@ public class CitizenRenderer extends MobEntityRenderer<VillagerEntity, CitizenMo
 	public CitizenRenderer(EntityRendererFactory.Context context) {
 		super(context, new CitizenModel(context.getPart(CitizenModel.LAYER)), 0.5f);
 		addFeature(new JobLayer(this));
+		addFeature(new BodyLayer(this));
 		addFeature(new HeldItemFeatureRenderer<>(this, context.getHeldItemRenderer()));
 	}
 
@@ -54,7 +55,28 @@ public class CitizenRenderer extends MobEntityRenderer<VillagerEntity, CitizenMo
 		CitizenModel.Look look = CitizenModel.look(villager);
 		// The model halves a child itself
 		float size = 0.9375f * (look.elder() ? 0.95f : look.female() ? 0.97f : 1f);
+		// Height is a matter of the picture only (the hitbox is the villager's), and left alone in a scene, whose poses are fitted to one height
+		if (!villager.isBaby() && dev.golfgti.village.Intimacy.pose(villager) == 0 && dev.golfgti.village.Body.rounded(dev.golfgti.village.Person.female(villager))) {
+			size *= dev.golfgti.village.Body.of(villager).height();
+		}
 		matrices.scale(size, size, size);
+	}
+
+	/** The body hair and the marks of age of a bare grown villager. */
+	private static final class BodyLayer extends FeatureRenderer<VillagerEntity, CitizenModel> {
+		BodyLayer(FeatureRendererContext<VillagerEntity, CitizenModel> context) {
+			super(context);
+		}
+
+		@Override
+		public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, VillagerEntity villager, float limbAngle, float limbDistance,
+				float tickDelta, float animationProgress, float headYaw, float headPitch) {
+			if (!dev.golfgti.village.Body.nude(!villager.isBaby(), Holdup.bare(villager)) || villager.isInvisible()) {
+				return;
+			}
+			BodyDetail.draw(vertexConsumers, dev.golfgti.village.Body.of(villager), CitizenModel.look(villager).female(),
+					(buffer, color) -> getContextModel().render(matrices, buffer, light, net.minecraft.client.render.OverlayTexture.DEFAULT_UV, color));
+		}
 	}
 
 	/** The apron, hat or sash of a villager's trade, over its own clothes. */

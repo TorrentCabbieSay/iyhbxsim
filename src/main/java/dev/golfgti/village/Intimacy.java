@@ -363,6 +363,11 @@ public final class Intimacy {
 		return entity.getAttachedOrElse(UNDRESSED, 0) == 1;
 	}
 
+	/** Whether an undressed player is the woman of the two. */
+	public static boolean woman(Entity entity) {
+		return entity.getAttachedOrElse(UNDRESSED, 0) == 2;
+	}
+
 	/** Undressed and at it, not asleep after, nor making water. */
 	public static boolean roused(Entity entity) {
 		int pose = pose(entity);
