@@ -123,6 +123,16 @@ tasks.register('verifyResources') {
                 if (model.parent instanceof String && model.parent.startsWith('golfgti:') && !new File(assets, "models/${model.parent.substring(8)}.json").exists()) {
                     errors << "${rootProject.relativePath(f)}: parent ${model.parent} missing".toString()
                 }
+                // The game refuses the whole model (black and purple cube) on any other angle or an out-of-range box
+                model.elements?.each { el ->
+                    def angle = el.rotation?.angle
+                    if (angle != null && !([0d, 22.5d, 45d].contains(Math.abs(angle as double)))) {
+                        errors << "${rootProject.relativePath(f)}: element rotation ${angle} is not 0, 22.5 or 45".toString()
+                    }
+                    if (((el.from ?: []) + (el.to ?: [])).any { (it as double) < -16d || (it as double) > 32d }) {
+                        errors << "${rootProject.relativePath(f)}: element reaches outside -16..32".toString()
+                    }
+                }
             }
         }
 

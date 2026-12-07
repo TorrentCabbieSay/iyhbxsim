@@ -2,6 +2,7 @@ package dev.golfgti.combat;
 
 import java.util.List;
 
+import dev.golfgti.GolfGti;
 import dev.golfgti.entity.MolotovEntity;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.CampfireBlock;
@@ -28,8 +29,9 @@ import net.minecraft.world.World;
 
 /**
  * A Molotov cocktail: a bottle of fuel with a rag in its neck. Hold use to draw back, let go to throw. The rag is lit
- * if, as the hand is drawn back, there is flint and steel (or a fire charge) in the other hand, a fire, lava or lit
- * campfire within two blocks, or the thrower is alight; otherwise the bottle goes unlit and only spills.
+ * if there is a lighter anywhere in the thrower's inventory, or, as the hand is drawn back, flint and steel (or a fire
+ * charge) in the other hand, a fire, lava or lit campfire within two blocks, or the thrower is alight; otherwise the
+ * bottle goes unlit and only spills.
  */
 public class MolotovItem extends Item {
 	public MolotovItem() {
@@ -54,7 +56,15 @@ public class MolotovItem extends Item {
 
 	/** Whether the bottle in this one's drawn hand has a lit rag; the same on both sides, so that it can be drawn. */
 	public static boolean lit(LivingEntity holder) {
-		return holder != null && holder.isUsingItem() && holder.getActiveItem().getItem() instanceof MolotovItem && (near(holder) || tool(holder) != null);
+		return holder != null && holder.isUsingItem() && holder.getActiveItem().getItem() instanceof MolotovItem && Molotov.lights(carriesLighter(holder), near(holder), tool(holder) != null);
+	}
+
+	/** A lighter anywhere on the holder: the main inventory, the hotbar or the off hand. */
+	public static boolean carriesLighter(LivingEntity holder) {
+		if (holder instanceof PlayerEntity player) {
+			return player.getInventory().contains(stack -> stack.isOf(GolfGti.LIGHTER));
+		}
+		return holder.getMainHandStack().isOf(GolfGti.LIGHTER) || holder.getOffHandStack().isOf(GolfGti.LIGHTER);
 	}
 
 	private static boolean near(LivingEntity holder) {
@@ -94,7 +104,7 @@ public class MolotovItem extends Item {
 			return;
 		}
 		boolean lit = lit(user);
-		if (lit && !near(user)) {
+		if (lit && Molotov.spendsTool(carriesLighter(user), near(user), tool(user) != null)) {
 			ItemStack lighter = tool(user);
 			EquipmentSlot slot = user.getActiveHand() == Hand.MAIN_HAND ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
 			if (lighter.isOf(Items.FIRE_CHARGE)) {
