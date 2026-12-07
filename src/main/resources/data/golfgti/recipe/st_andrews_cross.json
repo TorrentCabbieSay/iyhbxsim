@@ -1,21 +1,24 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "P P",
-    " N ",
-    "P P"
-  ],
-  "key": {
-    "P": {
-      "item": "minecraft:dark_oak_planks"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "P P",
+  "LIL",
+  "P P"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:dark_oak_planks"
   },
-  "result": {
-    "id": "golfgti:st_andrews_cross",
-    "count": 1
+  "L": {
+   "item": "minecraft:leather"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
   }
+ },
+ "result": {
+  "id": "golfgti:st_andrews_cross",
+  "count": 1
+ }
 }

@@ -1654,5 +1654,21 @@
   "golfgti.body.size.0": "As born",
   "golfgti.body.size.1": "Small",
   "golfgti.body.size.2": "Average",
-  "golfgti.body.size.3": "Large"
+  "golfgti.body.size.3": "Large",
+  "item.golfgti.restraints.tooltip": "Padded leather wrist cuffs on a short chain",
+  "item.golfgti.blindfold.tooltip": "A padded black satin mask on tie strings",
+  "item.golfgti.gag.tooltip": "A ball gag on a buckled leather strap",
+  "item.golfgti.clamps.tooltip": "A pair of small metal clamps on a fine chain",
+  "item.golfgti.wax_candle.tooltip": "A wax candle in a brass holder; the wax is hot",
+  "item.golfgti.camera.tooltip": "A handheld camcorder: use it on a villager to ask leave to film",
+  "item.golfgti.tape.tooltip": "A video cassette with a hand-written label",
+  "item.golfgti.collar.tooltip": "A studded leather collar with a buckle and an O-ring",
+  "item.golfgti.leash.tooltip": "A leather leash with a clip and a hand loop",
+  "item.golfgti.rope.tooltip": "A coil of hemp rope, for tying a captive",
+  "item.golfgti.protection_ledger.tooltip": "A worn accounts ledger, kept for the racket",
+  "item.golfgti.warning_placard.tooltip": "A rough board on a cord, painted with a warning",
+  "item.golfgti.ransom_note.tooltip": "Cut-out letters, pasted on a sheet",
+  "block.golfgti.st_andrews_cross.tooltip": "A heavy wooden X-frame with leather cuffs and iron fittings",
+  "block.golfgti.stocks.tooltip": "Wooden stocks with iron hinges, a hasp and a padlock",
+  "block.golfgti.interrogation_chair.tooltip": "A sturdy wooden chair with arm and leg straps, bolted to the floor"
 }

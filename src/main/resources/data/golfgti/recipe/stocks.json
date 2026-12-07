@@ -1,20 +1,23 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "PPP",
-    "N N"
-  ],
-  "key": {
-    "P": {
-      "item": "minecraft:dark_oak_planks"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PPP",
+  "INI"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:dark_oak_planks"
   },
-  "result": {
-    "id": "golfgti:stocks",
-    "count": 1
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
+ },
+ "result": {
+  "id": "golfgti:stocks",
+  "count": 1
+ }
 }

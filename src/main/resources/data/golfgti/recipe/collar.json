@@ -1,20 +1,20 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "LLL",
-    "L N"
-  ],
-  "key": {
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "LLL",
+  "LN"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
   },
-  "result": {
-    "id": "golfgti:collar",
-    "count": 1
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
+ },
+ "result": {
+  "id": "golfgti:collar",
+  "count": 1
+ }
 }

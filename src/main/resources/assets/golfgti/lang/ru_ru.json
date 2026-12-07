@@ -1654,5 +1654,21 @@
   "golfgti.body.size.0": "От рождения",
   "golfgti.body.size.1": "Небольшой",
   "golfgti.body.size.2": "Средний",
-  "golfgti.body.size.3": "Большой"
+  "golfgti.body.size.3": "Большой",
+  "item.golfgti.restraints.tooltip": "Мягкие кожаные наручники на короткой цепочке",
+  "item.golfgti.blindfold.tooltip": "Мягкая чёрная атласная маска на завязках",
+  "item.golfgti.gag.tooltip": "Кляп-шарик на кожаном ремешке с пряжкой",
+  "item.golfgti.clamps.tooltip": "Пара маленьких металлических зажимов на тонкой цепочке",
+  "item.golfgti.wax_candle.tooltip": "Восковая свеча в латунном подсвечнике; воск горячий",
+  "item.golfgti.camera.tooltip": "Ручная видеокамера: применить к жителю, чтобы спросить разрешения снимать",
+  "item.golfgti.tape.tooltip": "Видеокассета с подписью от руки",
+  "item.golfgti.collar.tooltip": "Кожаный ошейник с заклёпками, пряжкой и кольцом",
+  "item.golfgti.leash.tooltip": "Кожаный поводок с карабином и петлёй для руки",
+  "item.golfgti.rope.tooltip": "Моток пеньковой верёвки, чтобы связать пленника",
+  "item.golfgti.protection_ledger.tooltip": "Потрёпанная бухгалтерская книга «крыши»",
+  "item.golfgti.warning_placard.tooltip": "Грубая доска на шнуре с намалёванным предупреждением",
+  "item.golfgti.ransom_note.tooltip": "Вырезанные буквы, наклеенные на лист",
+  "block.golfgti.st_andrews_cross.tooltip": "Тяжёлый деревянный X-образный каркас с кожаными манжетами и железными скобами",
+  "block.golfgti.stocks.tooltip": "Деревянные колодки с железными петлями, засовом и навесным замком",
+  "block.golfgti.interrogation_chair.tooltip": "Прочный деревянный стул с ремнями для рук и ног, прикрученный к полу"
 }
