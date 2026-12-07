@@ -322,6 +322,7 @@ public final class Play {
 		trustBy(session.partner, session.player, delta);
 		session.partner.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, 1f);
 		session.player.sendMessage(Text.translatable("message.golfgti." + line, session.partner.getDisplayName()), false);
+		Will.stopped(session.partner);
 		Intimacy.interrupt(session.partner);
 		// A scene that has already gone leaves no callback to clear it
 		if (SESSIONS.get(session.player) == session) {

@@ -1305,6 +1305,11 @@ public class GolfEntity extends Entity implements dev.golfgti.tuning.Tunable {
 	private float seatedYawFrom;
 	private int seatedAge = -100;
 
+	/** Whether a rider may still be seated. */
+	public boolean hasFreeSeat() {
+		return canAddPassenger(this);
+	}
+
 	/**
 	 * Client: a trailer sets its load down every tick. Either of the two may be ticked first, so where the load was a
 	 * tick ago is kept here and given back to the renderer after its own tick has overwritten it.
