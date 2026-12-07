@@ -525,6 +525,56 @@ for (LivingEntity each : List.of(his, hers)) {
 		return true;
 	}
 
+	/** Whether the session is on a bed, as a bed frame may be used. */
+	static boolean onBed(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		return scene != null && scene.play && scene.his == player && scene.bed;
+	}
+
+	/**
+	 * Holds the other where a restraint has them: on the bed, or standing or bent before a piece of furniture whose spot is the
+	 * player's place and heading (see {@link Restraint#anchor}). False when the stage of the session may not be changed.
+	 */
+	static boolean bind(ServerPlayerEntity player, LivingEntity hers, int kind, Vec3d at, float yaw) {
+		Scene scene = playScene(player, hers);
+		if (scene == null || kind == Restraint.NONE) {
+			return false;
+		}
+		if (kind == Restraint.BED) {
+			if (!scene.bed) {
+				return false;
+			}
+			restage(scene, new Stage(KNEEL, LYING, Place.SIDE, 0.8, PLAY_TICKS));
+		} else {
+			scene.at = at;
+			scene.yaw = yaw;
+			scene.bed = false;
+			restage(scene, new Stage(STAND, Restraint.pose(kind), Place.FRONT, Restraint.BEHIND, PLAY_TICKS));
+		}
+		hers.setAttached(TIED, kind);
+		return true;
+	}
+
+	/** The restraint comes off: the two stand together again where they are. */
+	static boolean unbind(ServerPlayerEntity player, LivingEntity hers) {
+		Scene scene = playScene(player, hers);
+		hers.removeAttached(TIED);
+		if (scene == null) {
+			return false;
+		}
+		restage(scene, hands(PLAY_TICKS));
+		return true;
+	}
+
+	/** The partner of a scene in which a rough act may be asked for: the player's own, undressed and mid-act. Null otherwise. */
+	static LivingEntity roughPartner(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		if (scene == null || scene.his != player || !scene.choice || !scene.undress || !scene.stripped || scene.hole || scene.stage < 0 || scene.stage >= scene.stages.size() - 1) {
+			return null;
+		}
+		return scene.hers;
+	}
+
 	/** Closes the session into the time the two lie together after. */
 	static boolean finish(ServerPlayerEntity player, LivingEntity hers) {
 		Scene scene = BUSY.get(player);
@@ -704,6 +754,15 @@ for (LivingEntity each : List.of(his, hers)) {
 			tie(player, scene);
 			return;
 		}
+		if (Rough.isPosition(position)) {
+			Kink.rough(player, Rough.kind(position));
+			return;
+		}
+		// Tied to the cross or the stocks nothing else is asked: they stand there until let go
+		if (scene != null && Kink.holdsStill(scene.hers)) {
+			player.sendMessage(Text.translatable("message.golfgti.kink_bound_acts"), true);
+			return;
+		}
 		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
 		if (scene == null || scene.hole != HoleActs.position(position) || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
 				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
@@ -859,6 +918,18 @@ for (LivingEntity each : List.of(his, hers)) {
 			return costume;
 		}
 		return -1;
+	}
+
+	/** The player bares their skin, as in a scene, for a performance. */
+	static void undressPlayer(ServerPlayerEntity player) {
+		strip(player, male(player));
+	}
+
+	/** And puts their clothes back on; not while a scene has them. */
+	static void dressPlayer(ServerPlayerEntity player) {
+		if (!busy(player)) {
+			player.removeAttached(UNDRESSED);
+		}
 	}
 
 	/** Has one of the two undress. */
@@ -1258,6 +1329,7 @@ for (LivingEntity each : List.of(his, hers)) {
 		scene.hers.removeAttached(POSE);
 		scene.his.removeAttached(TIED);
 		scene.hers.removeAttached(TIED);
+		Kink.sceneEnded(scene.his, scene.hers);
 		if (scene.undress) {
 			dress(scene.his, scene.hisCostume);
 			dress(scene.hers, scene.hersCostume);
@@ -1280,6 +1352,7 @@ for (LivingEntity each : List.of(his, hers)) {
 		if (scene.after != null) {
 			scene.after.accept(whole);
 		}
+		Filming.sceneEnded(scene.his, scene.hers, scene.undress && scene.rooted && scene.stripped, whole || lastRest >= 60, scene.age);
 		Will.ended(scene.his, scene.hers, scene.undress && scene.rooted, whole, scene.spent, lastRest);
 	}
 }

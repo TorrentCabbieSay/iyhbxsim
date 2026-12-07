@@ -81,7 +81,7 @@ public class PlayScreen extends Screen {
 	protected void init() {
 		this.shown = PlayClient.state;
 		int ask = v(PlayStatePayload.ASK);
-		int rows = 9 + (ask != 0 ? 1 : 0);
+		int rows = 10 + (ask != 0 ? 1 : 0);
 		this.wide = MathHelper.clamp((this.width - 16 - 3 * PAD) / 2, 80, 172);
 		this.step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (rows + 1), 12, 22);
 		this.tall = HEADER + (rows + 1) * this.step + FOOTER;
@@ -127,6 +127,12 @@ public class PlayScreen extends Screen {
 		button(1, 2, "golfgti.play.acts", -1, true, () -> {
 			if (this.client != null) {
 				this.client.setScreen(new PositionScreen());
+			}
+		});
+		next();
+		button(0, 1, "golfgti.play.kink", -1, true, () -> {
+			if (this.client != null) {
+				this.client.setScreen(new KinkScreen());
 			}
 		});
 		next();

@@ -227,6 +227,9 @@ public final class Village {
 		Dominance.init();
 		Safeword.init();
 		Play.init();
+		Kink.init();
+		Filming.init();
+		Performing.init();
 		Will.init();
 		FabricDefaultAttributeRegistry.register(STREETWALKER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(CAR_DEALER, ShopNpc.attributes());
@@ -234,7 +237,7 @@ public final class Village {
 		FabricDefaultAttributeRegistry.register(BARTENDER, ShopNpc.attributes());
 		FabricDefaultAttributeRegistry.register(DANCER, ShopNpc.attributes());
 		ServerLifecycleEvents.SERVER_STARTING.register(Village::injectIntoPools);
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> { VillageCommand.register(dispatcher); Will.register(dispatcher); });
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> { VillageCommand.register(dispatcher); Will.register(dispatcher); Performing.register(dispatcher); });
 		UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
 			if (!(entity instanceof VillagerEntity villager) || !isDealer(villager) || player.isSpectator() || villager.isBaby()) {
 				return ActionResult.PASS;

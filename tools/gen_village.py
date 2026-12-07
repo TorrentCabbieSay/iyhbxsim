@@ -480,6 +480,9 @@ def vip_room(p, X0, X1, Z0, Z1):
     p.put(13, -3, 11, "minecraft:barrel", {"facing": "up", "open": "false"})
     p.put(13, -2, 11, "minecraft:pink_candle", {"candles": "3", "lit": "true", "waterlogged": "false"})
     p.put(13, -3, 10, "minecraft:pink_carpet")
+    # against the east wall, turned to the room: a St Andrew's cross and the stocks, clear of the door, the bed and the way in
+    p.decor(15, -3, 8, "st_andrews_cross", "west")
+    p.decor(15, -3, 9, "stocks", "west")
     hang(14, -1, 9, "minecraft:soul_lantern")
     # the restroom in the north-west: two cubicles with toilets and the glory stall (x 7..8), with doors; a washroom with basins, tiles
     p.fill(3, 9, -3, -1, 1, 6, wall_q)

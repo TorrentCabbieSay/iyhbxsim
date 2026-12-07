@@ -89,6 +89,8 @@ public final class Will {
 		int liked;
 		int pressed;
 		int suggested;
+		int rough;
+		int roughPressed;
 		boolean safeword;
 		boolean stopped;
 	}
@@ -260,6 +262,57 @@ public final class Will {
 			}
 		}
 		return false;
+	}
+
+	/** The rough acts this villager has been asked for in the scene, and how many it has refused. */
+	static int roughDone(VillagerEntity villager) {
+		return TALLIES.computeIfAbsent(villager, key -> new Tally()).rough;
+	}
+
+	static int roughPressed(VillagerEntity villager) {
+		return TALLIES.computeIfAbsent(villager, key -> new Tally()).roughPressed;
+	}
+
+	/** A rough act declined: asked again it ends the scene. */
+	static void roughDeclined(VillagerEntity villager) {
+		TALLIES.computeIfAbsent(villager, key -> new Tally()).roughPressed++;
+	}
+
+	/** A rough act taken: one it likes counts among what pleased it. */
+	static void roughTaken(VillagerEntity villager, boolean liked) {
+		Tally tally = TALLIES.computeIfAbsent(villager, key -> new Tally());
+		tally.rough++;
+		if (liked) {
+			tally.liked++;
+		}
+	}
+
+	/** Pressed on after a no: it stops, trusts the player less and thinks less of them. */
+	static void roughStops(ServerPlayerEntity player, VillagerEntity villager) {
+		TALLIES.computeIfAbsent(villager, key -> new Tally()).stopped = true;
+		Play.trustBy(villager, player, Consent.PUSHED);
+		Courtship.like(villager, player, -3);
+		villager.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, villager.getSoundPitch());
+		player.sendMessage(line("stops", villager), false);
+		Intimacy.interrupt(villager);
+	}
+
+	/** A scene that was stopped by the villager or ended with the word has nothing worth keeping. */
+	static boolean spoiled(LivingEntity body) {
+		Tally tally = body instanceof VillagerEntity villager ? TALLIES.get(villager) : null;
+		return tally != null && (tally.stopped || tally.safeword);
+	}
+
+	/** Something done to the villager that it will not forgive soon: the memory of the player keeps the hurt and a bad meeting. */
+	static void wronged(VillagerEntity villager, ServerPlayerEntity player, int hurt) {
+		int day = day(player.getServerWorld());
+		Memory memory = memory(villager, player);
+		remember(villager, player, memory.hurtBy(hurt, day).after(Memory.Outcome.BAD, day));
+	}
+
+	/** A night's hold kept to the clock counts among what pleased it. */
+	static void pleased(VillagerEntity villager) {
+		TALLIES.computeIfAbsent(villager, key -> new Tally()).liked++;
 	}
 
 	/** An act has been taken up: one the villager likes pleases it. */

@@ -4,6 +4,8 @@ import dev.golfgti.net.ScenePositionPayload;
 import dev.golfgti.village.CarScene;
 import dev.golfgti.village.HoleActs;
 import dev.golfgti.village.Intimacy;
+import dev.golfgti.village.Rough;
+import dev.golfgti.village.Taste;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -40,7 +42,7 @@ public class PositionScreen extends Screen {
 		int grid = (Intimacy.POSITIONS + 1) / 2;
 		// Where a car is near there is one more, across the width of the panel
 		boolean car = this.client != null && this.client.world != null && this.client.player != null && CarScene.near(this.client.world, this.client.player);
-		int rows = grid + (car ? 1 : 0) + 1;
+		int rows = grid + (car ? 1 : 0) + 2;
 		this.wide = MathHelper.clamp((this.width - 16 - 3 * PAD) / 2, 80, 172);
 		// Each row as tall as the screen has room for, down to a button that can still be read
 		int step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (rows + 1), 14, 22);
@@ -67,6 +69,15 @@ public class PositionScreen extends Screen {
 			ClientPlayNetworking.send(new ScenePositionPayload(Intimacy.TIE_POSITION));
 			close();
 		}, this.left + PAD, this.top + HEADER + (grid + (car ? 1 : 0)) * step, panelWidth() - 2 * PAD, step - 2));
+		// Rough acts, one row of three: the server asks the villager's taste, bond and trust, and declines with a line
+		int rough = (panelWidth() - 2 * PAD - 2 * PAD) / Taste.ROUGH_ACTS;
+		for (int kind = 0; kind < Taste.ROUGH_ACTS; kind++) {
+			int position = Rough.FIRST_POSITION + kind;
+			addDrawableChild(SkinButton.of(SkinButton.DARK, Text.translatable("golfgti.position.rough." + kind), pressed -> {
+				ClientPlayNetworking.send(new ScenePositionPayload(position));
+				close();
+			}, this.left + PAD + kind * (rough + PAD), this.top + HEADER + (grid + (car ? 1 : 0) + 1) * step, rough, step - 2));
+		}
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.position.keep"), pressed -> close(),
 				this.left + PAD, this.top + HEADER + rows * step + 2, panelWidth() - 2 * PAD, step - 2));
 	}

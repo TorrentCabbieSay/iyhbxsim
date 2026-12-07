@@ -18,6 +18,9 @@ public final class Taste {
 
 	public enum Reaction { OK, LOCKED, DECLINES, STOPS }
 
+	/** Rough acts, a taste of their own beside the positions: hair pulled, a slap, a hand at the throat as an agreed act. */
+	public static final int HAIR = 0, SLAP = 1, CHOKE = 2, ROUGH_ACTS = 3;
+
 	private Taste() {
 	}
 
@@ -40,6 +43,24 @@ public final class Taste {
 			return roll < 1 ? LIKES : roll < 3 ? NEUTRAL : REFUSES;
 		}
 		return roll < 3 ? LIKES : roll < 7 ? NEUTRAL : REFUSES;
+	}
+
+	private static int roughRoll(int bits, int kind) {
+		return (mix(bits * 17 + 0x3C6EF372 + kind * 0x7FEB352D) >>> 8 & 0xFFFF) % 10;
+	}
+
+	/**
+	 * How a villager takes a rough act, the same every time: hair pulled is liked by two in ten and put up with by three,
+	 * a slap by two and two, a hand at the throat by one and two; the rest refuse it.
+	 */
+	public static int rough(int bits, int kind) {
+		if (kind < 0 || kind >= ROUGH_ACTS) {
+			return REFUSES;
+		}
+		int roll = roughRoll(bits, kind);
+		int likes = kind == CHOKE ? 1 : 2;
+		int mild = kind == HAIR ? 5 : kind == SLAP ? 4 : 3;
+		return roll < likes ? LIKES : roll < mild ? NEUTRAL : REFUSES;
 	}
 
 	/** Every character likes at least two of the acts that are open to a stranger. */

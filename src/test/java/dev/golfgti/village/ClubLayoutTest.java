@@ -153,6 +153,26 @@ class ClubLayoutTest {
 	}
 
 	@Test
+	void theBedroomHasTheCrossAndTheStocksAgainstTheEastWallWithRoomToStandBeforeThem() throws IOException {
+		for (String type : TYPES) {
+			Template cellar = load(type, "vanilla_unicorn_vip");
+			Set<Long> reach = flood(cellar, new HashSet<>());
+			assertEquals("golfgti:st_andrews_cross", cellar.at(15, 1, 8), type);
+			assertEquals("golfgti:stocks", cellar.at(15, 1, 9), type);
+			// Turned west, to the room; the wall is behind them and the player's place is two cells in
+			assertTrue(cellar.at(16, 1, 8).endsWith("bricks"), type + ": the cross has no wall behind it");
+			for (int x = 13; x <= 14; x++) {
+				for (int z = 8; z <= 9; z++) {
+					assertTrue(reach.contains(key(x, 1, z)), type + ": no room before the furniture at " + x + "," + z);
+				}
+			}
+			// They do not shut the bedroom: its door cell and the bed are still reached
+			assertTrue(reach.contains(key(13, 1, 8)), type);
+			assertTrue(reach.contains(key(14, 1, 10)), type + ": the bed cannot be reached");
+		}
+	}
+
+	@Test
 	void theCellarOfAnElementIsFoundByWhatItSaysOfItself() {
 		// A piece read back from the world's saved structure is a new element, never the pool's own: only its description is left to go by
 		for (String type : TYPES) {
