@@ -3,6 +3,7 @@ package dev.golfgti.client;
 import dev.golfgti.net.BodyChoicePayload;
 import dev.golfgti.village.Body;
 import dev.golfgti.village.BodyChoice;
+import dev.golfgti.village.Intimacy;
 import dev.golfgti.village.SkinTone;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
@@ -16,13 +17,14 @@ import net.minecraft.util.math.MathHelper;
  * server, which keeps it on the player and shows it to everyone who sees them.
  */
 public class BodyScreen extends Screen {
-	private static final int HEADER = 34, FOOTER = 10, PAD = 8, ROWS = 4;
+	private static final int HEADER = 34, FOOTER = 10, PAD = 8;
 
 	private Body.Options options = Body.Options.NONE;
 	private int left;
 	private int top;
 	private int tall;
 	private int step;
+	private int rows = 4;
 
 	public BodyScreen() {
 		super(Text.translatable("golfgti.body.title"));
@@ -33,19 +35,26 @@ public class BodyScreen extends Screen {
 		if (this.client != null && this.client.player != null && this.options == Body.Options.NONE) {
 			this.options = BodyChoice.of(this.client.player);
 		}
+		// A woman keeps her earlier body: only her skin tone is hers to choose
+		this.rows = this.client != null && this.client.player != null && Intimacy.woman(this.client.player) ? 1 : 4;
 		int wide = MathHelper.clamp(this.width - 32, 120, 204);
-		this.step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (ROWS + 2), 12, 22);
-		this.tall = HEADER + (ROWS + 2) * this.step + FOOTER;
+		this.step = MathHelper.clamp((this.height - 8 - HEADER - FOOTER) / (this.rows + 2), 12, 22);
+		this.tall = HEADER + (this.rows + 2) * this.step + FOOTER;
 		this.left = Math.max(4, (this.width - wide) / 2);
 		this.top = Math.max(4, (this.height - this.tall) / 2);
 		int inner = wide - 2 * PAD;
 		Body.Options o = this.options;
-		row(0, wide, "build", o.build(), Body.BUILDS + 1, () -> change(new Body.Options(next(o.build(), Body.BUILDS + 1), o.tone(), o.hair(), o.size())));
-		row(1, wide, "tone", o.tone(), Body.Options.TONES + 1, () -> change(new Body.Options(o.build(), next(o.tone(), Body.Options.TONES + 1), o.hair(), o.size())));
-		row(2, wide, "hair", o.hair(), Body.HAIRS + 1, () -> change(new Body.Options(o.build(), o.tone(), next(o.hair(), Body.HAIRS + 1), o.size())));
-		row(3, wide, "size", o.size(), Body.Options.SIZES + 1, () -> change(new Body.Options(o.build(), o.tone(), o.hair(), next(o.size(), Body.Options.SIZES + 1))));
+		if (this.rows == 4) {
+			row(0, wide, "build", o.build(), Body.BUILDS + 1, () -> change(new Body.Options(next(o.build(), Body.BUILDS + 1), o.tone(), o.hair(), o.size())));
+		}
+		int at = this.rows == 4 ? 1 : 0;
+		row(at, wide, "tone", o.tone(), Body.Options.TONES + 1, () -> change(new Body.Options(o.build(), next(o.tone(), Body.Options.TONES + 1), o.hair(), o.size())));
+		if (this.rows == 4) {
+			row(2, wide, "hair", o.hair(), Body.HAIRS + 1, () -> change(new Body.Options(o.build(), o.tone(), next(o.hair(), Body.HAIRS + 1), o.size())));
+			row(3, wide, "size", o.size(), Body.Options.SIZES + 1, () -> change(new Body.Options(o.build(), o.tone(), o.hair(), next(o.size(), Body.Options.SIZES + 1))));
+		}
 		addDrawableChild(SkinButton.of(SkinButton.KEY, Text.translatable("golfgti.body.done"), pressed -> close(), this.left + PAD,
-				this.top + HEADER + (ROWS + 1) * this.step + 2, inner, this.step - 2));
+				this.top + HEADER + (this.rows + 1) * this.step + 2, inner, this.step - 2));
 	}
 
 	private void row(int index, int wide, String name, int value, int count, Runnable press) {
@@ -78,10 +87,10 @@ public class BodyScreen extends Screen {
 		if (this.options.tone() > 0) {
 			// The tone chosen, as a swatch at the end of its row
 			int[] rgb = SkinTone.TONES[this.options.tone() - 1];
-			int x = this.left + wide - PAD - this.step + 4, y = this.top + HEADER + this.step + 3;
+			int x = this.left + wide - PAD - this.step + 4, y = this.top + HEADER + (this.rows == 4 ? this.step : 0) + 3;
 			context.fill(x, y, x + this.step - 8, y + this.step - 8, 0xFF000000 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]);
 		}
-		context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("golfgti.body.note"), this.left + wide / 2, this.top + HEADER + (ROWS) * this.step + 2, 0xB0B0B0);
+		context.drawCenteredTextWithShadow(this.textRenderer, Text.translatable("golfgti.body.note"), this.left + wide / 2, this.top + HEADER + this.rows * this.step + 2, 0xB0B0B0);
 	}
 
 	@Override

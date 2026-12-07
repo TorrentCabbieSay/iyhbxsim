@@ -237,7 +237,10 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	}
 
 	/** The same of this body: its build, its bust and hips, and the small curves a bare grown one has besides. */
-	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted, Size size, Body figure) {
+	public void show(Look look, boolean grown, boolean bare, float sexTurn, float parted, Size size, Body body) {
+		boolean rounded = Body.rounded(look.female());
+		// A woman keeps the figure she had before bodies varied
+		Body figure = rounded ? body : Body.legacy(look.bust(), look.hips());
 		boolean nude = Body.nude(grown, bare);
 		this.bustRight.visible = look.female() && grown;
 		this.bustLeft.visible = this.bustRight.visible;
@@ -269,7 +272,7 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		}
 		// The build: thicker or slimmer limbs and trunk (a child's stay as they were), the trunk a little narrower at the waist for a woman
 		float limb = grown ? figure.limb() : 1f;
-		float trunkX = grown ? figure.trunk() * (look.female() ? 0.97f : 1f) : 1f;
+		float trunkX = grown ? figure.trunk() : 1f;
 		float trunkZ = grown ? figure.trunk() : 1f;
 		this.body.xScale = trunkX;
 		this.body.zScale = trunkZ;
@@ -287,21 +290,21 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.cleft.pivotX = 0f;
 		// The small curves, of a bare grown body only
 		for (ModelPart part : this.bustCurves) {
-			part.visible = nude && look.female();
+			part.visible = nude && rounded && look.female();
 		}
 		for (ModelPart part : this.cheekCurves) {
-			part.visible = nude;
+			part.visible = nude && rounded;
 		}
-		this.lumbar.visible = nude;
-		this.deltRight.visible = nude;
-		this.deltLeft.visible = nude;
+		this.lumbar.visible = nude && rounded;
+		this.deltRight.visible = nude && rounded;
+		this.deltLeft.visible = nude && rounded;
 		float brawn = figure.brawn();
 		this.deltRight.xScale = this.deltLeft.xScale = this.deltRight.zScale = this.deltLeft.zScale = 1f + 0.12f * brawn;
-		this.pecRight.visible = nude && !look.female();
+		this.pecRight.visible = nude && rounded && !look.female();
 		this.pecLeft.visible = this.pecRight.visible;
 		this.pecRight.zScale = this.pecLeft.zScale = 0.45f + 0.5f * brawn;
 		this.pecRight.xScale = this.pecLeft.xScale = 0.9f + 0.2f * brawn;
-		this.belly.visible = nude && figure.belly() > 0.3f;
+		this.belly.visible = nude && rounded && figure.belly() > 0.3f;
 		this.belly.zScale = 0.6f + 0.45f * figure.belly();
 		this.belly.yScale = 0.9f;
 		// Every soft part at rest, until a spring moves it
@@ -316,7 +319,10 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 	}
 
 	/** Moves the soft parts of a bare body by what its springs are at: a heavier bust, a fuller belly and wider hips swing further. */
-	public void soft(SoftBody.State state, Body figure, boolean female) {
+	public void soft(SoftBody.State state, Body body, boolean female) {
+		boolean rounded = Body.rounded(female);
+		// A woman's spring moves only the parts she always had, by a fixed amount
+		Body figure = rounded ? body : Body.AVERAGE_BODY;
 		float bust = 0.7f + 0.8f * (figure.bust() - 0.8f);
 		if (female) {
 			this.bustRight.pivotY = BUST_Y - state.bust.up() * bust;
@@ -329,8 +335,8 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 		this.cheekRight.pivotZ = CHEEK_Z - state.butt.out() * butt;
 		this.cheekLeft.pivotY = CHEEK_Y - state.butt.up() * butt * 0.94f;
 		this.cheekLeft.pivotZ = CHEEK_Z - state.butt.out() * butt * 0.94f;
-		this.belly.pivotY = -state.belly.up() * figure.belly();
-		this.belly.pivotZ = -state.belly.out() * figure.belly();
+		this.belly.pivotY = rounded ? -state.belly.up() * figure.belly() : 0f;
+		this.belly.pivotZ = rounded ? -state.belly.out() * figure.belly() : 0f;
 	}
 
 	/** The small curves, which a layer that draws what is hit leaves out. */

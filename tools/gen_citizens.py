@@ -14,6 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import folk_art as fa
+import folk_art_v1 as fo
 from pixelart import tone
 from skin_art import BODY, HEAD, Skin, face, hair
 
@@ -199,6 +200,32 @@ class Old:
         return self.sheet.image()
 
 
+def bare_body_v1(sheet, name, p, female, age):
+    """A woman bare as before 1.75.0 (folk_art_v1): the sheet of two pixels to the unit, her body hair painted in."""
+    muscle, fat, hairy, tan = BODIES[name]
+    paint_bare_v1(sheet, fo.Build(p["skin"], p["hair"], female, age == "elder", muscle, fat, hairy, tan, seed_of(name)))
+
+
+def paint_bare_v1(sheet, b):
+    old = fo.Sheet()
+    old.a = sheet.a
+    sheet = old
+    for part in fo.PARTS:
+        fo.paint(sheet, part, lambda *a, part=part: fo.skin_body(b, part, *a))
+    fo.paint_box(sheet, fo.BUST, lambda *a: fo.bare_bust(b, *a))
+    fo.paint_box(sheet, fo.CHEEK, lambda *a: fo.bare_cheek(b, *a))
+    fo.paint_box(sheet, fo.CLEFT, lambda *a: fo.bare_cleft(b, *a))
+    fo.paint_box(sheet, fo.SHAFT, lambda *a: fo.bare_shaft(b, *a))
+    fo.paint_box(sheet, fo.SAC, lambda *a: fo.bare_sac(b, *a))
+
+
+def player_v1(i):
+    """The earlier body of a woman player."""
+    sheet = fa.Sheet()
+    paint_bare_v1(sheet, fo.Build(PLAYER_TONES[i], PLAYER_HAIR[i], True, False, 0.25, 0.45, 0.0, False, 700 + 17 * i + 101))
+    return sheet.image()
+
+
 def bare_body(sheet, name, p, female, age):
     muscle, fat, hairy, tan = BODIES[name]
     # Body hair is a sheet of its own now (hair_sheet), so that how much of it there is can be chosen for each person
@@ -242,9 +269,12 @@ def person(name, stripped=False):
     lay(sheet, old, (24, 32, 12, 6), (48, 36))
     lay(sheet, old, (24, 40, 18, 6), (0, 44))
     refine_face(sheet, p, female)
-    if stripped:
+    if stripped and female:
+        bare_body_v1(sheet, name, p, female, age)
+    elif stripped:
         return fine_person(sheet, name, p, female, age)
-    clothed_body(sheet, name, p, female, age, skirt)
+    else:
+        clothed_body(sheet, name, p, female, age, skirt)
     # A cane: a stick with its handle
     fa.paint_box(sheet, fa.CANE, lambda face, x, y, w, h: tone((116, 80, 46) if y > 3 else (70, 48, 30), fa.lit(face, x, y, w, h)))
     return sheet.image()
@@ -302,6 +332,8 @@ PLAYER_HAIR = [BLOND, CHESTNUT, CHESTNUT, CHESTNUT, BLACK, BLACK, BLACK, BLACK]
 
 
 def player(female, i):
+    if female:
+        return player_v1(i)
     """The body of a grown player, undressed: leaner than a villager's, in the tone that is the closest to their own, on the fine sheet."""
     fa.scale(4)
     try:
@@ -384,10 +416,7 @@ def main():
         player(True, i).save(os.path.join(OUT, "player_woman_%d.png" % i))
     for level in range(1, len(fa.HAIR_DENSITY[False])):
         hair_sheet(False, level).save(os.path.join(OUT, "hair_man_%d.png" % level))
-    for level in range(1, len(fa.HAIR_DENSITY[True])):
-        hair_sheet(True, level).save(os.path.join(OUT, "hair_woman_%d.png" % level))
     age_sheet(False).save(os.path.join(OUT, "age_man.png"))
-    age_sheet(True).save(os.path.join(OUT, "age_woman.png"))
     for name in JOBS:
         job(name).save(os.path.join(OUT, "job", name + ".png"))
     print("wrote %d citizens and %d trades" % (len(PEOPLE), len(JOBS)))

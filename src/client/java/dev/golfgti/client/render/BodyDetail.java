@@ -12,8 +12,8 @@ import net.minecraft.util.Identifier;
  * (tools/gen_citizens.py): how much hair there is, and how old the body looks, are then a matter of which sheet and which tint.
  */
 public final class BodyDetail {
-	private static final Identifier[] HAIR_MAN = hairs("man", 3), HAIR_WOMAN = hairs("woman", 2);
-	private static final Identifier AGE_MAN = GolfGti.id("textures/entity/citizen/age_man.png"), AGE_WOMAN = GolfGti.id("textures/entity/citizen/age_woman.png");
+	private static final Identifier[] HAIR_MAN = hairs("man", 3);
+	private static final Identifier AGE_MAN = GolfGti.id("textures/entity/citizen/age_man.png");
 	private static final int[] BROWN = {66, 46, 34}, GREY = {158, 156, 152};
 
 	/** Draws the model once with the sheet and the colour it is given. */
@@ -43,13 +43,17 @@ public final class BodyDetail {
 
 	/** Draws the hair and the age of a bare grown body, if it has any; the caller has made sure it is one. */
 	public static void draw(VertexConsumerProvider consumers, Body figure, boolean female, Pass pass) {
-		Identifier[] hair = female ? HAIR_WOMAN : HAIR_MAN;
+		// A woman's bare sheet has her own hair and age painted in, as before
+		if (!Body.rounded(female)) {
+			return;
+		}
+		Identifier[] hair = HAIR_MAN;
 		if (figure.hair() > 0 && figure.hair() < hair.length) {
 			pass.draw(consumers.getBuffer(RenderLayer.getEntityCutoutNoCull(hair[figure.hair()])), hairColor(figure));
 		}
 		if (figure.age() >= Body.MATURE) {
 			int alpha = figure.age() == Body.OLDER ? 255 : 110;
-			pass.draw(consumers.getBuffer(RenderLayer.getEntityTranslucent(female ? AGE_WOMAN : AGE_MAN)), alpha << 24 | 0xFFFFFF);
+			pass.draw(consumers.getBuffer(RenderLayer.getEntityTranslucent(AGE_MAN)), alpha << 24 | 0xFFFFFF);
 		}
 	}
 }

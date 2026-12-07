@@ -107,6 +107,8 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 	private final ModelPart[] bustCurves;
 	private final ModelPart[] buttCurves;
 	private Body figure = Body.AVERAGE_BODY;
+	// Whether she has the rounded body of 1.75.0 (the dancers are women, who do not): its curves and body-type scaling
+	private boolean rounded;
 	private int costume;
 	// The cheeks, tilted as the bust is, and what a weight out of place does to them and to the hair
 	private static final float BUTT_Y = -3.2f, BUTT_Z = 0.2f, BUTT_PITCH = 0.32f, BUTT_YAW = 0.1f;
@@ -298,7 +300,8 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 
 	@Override
 	public void setAngles(DancerEntity dancer, float limbAngle, float limbDistance, float age, float headYaw, float headPitch) {
-		this.figure = Body.of(dancer);
+		this.rounded = Body.rounded(dev.golfgti.village.Person.female(dancer));
+		this.figure = this.rounded ? Body.of(dancer) : Body.AVERAGE_BODY;
 		this.costume = dancer.costume();
 		float[] p = this.pose;
 		int love = dev.golfgti.village.Intimacy.pose(dancer);
@@ -1080,12 +1083,12 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		boolean topless = this.costume >= DancerEntity.TOPLESS && this.costume <= DancerEntity.NUDE;
 		boolean nude = this.costume == DancerEntity.NUDE;
 		for (ModelPart curve : this.bustCurves) {
-			curve.visible = topless;
+			curve.visible = topless && this.rounded;
 		}
 		for (ModelPart curve : this.buttCurves) {
-			curve.visible = nude;
+			curve.visible = nude && this.rounded;
 		}
-		for (ModelPart part : new ModelPart[] {this.rightArm, this.leftArm}) {
+		for (ModelPart part : this.rounded ? new ModelPart[] {this.rightArm, this.leftArm} : new ModelPart[0]) {
 			part.xScale = body.limb();
 			part.zScale = body.limb();
 		}
@@ -1108,7 +1111,9 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 		this.rightLeg.pivotX = -2f * hipsOf;
 		this.leftLeg.pivotX = 2f * hipsOf;
 		this.rightLeg.zScale = this.leftLeg.zScale = figure.limbs() * body.limb();
-		this.rightLeg.xScale = this.leftLeg.xScale = body.limb();
+		if (this.rounded) {
+			this.rightLeg.xScale = this.leftLeg.xScale = body.limb();
+		}
 	}
 
 	private static void set(ModelPart part, float pitch, float yaw, float roll) {

@@ -92,7 +92,7 @@ class BodyUvTest {
 	}
 
 	@Test
-	void theCitizenCurvesAreDrawnOnBareSheetsAndOnNoOther() throws IOException {
+	void theCitizenCurvesAreDrawnOnMensBareSheetsAndOnNoOther() throws IOException {
 		BufferedImage bare = read("citizen/man_0_bare.png");
 		BufferedImage woman = read("citizen/woman_2_bare.png");
 		BufferedImage player = read("citizen/player_woman_3.png");
@@ -102,8 +102,8 @@ class BodyUvTest {
 			if (CITIZEN_EXTRAS.contains(box.name())) {
 				seen++;
 				assertTrue(alpha(bare, box) > 0, box + " is painted on a bare sheet");
-				assertTrue(alpha(woman, box) > 0, box + " on a woman's");
-				assertTrue(alpha(player, box) > 0, box + " on a player's");
+				assertEquals(0, alpha(woman, box), box + " is not on a woman's, who keeps her earlier body");
+				assertEquals(0, alpha(player, box), box + " is not on a woman player's");
 				assertEquals(0, alpha(clothed, box), box + " is not on a clothed sheet");
 			}
 		}
@@ -111,7 +111,7 @@ class BodyUvTest {
 	}
 
 	@Test
-	void theDancerCurvesAreDrawnOnTheToplessAndNudeSheetsOnly() throws IOException {
+	void theDancersHaveNoCurvesOnAnySheet() throws IOException {
 		BufferedImage nude = read("npc/dancer_red_nude.png");
 		BufferedImage topless = read("npc/dancer_silver_topless.png");
 		BufferedImage clothed = read("npc/dancer_red_sequins.png");
@@ -120,7 +120,7 @@ class BodyUvTest {
 		for (Box box : all) {
 			if (DANCER_EXTRAS.contains(box.name())) {
 				seen++;
-				assertTrue(alpha(nude, box) > 0 && alpha(topless, box) > 0, box + " is painted on the bare sheets");
+				assertEquals(0, alpha(nude, box) + alpha(topless, box), box + " is not painted on the bare sheets: the dancers are women");
 				assertEquals(0, alpha(clothed, box), box + " is not on a clothed sheet");
 			}
 		}
@@ -139,7 +139,9 @@ class BodyUvTest {
 	void theBareSheetsAreFinerThanTheClothedOnes() throws IOException {
 		assertEquals(256, read("citizen/man_0_bare.png").getWidth());
 		assertEquals(256, read("citizen/player_man_0.png").getWidth());
-		assertEquals(256, read("npc/dancer_blonde_nude.png").getWidth());
+		assertEquals(128, read("npc/dancer_blonde_nude.png").getWidth());
+		assertEquals(128, read("citizen/woman_0_bare.png").getWidth());
+		assertEquals(128, read("citizen/player_woman_0.png").getWidth());
 		assertEquals(128, read("citizen/man_0.png").getWidth());
 		assertEquals(128, read("npc/dancer_blonde_bikini.png").getWidth());
 	}

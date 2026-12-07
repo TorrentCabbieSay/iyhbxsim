@@ -98,7 +98,8 @@ class BodyTest {
 		assertEquals(Body.MUSCULAR, chosen.build());
 		assertEquals(3, chosen.hair());
 		assertEquals(Body.Options.NONE.pack(), 0);
-		assertEquals(2, ofId.with(new Body.Options(0, 0, 4, 0), true).hair(), "a woman's hair is kept light");
+		Body woman = Body.of(id(7), true, false);
+		assertEquals(woman, woman.with(new Body.Options(Body.MUSCULAR + 1, 3, 4, 0), true), "a woman's build and hair choices change nothing");
 	}
 
 	@Test
@@ -109,6 +110,15 @@ class BodyTest {
 		assertTrue(wild.build() <= Body.BUILDS && wild.tone() <= Body.Options.TONES && wild.hair() <= Body.HAIRS && wild.size() <= 3);
 		assertEquals(Size.AVERAGE, new Body.Options(0, 0, 0, 2).size(Size.LARGEST));
 		assertEquals(Size.LARGEST, Body.Options.NONE.size(Size.LARGEST));
+	}
+
+	@Test
+	void onlyMenHaveTheRoundedBodies() {
+		assertTrue(Body.rounded(false));
+		assertFalse(Body.rounded(true));
+		Body.Options all = new Body.Options(3, 5, 4, 2);
+		assertEquals(all, all.forSex(false));
+		assertEquals(new Body.Options(0, 5, 0, 2), all.forSex(true), "a woman keeps her tone only; build and hair are left to the id");
 	}
 
 	@Test

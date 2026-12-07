@@ -67,6 +67,7 @@ public record Body(float height, int build, float bust, float hips, int hair, in
 
 	/** The same body with what a player chose put over it; a zero in {@link Options} leaves what the id gave. */
 	public Body with(Options options, boolean female) {
+		options = options.forSex(female);
 		int build = options.build() > 0 ? options.build() - 1 : this.build;
 		int hair = options.hair() > 0 ? options.hair() - 1 : this.hair;
 		if (female) {
@@ -81,6 +82,14 @@ public record Body(float height, int build, float bust, float hips, int hair, in
 	 */
 	public static boolean nude(boolean grown, boolean bare) {
 		return grown && bare;
+	}
+
+	/**
+	 * Whether a character has the rounded bodies of 1.75.0: its extra curves, builds, hair and age sheets and finer skin.
+	 * Men do; women keep the bodies they had before. The one place that says so.
+	 */
+	public static boolean rounded(boolean female) {
+		return !female;
 	}
 
 	/** How thick the limbs and trunk are for a build, 1 being the common figure. */
@@ -129,6 +138,11 @@ public record Body(float height, int build, float bust, float hips, int hair, in
 
 		public int pack() {
 			return this.build | this.tone << 3 | this.hair << 7 | this.size << 10;
+		}
+
+		/** What counts for this sex: a woman keeps her earlier body, so her build and hair are left to the id (and she shows none of 1.75.0's). */
+		public Options forSex(boolean female) {
+			return rounded(female) ? this : new Options(0, this.tone, 0, this.size);
 		}
 
 		/** The man's size this asks for, else the one the id gives. */
