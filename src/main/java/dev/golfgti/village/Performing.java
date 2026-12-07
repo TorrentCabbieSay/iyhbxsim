@@ -209,7 +209,7 @@ public final class Performing {
 		Vec3d eye = show.player.getEyePos();
 		Vec3d spot = show.home.add(show.facing.multiply(3.5));
 		List<VillagerEntity> near = world.getEntitiesByClass(VillagerEntity.class, new Box(show.home, show.home).expand(RANGE), each -> Showtime.watches(
-				Onlookers.eligible(each.isBaby(), each.isAlive(), Intimacy.busy(each), Holdup.afraid(each), each.isSleeping(), each.hasCustomer()), Onlookers.temperament(Person.bits(each))));
+				Onlookers.eligible(each.isBaby(), each.isAlive(), Intimacy.busy(each), Holdup.cowed(each), each.isSleeping(), each.hasCustomer()), Onlookers.temperament(Person.bits(each))));
 		near.sort((a, b) -> Double.compare(a.squaredDistanceTo(show.home), b.squaredDistanceTo(show.home)));
 		for (VillagerEntity villager : near) {
 			if (show.audience.size() >= Showtime.MAX_AUDIENCE) {

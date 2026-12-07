@@ -107,6 +107,9 @@ public class MolotovEntity extends ProjectileEntity {
 		BlockPos first = spread(world, centre);
 		boolean fire = lit && world.getGameRules().getBoolean(GameRules.DO_FIRE_TICK);
 		if (fire) {
+			if (getOwner() instanceof net.minecraft.server.network.ServerPlayerEntity thrower) {
+				dev.golfgti.crime.Protection.fire(world, thrower, BlockPos.ofFloored(at));
+			}
 			if (first != null) {
 				FuelSpillBlock.ignite(world, first);
 			}

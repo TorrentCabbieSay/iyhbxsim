@@ -51,7 +51,7 @@ public final class Couples {
 	}
 
 	private static boolean free(VillagerEntity villager) {
-		return villager.isAlive() && !villager.isBaby() && !Intimacy.busy(villager) && !Holdup.afraid(villager) && !villager.hasCustomer();
+		return villager.isAlive() && !villager.isBaby() && !Intimacy.busy(villager) && !Holdup.cowed(villager) && !villager.hasCustomer();
 	}
 
 	private static VillagerEntity spouse(ServerWorld world, VillagerEntity villager) {

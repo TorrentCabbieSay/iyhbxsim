@@ -322,6 +322,11 @@ public class GolfGti implements ModInitializer {
 				entries.add(CAR_KEY);
 				entries.add(COLLAR);
 				entries.add(LEASH);
+				entries.add(dev.golfgti.crime.Crime.ROPE);
+				entries.add(dev.golfgti.crime.Crime.RANSOM_NOTE);
+				entries.add(dev.golfgti.crime.Crime.LEDGER);
+				entries.add(dev.golfgti.crime.Crime.PLACARD);
+				entries.add(dev.golfgti.crime.Crime.INTERROGATION_CHAIR_ITEM);
 				entries.add(OWNERS_MANUAL);
 				entries.add(SPARE_WHEEL);
 				entries.add(TYRE_SET);
@@ -374,6 +379,7 @@ public class GolfGti implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		dev.golfgti.village.Village.init();
+		dev.golfgti.crime.Crime.init();
 		MachineryRegistry.init();
 		PayloadTypeRegistry.playC2S().register(CarStatePayload.ID, CarStatePayload.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarActionPayload.ID, CarActionPayload.CODEC);
@@ -412,6 +418,10 @@ public class GolfGti implements ModInitializer {
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, base, taken, blocked) -> dev.golfgti.combat.Trauma.hurt(entity, source, taken));
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> dev.golfgti.combat.Trauma.loaded(entity));
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+			net.minecraft.util.ActionResult crime = dev.golfgti.crime.Crime.use(player, world, hand, entity);
+			if (crime != null) {
+				return crime;
+			}
 			net.minecraft.util.ActionResult refused = dev.golfgti.combat.Trauma.refuseTrade(player, entity, hand);
 			if (refused != null) {
 				return refused;

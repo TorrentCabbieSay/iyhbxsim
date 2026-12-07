@@ -245,7 +245,7 @@ public final class Play {
 			return false;
 		}
 		Item held = player.getMainHandStack().getItem();
-		if (Holdup.afraid(character) || Kink.captive(character) || held instanceof ShotgunItem || held instanceof WeaponItem) {
+		if (Holdup.cowed(character) || Kink.captive(character) || held instanceof ShotgunItem || held instanceof WeaponItem) {
 			say(player, character, "play_afraid");
 			return false;
 		}
@@ -361,7 +361,7 @@ public final class Play {
 
 	private static boolean live(Session session) {
 		LivingEntity partner = session.partner;
-		if (Holdup.afraid(partner) || Kink.captive(partner)) {
+		if (Holdup.cowed(partner) || Kink.captive(partner)) {
 			stop(session, 0, "play_stop_afraid");
 			return false;
 		}
@@ -850,7 +850,7 @@ public final class Play {
 			return;
 		}
 		boolean held = player.getMainHandStack().isOf(GolfGti.LEASH) || player.getOffHandStack().isOf(GolfGti.LEASH);
-		if (!held || !villager.hasAttached(COLLAR) || Holdup.afraid(villager) || villager.squaredDistanceTo(player) > 20 * 20) {
+		if (!held || !villager.hasAttached(COLLAR) || Holdup.cowed(villager) || villager.squaredDistanceTo(player) > 20 * 20) {
 			villager.removeAttached(LEASH);
 			player.sendMessage(Text.translatable("message.golfgti.play_leash_off", villager.getDisplayName()), true);
 			return;
@@ -888,7 +888,7 @@ public final class Play {
 			say(player, villager, "play_adults");
 			return;
 		}
-		if (Holdup.afraid(villager) || Intimacy.busy(villager)) {
+		if (Holdup.cowed(villager) || Intimacy.busy(villager)) {
 			say(player, villager, "play_afraid");
 			return;
 		}
@@ -923,7 +923,7 @@ public final class Play {
 			player.sendMessage(Text.translatable("message.golfgti.play_leash_none", body.getDisplayName()), true);
 			return;
 		}
-		if (Holdup.afraid(villager) || Intimacy.busy(villager)) {
+		if (Holdup.cowed(villager) || Intimacy.busy(villager)) {
 			say(player, villager, "play_afraid");
 			return;
 		}

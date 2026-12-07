@@ -184,12 +184,12 @@ public final class Kink {
 
 	/** Held by another system (a rope, the boot of a car): never to be taken up here. */
 	static boolean captive(LivingEntity body) {
-		return body.hasAttached(dev.golfgti.entity.Drag.ROPED_TO);
+		return body.hasAttached(dev.golfgti.entity.Drag.ROPED_TO) || dev.golfgti.crime.Captive.held(body);
 	}
 
 	private static boolean eligible(LivingEntity partner) {
 		return partner.getWorld() instanceof ServerWorld world
-				&& Restraint.eligible(partner.isBaby(), partner.isAlive(), Holdup.afraid(partner), captive(partner), world.getGameRules().getBoolean(Village.ADULT_RULE));
+				&& Restraint.eligible(partner.isBaby(), partner.isAlive(), Holdup.cowed(partner), captive(partner), world.getGameRules().getBoolean(Village.ADULT_RULE));
 	}
 
 	/** The state flags of the menu: what is on the partner, and what the player holds to put on. */
@@ -501,7 +501,7 @@ public final class Kink {
 			player.sendMessage(Text.translatable("message.golfgti.rough_not_her"), true);
 			return;
 		}
-		if (Holdup.afraid(villager) || captive(villager)) {
+		if (Holdup.cowed(villager) || captive(villager)) {
 			return;
 		}
 		int taste = Taste.rough(Person.bits(villager), kind);
@@ -682,7 +682,7 @@ public final class Kink {
 				|| rig.kind == Restraint.STOCKS && !partner.getWorld().getBlockState(rig.block).isOf(STOCKS)
 				|| rig.kind == Restraint.BED && !Intimacy.tied(partner);
 		Restraint.Release why = Restraint.release(new Restraint.State(false, false, false, trust, 0, partner.squaredDistanceTo(player), rig.damaged, player.isRemoved(),
-				Holdup.afraid(partner) || captive(partner), gone, 0, 0));
+				Holdup.cowed(partner) || captive(partner), gone, 0, 0));
 		if (why != Restraint.Release.NONE) {
 			release(rig, why);
 			if (why == Restraint.Release.DAMAGE || why == Restraint.Release.AFRAID) {

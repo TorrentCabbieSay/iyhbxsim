@@ -224,6 +224,9 @@ public final class Trauma {
 			}
 		}
 		flag(body, leg ? BROKEN_LEG : BROKEN_ARM, true);
+		if (leg) {
+			dev.golfgti.crime.Scars.legBroken(body);
+		}
 		world.playSound(null, body.getX(), body.getY() + body.getHeight() * 0.5, body.getZ(), GolfGti.BONE_SNAP, SoundCategory.PLAYERS, 1f, 0.92f + world.random.nextFloat() * 0.16f);
 		if (body instanceof ServerPlayerEntity player) {
 			player.sendMessage(Text.translatable(leg ? "golfgti.msg.broken_leg" : "golfgti.msg.broken_arm"), true);

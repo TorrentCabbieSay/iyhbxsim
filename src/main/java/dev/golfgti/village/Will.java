@@ -197,13 +197,13 @@ public final class Will {
 
 	/** Grown, alive, awake, not afraid and not busy: one who can be spoken to, asked or answered. */
 	private static boolean free(VillagerEntity villager) {
-		return !villager.isBaby() && villager.isAlive() && !villager.isSleeping() && !villager.hasCustomer() && !Holdup.afraid(villager) && !Intimacy.busy(villager)
+		return !villager.isBaby() && villager.isAlive() && !villager.isSleeping() && !villager.hasCustomer() && !Holdup.cowed(villager) && !Intimacy.busy(villager)
 				&& !FightBack.fighting(villager);
 	}
 
 	private static Initiative.Gate gate(ServerPlayerEntity player, VillagerEntity villager) {
 		Item held = player.getMainHandStack().getItem();
-		return new Initiative.Gate(adult(player.getServerWorld()), villager.isBaby(), villager.isAlive(), Holdup.afraid(villager), Intimacy.busy(villager),
+		return new Initiative.Gate(adult(player.getServerWorld()), villager.isBaby(), villager.isAlive(), Holdup.cowed(villager), Intimacy.busy(villager),
 				villager.isSleeping(), villager.hasCustomer(), FightBack.fighting(villager) || villager.getAttacker() != null,
 				Intimacy.busy(player) || Play.playing(player) || Dominance.active(player) || LEADS.containsKey(player) || player.isSpectator() || !player.isAlive()
 						|| Trauma.bloody(player) >= Trauma.FRIGHTENS,
@@ -494,7 +494,7 @@ public final class Will {
 			if (!Initiative.speaks(Initiative.chance(score, level), villager.getRandom().nextInt(100))) {
 				continue;
 			}
-			boolean lead = Initiative.offersLead(Lead.willing(level, Lead.dominant(bits), Play.trust(villager, player), liking, villager.isBaby(), Holdup.afraid(villager))
+			boolean lead = Initiative.offersLead(Lead.willing(level, Lead.dominant(bits), Play.trust(villager, player), liking, villager.isBaby(), Holdup.cowed(villager))
 					&& Lead.pick(player.getAttachedOrElse(LIMITS, 0), Play.trust(villager, player), sheltered(player), Consent.bold(bits), -1, 0) >= 0, villager.getRandom().nextInt(100));
 			int act = lead ? -1 : Taste.suggest(bits, level, villager.getRandom().nextInt(64));
 			if (!lead && act < 0) {
@@ -521,7 +521,7 @@ public final class Will {
 	/** An advance stands only so long; one that is not answered is let go with a short wait and no hard feelings. */
 	private static void watchOffer(ServerPlayerEntity player, Offer offer, long now) {
 		VillagerEntity villager = offer.villager;
-		if (!villager.isAlive() || villager.isBaby() || villager.getWorld() != player.getWorld() || player.squaredDistanceTo(villager) > 48 * 48 || Holdup.afraid(villager)) {
+		if (!villager.isAlive() || villager.isBaby() || villager.getWorld() != player.getWorld() || player.squaredDistanceTo(villager) > 48 * 48 || Holdup.cowed(villager)) {
 			OFFERS.remove(player);
 			return;
 		}
@@ -756,7 +756,7 @@ public final class Will {
 		long now = world.getTime();
 		if (!adult(world)) {
 			player.sendMessage(Text.translatable("message.golfgti.court_rule", villager.getDisplayName()), true);
-		} else if (!Lead.willing(level(villager, player), Lead.dominant(bits), Play.trust(villager, player), Courtship.liking(villager, player), villager.isBaby(), Holdup.afraid(villager))) {
+		} else if (!Lead.willing(level(villager, player), Lead.dominant(bits), Play.trust(villager, player), Courtship.liking(villager, player), villager.isBaby(), Holdup.cowed(villager))) {
 			player.sendMessage(Text.translatable("message.golfgti.will_lead_no", villager.getDisplayName()), true);
 		} else if (Lead.pick(player.getAttachedOrElse(LIMITS, 0), Play.trust(villager, player), sheltered(player), Consent.bold(bits), -1, 0) < 0) {
 			player.sendMessage(Text.translatable("message.golfgti.will_lead_limits", villager.getDisplayName()), true);
@@ -782,7 +782,7 @@ public final class Will {
 		ServerPlayerEntity player = led.player;
 		VillagerEntity villager = led.villager;
 		boolean fine = player.isAlive() && !player.isRemoved() && !player.isSpectator() && villager.isAlive() && !villager.isRemoved() && !villager.isBaby()
-				&& adult(player.getServerWorld()) && villager.getWorld() == player.getWorld() && player.squaredDistanceTo(villager) <= 24 * 24 && !Holdup.afraid(villager);
+				&& adult(player.getServerWorld()) && villager.getWorld() == player.getWorld() && player.squaredDistanceTo(villager) <= 24 * 24 && !Holdup.cowed(villager);
 		if (!fine) {
 			finish(led, false);
 			return;

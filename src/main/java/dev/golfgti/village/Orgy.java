@@ -50,7 +50,7 @@ public final class Orgy {
 	}
 
 	private static boolean free(LivingEntity body) {
-		return body.isAlive() && !body.isRemoved() && !body.isBaby() && !Intimacy.busy(body) && !Holdup.afraid(body)
+		return body.isAlive() && !body.isRemoved() && !body.isBaby() && !Intimacy.busy(body) && !Holdup.cowed(body)
 				&& (body instanceof DancerEntity dancer ? dancer.mode() == DancerEntity.ON_POLE : body instanceof VillagerEntity villager && !villager.isSleeping());
 	}
 

@@ -542,7 +542,7 @@ public class DancerEntity extends PathAwareEntity {
 			Play.decline(player, this);
 			return;
 		}
-		if (Holdup.afraid(this) || Play.trust(this, player) < Consent.START_MIN) {
+		if (Holdup.cowed(this) || Play.trust(this, player) < Consent.START_MIN) {
 			player.sendMessage(Text.translatable("message.golfgti.play_distrust", getDisplayName()), true);
 			return;
 		}

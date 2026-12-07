@@ -9,7 +9,11 @@ public final class Person {
 	}
 
 	public static int bits(Entity entity) {
-		UUID uuid = entity.getUuid();
+		return bits(entity.getUuid());
+	}
+
+	/** The same bits for a creature that is no more, told from the id it had. */
+	public static int bits(UUID uuid) {
 		long id = uuid.getLeastSignificantBits() ^ uuid.getMostSignificantBits();
 		return (int) ((id * 0x9E3779B97F4A7C15L) >>> 40);
 	}

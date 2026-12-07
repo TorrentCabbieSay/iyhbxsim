@@ -94,6 +94,11 @@ public final class Holdup {
 		ServerTickEvents.END_WORLD_TICK.register(Holdup::tick);
 	}
 
+	/** Frightened into doing as told, or tied up: neither is a free partner for anything. */
+	public static boolean cowed(Entity entity) {
+		return afraid(entity) || dev.golfgti.crime.Captive.held(entity);
+	}
+
 	public static boolean afraid(Entity entity) {
 		return entity.getAttachedOrElse(FEAR, 0) != 0;
 	}
@@ -112,7 +117,7 @@ public final class Holdup {
 		Vec3d eye = player.getEyePos();
 		Vec3d ray = player.getRotationVec(1f).multiply(reach);
 		EntityHitResult hit = ProjectileUtil.raycast(player, eye, eye.add(ray), player.getBoundingBox().stretch(ray).expand(1),
-				entity -> entity instanceof VillagerEntity villager && villager.isAlive(), reach * reach);
+				entity -> entity instanceof VillagerEntity villager && villager.isAlive() && !dev.golfgti.crime.Captive.held(villager), reach * reach);
 		return hit != null && hit.getEntity() instanceof VillagerEntity villager && player.canSee(villager) ? villager : null;
 	}
 
@@ -206,6 +211,12 @@ public final class Holdup {
 	}
 
 	/** The weapon is off it: the villager runs, and is not held up again until it has had the chance to. */
+	/** Takes a villager out of the holdup: it has been tied up instead. */
+	public static void dropHold(VillagerEntity villager) {
+		HELD.remove(villager);
+		villager.removeAttached(FEAR);
+	}
+
 	private static void release(VillagerEntity villager, long now) {
 		HELD.remove(villager);
 		villager.removeAttached(FEAR);
@@ -229,7 +240,7 @@ public final class Holdup {
 				if ((may & MAY_ROB) == 0) {
 					player.sendMessage(Text.translatable("message.golfgti.holdup_nothing", villager.getDisplayName()), true);
 				} else {
-					int emeralds = 1 + villager.getRandom().nextInt(3) + 2 * villager.getVillagerData().getLevel();
+					int emeralds = 1 + villager.getRandom().nextInt(3) + 2 * villager.getVillagerData().getLevel() + dev.golfgti.crime.Interrogate.holderTake(villager);
 					villager.dropStack(new ItemStack(Items.EMERALD, emeralds));
 					villager.setAttached(ROBBED, now);
 					resent(world, player, villager);

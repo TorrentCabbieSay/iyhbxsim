@@ -172,7 +172,7 @@ public final class Courtship {
 	/** Whether a villager will have nothing to do with a player just now, who is told why. */
 	private static boolean unwelcome(ServerPlayerEntity player, VillagerEntity villager) {
 		String why = null;
-		if (Intimacy.busy(villager) || Holdup.afraid(villager) || villager.isSleeping()) {
+		if (Intimacy.busy(villager) || Holdup.cowed(villager) || villager.isSleeping()) {
 			why = "court_busy";
 		} else if (Trauma.bloody(player) >= Trauma.FRIGHTENS) {
 			why = "court_blood";
@@ -422,7 +422,7 @@ public final class Courtship {
 				continue;
 			}
 			for (VillagerEntity villager : world.getEntitiesByClass(VillagerEntity.class, player.getBoundingBox().expand(40), each -> partner(each, player))) {
-				if (!villager.isAlive() || Intimacy.busy(villager) || Holdup.afraid(villager)) {
+				if (!villager.isAlive() || Intimacy.busy(villager) || Holdup.cowed(villager)) {
 					continue;
 				}
 				double apart = villager.squaredDistanceTo(player);
