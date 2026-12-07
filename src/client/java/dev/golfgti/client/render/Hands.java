@@ -59,6 +59,11 @@ public final class Hands {
 			matrices.pop();
 		} else if (item instanceof WeaponItem weapon && weapon.kind != WeaponItem.Kind.BRASS_KNUCKLES) {
 			arm(renderer, player, main, main, HAFT, 0f, matrices, consumers, light);
+		} else if (item instanceof dev.golfgti.combat.MolotovItem && player.isUsingItem() && player.getActiveItem() == stack) {
+			// The arm cocks back and up as the bottle is drawn
+			float draw = Math.min(1f, (player.getItemUseTime() + tickDelta) / dev.golfgti.combat.Molotov.CHARGE_TICKS);
+			Hold cocked = new Hold(STICK.x, STICK.y + 0.07f * draw, STICK.z + 0.1f * draw, STICK.pitch - 22f * draw, STICK.yaw, STICK.roll);
+			arm(renderer, player, main, main, cocked, 0f, matrices, consumers, light);
 		} else if (item instanceof DynamiteItem || item instanceof dev.golfgti.combat.MolotovItem) {
 			arm(renderer, player, main, main, STICK, 0f, matrices, consumers, light);
 		}

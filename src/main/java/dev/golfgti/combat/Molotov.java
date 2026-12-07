@@ -12,6 +12,16 @@ public final class Molotov {
 	public static final int DIRECT_BURN = 8;
 	public static final int CHARGE_TICKS = 12;
 
+	/** Whether a drawn-back bottle is lit: a lighter anywhere on the thrower, fire close by, or flint and steel in the other hand. */
+	public static boolean lights(boolean lighterCarried, boolean fireNear, boolean toolInHand) {
+		return lighterCarried || fireNear || toolInHand;
+	}
+
+	/** Whether lighting it uses up the tool in the other hand: not when a lighter or a fire near did the lighting. */
+	public static boolean spendsTool(boolean lighterCarried, boolean fireNear, boolean toolInHand) {
+		return toolInHand && !lighterCarried && !fireNear;
+	}
+
 	private Molotov() {
 	}
 

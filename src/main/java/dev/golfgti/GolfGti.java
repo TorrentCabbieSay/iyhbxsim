@@ -144,6 +144,7 @@ public class GolfGti implements ModInitializer {
 	public static final Item REVOLVER = Registry.register(Registries.ITEM, id("revolver"), new dev.golfgti.combat.RevolverItem());
 	public static final Item REVOLVER_ROUND = Registry.register(Registries.ITEM, id("revolver_round"), new dev.golfgti.combat.ShellItem(dev.golfgti.combat.Shotgun.Shell.MAGNUM));
 	public static final Item MOLOTOV_ITEM = Registry.register(Registries.ITEM, id("molotov"), new dev.golfgti.combat.MolotovItem());
+	public static final Item LIGHTER = Registry.register(Registries.ITEM, id("lighter"), new dev.golfgti.item.LighterItem(new Item.Settings().maxCount(1)));
 	public static final Item DYNAMITE = Registry.register(Registries.ITEM, id("dynamite"), new dev.golfgti.combat.DynamiteItem());
 	/** Cut to a car by using it on one; after that it locks and unlocks that car. */
 	public static final Item COLLAR = Registry.register(Registries.ITEM, id("collar"), new dev.golfgti.item.CollarItem(new Item.Settings().maxCount(16)));
@@ -341,6 +342,7 @@ public class GolfGti implements ModInitializer {
 				entries.add(REVOLVER_ROUND);
 				entries.add(DYNAMITE);
 				entries.add(MOLOTOV_ITEM);
+				entries.add(LIGHTER);
 			})
 			.build());
 
