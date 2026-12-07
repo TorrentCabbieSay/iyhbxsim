@@ -3,14 +3,14 @@
  "category": "misc",
  "pattern": [
   "LLL",
-  "L I"
+  "LN"
  ],
  "key": {
   "L": {
    "item": "minecraft:leather"
   },
-  "I": {
-   "item": "minecraft:iron_ingot"
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
  },
  "result": {

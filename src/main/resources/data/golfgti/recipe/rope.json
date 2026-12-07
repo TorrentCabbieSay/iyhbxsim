@@ -4,14 +4,11 @@
  "pattern": [
   "S",
   "S",
-  "N"
+  "S"
  ],
  "key": {
   "S": {
    "item": "minecraft:string"
-  },
-  "N": {
-   "item": "minecraft:iron_nugget"
   }
  },
  "result": {

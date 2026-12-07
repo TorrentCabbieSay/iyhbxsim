@@ -1340,7 +1340,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 ## 1.70.0: the Molotov cocktail
 
 - **Not seen in game.** Nothing was run in a client or on a server; only the build and unit tests (`MolotovTest`) ran. Balance, the held pose, the flame icon and the thrown tumble are unverified. (1.71.0 replaced the flat icon with a 3D model; see below.)
-- **Item** `golfgti:molotov` (stack 8): shapeless glass bottle + fuel canister + string. Not fillable at the pump (cut). Icon and models from `tools/gen_molotov.py` (`golfgti:lit` / `golfgti:flicker` predicates, registered in `MolotovRenderer.register`).
+- **Item** `golfgti:molotov` (stack 8): shapeless glass bottle + fuel canister + string. Not fillable at the pump (cut). Icon and models from `tools/gen_looks.py` (`golfgti:lit` / `golfgti:flicker` predicates, registered in `MolotovRenderer.register`).
 - **Lighting and throwing (`MolotovItem`):** hold use to draw back, release to throw (needs 3 ticks), speed 0.6 to 1.1 over 12 ticks (`Molotov.throwSpeed`). Lit if, at release, flint and steel or a fire charge is in the other hand (1 durability / 1 charge), or fire, lava or a lit campfire is within 2 blocks, or the thrower burns. Otherwise unlit. No timer.
 - **Entity (`MolotovEntity`, registered statically in `GolfGti` like dynamite):** breaks on the first block, entity, car part or water. On water: splash only. Unlit: an unlit `FUEL_SPILL` pool. Lit: pool ignited at its first cell (existing `FuelSpillBlock` spreading), only if `doFireTick`; living things within 2.5 blocks burn 5 s, the one struck 8 s plus 2 damage; any `GolfEntity` in range gets `bodywork.ignite(120..320)`. Villagers within 24 blocks are frightened (`Trauma.frighten`). Burn screams come from the existing fire-damage path in `Voice`.
 - **Pool (`Molotov.pool`):** 21 columns within radius 2.5, each reached from a neighbour already poured, ground found 0, -1, +1 or -2 blocks from the centre.
@@ -1351,7 +1351,7 @@ lift kits and tyre sizes on the lorries; frame rate with several 7000-quad vehic
 - **Not seen in game.** Only the build and unit tests (`MolotovTest`) ran. The model, the flame flicker, the draw-back pose, the tumble, the glass over the fuel and the Lighter's model are unverified.
 - **Lighter** (`golfgti:lighter`, stack 1, `item/LighterItem`): shapeless iron ingot + flint. Right-click plays a lever click and does nothing else. Not used up. In the same creative tab as the Molotov. Model and sheet from `tools/gen_lighter.py` (box case, brass collar, wick, a lid thrown back); lang `item.golfgti.lighter*` in en_us and ru_ru.
 - **Lit or unlit (`Molotov.lights`, `Molotov.spendsTool`, `MolotovItem.carriesLighter`):** a lighter anywhere in the thrower's inventory (main, hotbar, off hand; for a non-player, either hand) lights the bottle, creative included. The old ways still work: flint and steel or a fire charge in the other hand, fire/lava/lit campfire within two blocks, a burning thrower. `spendsTool` stops the flint and steel or fire charge being spent when a lighter or a nearby fire did the lighting. With none of them the bottle flies unlit and spills fuel as before. The thrown entity's lit state is the existing tracked `LIT` flag, so the flame shows only when lit.
-- **Model (`tools/gen_molotov.py`):** a 3D item model on a 32x32 sheet: fuel inside, two crossed glass slabs, shoulder, neck and lip, a rag tuft and a hanging tail. `molotov_lit_a` / `molotov_lit_b` add two crossed flame quads with two flame frames; the `golfgti:lit` and `golfgti:flicker` predicates pick them as before. The old flat `molotov_lit_*.png` icons are gone. Display transforms for hand, GUI, ground and fixed are in the generator.
+- **Model (`tools/gen_looks.py`, since 1.76.1):** a 3D item model of a green glass bottle on a 128x128 sheet (30 elements): octagonal slices for body, shoulder, neck and lip, amber fuel painted into the lower part of the glass, a paper label reading PETROL, twine round the neck, a check-cloth rag stuffed in the mouth with a tail. `molotov_lit_a` / `molotov_lit_b` add two crossed flame quads with two flame frames; the `golfgti:lit` and `golfgti:flicker` predicates pick them as before. Display transforms for hand, GUI, ground and fixed are in `molotov_display`.
 - **Animation:** the flame flickers by swapping the two models every two ticks (no `.png.mcmeta`). In hand, `Hands.draw` cocks the arm back and up as the bottle is drawn, over `Molotov.CHARGE_TICKS`. The thrown bottle keeps its end-over-end spin in `MolotovRenderer`, with flame and smoke particles from `MolotovEntity.tick` when lit.
 - **Known gaps:** on another player's client their inventory is not known, so their drawn bottle shows a flame only when flint and steel, a fire or burning explains it; the thrown bottle is correct for everyone. The glass is translucent over the fuel and may sort oddly. No new fire-starting.
 
@@ -1430,62 +1430,86 @@ The new bodies of 1.75.0 stay on men; every woman (villagers, elders, the woman 
 - **Tests:** `BodyTest` (the rule and `forSex`; a woman's choices change nothing), `BodyUvTest` and `CitizenSkinsTest` (women's bare sheets are 128 and carry no curve regions; no dancer sheet carries curves).
 - **Not seen in game:** no client run; a woman's spring and the screen for a woman player are untested visually.
 
-## 1.76.0: the new items redrawn, and play gear built from car parts
+## 1.76.0: the new items redrawn as 3D models
 
-Every item and block added from 1.69 to 1.75 was a flat 32x32 icon or a plain box. They are now models of boxes in the car's own
-materials (chrome, black rubber, seat-belt webbing, seat vinyl, cable insulation, cassette plastic, red reflector), all written by
-**one generator, `tools/gen_looks.py`** (helpers in `tools/looks_core.py`). Registry ids are unchanged; only names, recipes and looks changed.
+Every item and block added from 1.69 to 1.75 was a flat 32x32 icon or a plain box. They are now models of boxes, all written by
+**one generator, `tools/gen_looks.py`** (helpers in `tools/looks_core.py`, `looks_gear.py`, `looks_misc.py`, `looks_paper.py`, `looks_furn.py`,
+`looks_text.py`). Registry ids are unchanged; only names, recipes and looks changed. (1.76.0 drew the play gear as car parts, which was a misreading
+of the request; 1.76.1 below redraws it. The structure described here still holds.)
 
-- **How a model is made.** Each item has a 64x64 sheet of named material patches (`Sheet.add`), and `Model.box/bar/ring` cut every face's
-  UV from the patch of its material at 2 sheet pixels to a unit (`"=name"` takes the whole patch, for a face painted for itself, e.g. the
-  cassette label). The game turns an element by 0, 22.5 or 45 degrees only, so rings are octagons of bars (`Model.ring`, `octagon`,
-  `octagon_z`). Models face +z like a sprite and use the display transforms of generated items. `looks_core.preview(name, kind)` renders
-  a model from two sides next to its sheet (a small z-buffer renderer, not the game): that is how every model was looked at.
-- **Removed generators.** `gen_kink.py` and `gen_lighter.py` are gone (their steps too); `gen_crime.py` keeps only the scar overlay, the chair's item
-  model and loot table, and the cache's blockstate; `gen_items.py` no longer draws the collar and leash. `kink_steel.png` is unused and deleted.
+- **How a model is made.** Each item has a 128x128 sheet of named material patches (`Sheet.add`), and `Model.box/bar/loop/trail/link/octa/sphere` cut
+  every face's UV from the patch of its material at 4 sheet pixels to a unit (`"=name"` takes the whole patch, for a face painted for itself, e.g. the
+  cassette label; `Sheet.alias` names a rectangle inside a patch). The game turns an element by 0, 22.5 or 45 degrees only, so a round band is a regular
+  16-gon of boxes (`Model.loop`) and a round column a prism of four boxes (`octa`). Models face +z like a sprite and use the display transforms of generated
+  items. `looks_core.preview(name, kind)` and `render` draw a model with a small z-buffer renderer (not the game): that is how every model was looked at.
+- **UVs are 0..16.** The game reads a face's `uv` in 0..16 whatever the size of the sheet (`texture_size` is only for editors). The 1.76.0 models wrote pixel
+  positions (0..64), which the game would have sampled wrongly; `Model.uv` now divides by `size / 16`, and `LooksModelsTest` checks that every UV is in 0..16.
+- **Removed generators.** `gen_kink.py`, `gen_lighter.py` and (1.76.1) `gen_molotov.py` are gone (their steps too); `gen_crime.py` keeps only the scar overlay,
+  the chair's item model and loot table, and the cache's blockstate; `gen_items.py` no longer draws the collar and leash. `kink_steel.png` is unused and deleted.
 
-| Item or block | Made from | Look and model | Moves |
-|---|---|---|---|
-| Restraints (`restraints`) | seat belt | two octagonal webbing loops with chrome latch plates and a strap with a ratchet buckle | none |
-| Blindfold | seat upholstery | padded vinyl strip, red piping, stitched, belt-webbing tails, chrome slides | none |
-| Gag | gear knob | red leather knob with the shift pattern on top, on a belt strap with a chrome buckle | none |
-| Clamps | jump leads | red and black crocodile clamps (steel serrated jaws, splayed insulated handles) on a coil of the twin cable | none |
-| Wax candle | roadside candle in a hub cap | red wax with runs, hub cap dish with a hub texture, three flame frames | flame leans (predicate `flicker`) |
-| Camera | dashcam | black body, chrome-ringed lens, red record light, green screen at the back, suction-cup mount folded under as the grip, cable and 12 V plug | record light blinks while held (`blink`, model `camera_off`); raised to the eye in first person |
-| Tape | car cassette | smoked shell, hand-written label, reels in the window, in a clear case | none |
-| Collar | timing belt | cogged black belt ring, hose-clamp housing and worm screw, tow-eye ring | none |
-| Leash | tow strap | orange recovery webbing coil, safety hook with a red latch | none |
-| Rope | tow line | two coils of three-strand rope with a red tracer, a shackle on the end | none |
-| Ransom note | letters cut from a magazine | pasted tiles on a sheet, folded corner, oil ring | held out in first person |
-| Protection ledger | garage service log | racing-green hardback, gold spanner, brass corners, elastic band; second model open with ruled columns | opens for 2.5 s after use (`open`), brought up to read |
-| Warning placard | warning triangle | red reflective frame with a hollow centre (the texture is cut out), rubber foot, steel pegs | none |
-| Lighter | steel flip lighter | brushed case, perforated chimney, flint wheel, lid on a hinge; two lit models with flame | flame for 1.8 s after a flick (`lit`, `flicker`), tilted in hand |
-| St Andrew's cross | exhaust pipes | two chrome pipes crossed on a tyre-tread base, brake disc and hub with five wheel nuts, a webbing loop and latch plate at each end | none |
-| Stocks | bumper and steering wheels | pipe posts, two bumper blades, three steering-wheel rims round the holes, a bonnet latch, webbing | none |
-| Interrogation chair | bucket seat | stitched seat with red centre, rails, a belt across the back and cuffs on arms and legs | none |
-| Buried cache | spare tyre and fuel can | turned earth with a tyre and a red jerry can coming out of it | none |
+| Item or block | Look and model (1.76.1) | Moves |
+|---|---|---|
+| Restraints (`restraints`) | two padded oxblood leather cuffs with cream plush lining, stitched strap, steel buckle and D-ring, joined by a steel chain (130 elements) | none |
+| Blindfold | padded black satin mask with quilted eye pads, nose gap, gold piping and a satin tie off each side (32) | none |
+| Gag | red rubber ball of stacked octagonal slices with breathing holes, black stitched leather strap with a steel buckle (52) | none |
+| Clamps | two small steel tweezer clamps with red rubber tips and brass sliders, joined by a fine chain (70) | none |
+| Wax candle | red wax candle with drips in a brass chamberstick with a finger ring, three flame frames (83) | flame leans (predicate `flicker`) |
+| Camera | handheld camcorder: lens barrel with focus ring and coated glass, flip-out screen, viewfinder, foam microphone, hand strap, red record light (40) | record light blinks while held (`blink`, model `camera_off`); raised to the eye in first person |
+| Tape | video cassette with window, reels, spine label and a hand-written label, drawn half out of its card sleeve (20) | none |
+| Collar | studded black leather collar with a stitched buckle strap, buckle and an O-ring hanging at the front (56) | none |
+| Leash | leather leash with a stitched hand loop, brass sleeves, ring and swivel snap hook (32) | none |
+| Rope | coil of three layers of hemp rope with a whipped binding and a loose end (148) | swings and turns in first person while the hand swings |
+| Ransom note | letters cut from a magazine on scraps of their own colour, taped and pinned, a folded corner and a curled foot, coffee ring (12) | held out in first person |
+| Protection ledger | worn ledger: cloth boards with a stamped frame and label, leather spine with bands, corners, page block, ribbon; second model open with ruled, written pages (13 / 13) | opens for 2.5 s after use (`open`), brought up to read |
+| Warning placard | three rough planks painted THIEF / PAY UP with runs, battens, nails, hung on a cord with a knot (20) | none |
+| Lighter | brushed steel flip lighter: engraved case, brass base, perforated chimney, flint wheel, lid thrown back on its hinge (19); two lit models with flame | flame for 1.8 s after a flick (`lit`, `flicker`), tilted in hand |
+| Molotov | green glass bottle with fuel, label, twine, rag (30); two lit models | `lit`, `flicker` as before |
+| St Andrew's cross | heavy timber X of two lapped beams on a plinth with braces, iron bands, crossing plate and bolts, four eye plates each with a chain and a leather cuff (143) | none |
+| Stocks | two iron-capped posts on sleepers, two boards with a neck hole and two wrist holes, hinge, hasp and padlock (67) | none |
+| Interrogation chair | plank chair bolted to the floor with iron plates, stretchers, slatted back, arm rests with two straps each, leg straps (70) | none |
+| Buried cache | turned earth with clods, roots and stones, a half-buried strongbox with iron bands and a lock, a burlap sack, coins and a shovel (43) | none |
 
 Furniture models are drawn facing south and turned half a turn by the blockstates (`block_state` in the generator), so the front still
 looks the way the block faces; the cache has no facing. Footprints, selection boxes and `VillageDecorBlock` shapes are unchanged.
 
-- **Worn on the body** (`client/render/MarkLayer`, painted at 8x on the skin overlay): the collar is a cogged belt with a clamp and a
-  hanging tow ring, the blindfold a piped, stitched vinyl strip with a chrome slide, the gag a shaded red ball on a strap, the clamps a red and a
-  black crocodile clamp with cables. Shaded with `band`, `disc` and `clamp`. Restraints on wrists are not drawn as a layer.
-- **Animation** (`client/render/ItemFx`): model predicates `blink`, `flicker`, `lit`, `open`; first-person poses for the camera, ledger,
-  lit lighter and note (added to the existing `HeldItemRendererMixin` chain, after the weapon cases); a tooltip line under the name of the
-  plain items (key `<translation key>.tooltip`, new keys at the end of both language files).
-- **Recipes** (all in `gen_looks.py`): restraints = black wool x4 + iron ingot; blindfold = black wool x2 + leather, makes 2; gag = red wool + black
-  wool x2 + iron nugget; clamps = iron nugget x2 + red dye + copper ingot + black dye, makes 2; candle = red dye + candle + iron ingot;
-  camera = iron ingot x4 + glass + redstone + slime ball; collar = leather x4 + iron ingot; leash = orange wool x4 + iron ingot;
-  rope = string x2 + iron nugget, makes 2; cross = iron ingot x4 + `tyre_set`; stocks = iron ingot x3 + leather x2; chair = leather x5 + iron
-  ingot x2; ledger = `owners_manual` + ink sac + emerald; warning placard = red dye + stick + iron nugget, makes 2. Ransom note and tape unchanged.
-- **Renamed** (both languages, in place): Seat-Belt Cuffs, Upholstery Blindfold, Gear-Knob Gag, Jump-Lead Clamps, Hub-Cap Candle, Dashcam,
-  Car Cassette, Timing-Belt Collar, Tow-Strap Leash, Tie-Down Rope, Service Log (Protection Ledger), Warning Triangle, Bucket-Seat Chair,
-  Exhaust Cross, Bumper Stocks.
-- **Checks.** `LooksModelsTest` checks that every redrawn model has its sheet, UVs inside it, boxes in -16..32, only legal angles, and
-  existing override targets; `verifyResources` and `tools/regen_all.py --check` pass.
-- **Not seen in game** (no client could be run): every model's look in hand, in the item frame and on the ground (display transforms follow the
-  generated items and are untested); the first-person poses; the predicates' timing; the worn layers on a real body; the furniture models
-  turned by their blockstates against where a captive stands; whether the cutout triangle of the placard keeps its hole in the item layer.
-  Not done: the Molotov and dynamite kept their models; the restraints are not drawn on wrists; the rope has no tying animation; the camera has
-  no recording state beyond the blink; no paddle or whip exists in the mod to redraw.
+- **Worn on the body** (`client/render/MarkLayer`, painted at 8x on the skin overlay): the collar is a stitched leather band with silver studs, a buckle and an
+  O-ring at the front; the blindfold padded black satin with gold piping and a knot with two tails at the back; the gag a stitched leather strap with a red
+  ball with breathing holes and a steel buckle behind; the clamps two small steel clamps with red tips and a chain between them. Shaded with `band` (leather,
+  satin or twill), `disc`, `clamp`, `buckle` and `stitching`. Restraints on wrists are not drawn as a layer.
+- **Animation** (`client/render/ItemFx`): model predicates `blink`, `flicker`, `lit`, `open`; first-person poses for the camera, ledger, lit lighter, note and
+  rope (added to the existing `HeldItemRendererMixin` chain, after the weapon cases); a tooltip line under the name of the plain items (key
+  `<translation key>.tooltip`, at the end of both language files).
+- **Recipes** (all in `gen_looks.py`): restraints = leather x2 + chain + iron nugget x2; blindfold = black wool x3 + string, makes 2; gag = leather x2 + red wool +
+  iron nugget; clamps = iron nugget x2 + chain, makes 2; candle = red dye + candle + gold nugget; camera = iron ingot x7 + glass + redstone; collar =
+  leather x4 + iron nugget; leash = leather x4 + chain; rope = string x3, makes 2; cross = dark oak planks x4 + leather x2 + iron ingot; stocks = dark oak
+  planks x3 + iron ingot x2 + iron nugget; chair = planks x3 + leather + iron ingot x2; ledger = book + ink sac + emerald; warning placard =
+  oak planks + string + red dye, makes 2. No recipe needs a car item. The plain names are restored in both languages (Restraints, Blindfold, Gag, Clamps,
+  Wax Candle, Camera, Tape, Collar, Leash, Rope, Protection Ledger, Warning Placard, Interrogation Chair, St. Andrew's Cross, Stocks).
+- **Checks.** `LooksModelsTest` checks that every redrawn model has its sheet, UVs in 0..16, boxes in -16..32, only legal angles, and existing override targets;
+  `verifyResources` and `tools/regen_all.py --check` pass.
+
+## 1.76.1: play gear, camera and tapes as real objects
+
+**The correction.** 1.76.0 built the play gear from car parts (seat-belt cuffs, gear-knob gag, jump-lead clamps, hub-cap candle, timing-belt collar, tow-strap
+leash, exhaust-pipe cross, dashcam, car cassettes and so on). That was a misreading of "rely on the level of detail of the car-related items": **the car
+items are the benchmark for detail, not a theme.** Nothing among these items is made of or styled after car parts any more.
+
+**The benchmark, measured** (from the committed assets): the fleet's item icons are 64x64 sprites of 800-1000 colours (Golf 988, coupe 883, saloon 812) and the Golf's
+mesh has 53 named parts on 2048x2048 atlases; the workshop part icons are 32x32 with 14-41 colours; the 3D workshop blocks run from 8 boxes (customs workbench,
+on a 128x128 sheet of 4989 colours) through 9 (tool chest, tyre stacks) and 12 (fuel pump) to 43 (oil drum); the weapons are 12-41 elements on 64 or 128 sheets of
+300-1000 colours (shotgun 38 elements, 128x128, 830 colours; revolver 25). Every item here now has a 128x128 sheet of 1100-6300 colours, with materials shaded by
+several lit and shadowed tones, warm lights and cool shadows, edge wear, stitching, grain, bolts, labels and hand-written text; item models have 12-148
+elements (cuffs 130, candle 83, camera 40, Molotov 30, lighter 19, ledger 13, note 12) and furniture 43-143.
+
+**What each looks like now** is in the table above. Names, tooltips and recipes are the plain ones again (names from 343137e; tooltips describe the real object
+in a line; recipes start from the 343137e ones with chain, string, leather, gold nugget and planks).
+
+- **Fixed on the way:** the 1.76.0 models wrote face UVs as sheet pixels (0..64) where the game reads 0..16, so they would have drawn the wrong parts of their
+  sheets; all UVs are now 0..16 (see 1.76.0). The Molotov (30 elements on a 128 sheet, was 8 on a 32 sheet) and the lighter (19, was 7) are redrawn too.
+- **Done:** all 15 items and 4 blocks redrawn; `MarkLayer` overlays match the new items; a rope pose in first person (turn and tug on a swing).
+- **Not done:** cuffs are not drawn on the wrists of a tied partner (there is no worn-cuffs state and the arm layout differs per model); the rope pose follows the
+  hand swing, which is not confirmed to fire when tying; the camera has no recording state beyond the blink.
+- **Not seen in game** (no client could be run; previews are from the small renderer in `looks_core.py`, which is not the game): every model in hand, in the item
+  frame and on the ground (the display transforms are untested and some models, such as the cross and the chair, are tall); the 3/4 look of the thin boxes at
+  the game's lighting; flame cutouts (transparent pixels are assumed to be discarded); how the worn layers sit on a real villager; the furniture turned by its
+  blockstates against where a captive stands. Block models stay inside the old footprints (cross and stocks have shapes of 24 and 22 units).

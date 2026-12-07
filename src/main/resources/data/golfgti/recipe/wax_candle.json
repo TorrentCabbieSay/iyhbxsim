@@ -4,7 +4,7 @@
  "pattern": [
   "D",
   "C",
-  "I"
+  "G"
  ],
  "key": {
   "D": {
@@ -13,8 +13,8 @@
   "C": {
    "item": "minecraft:candle"
   },
-  "I": {
-   "item": "minecraft:iron_ingot"
+  "G": {
+   "item": "minecraft:gold_nugget"
   }
  },
  "result": {

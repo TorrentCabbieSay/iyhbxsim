@@ -2,9 +2,9 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "IGI",
-  "IRI",
-  " S "
+  "III",
+  "IGR",
+  "III"
  ],
  "key": {
   "I": {
@@ -15,9 +15,6 @@
   },
   "R": {
    "item": "minecraft:redstone"
-  },
-  "S": {
-   "item": "minecraft:slime_ball"
   }
  },
  "result": {

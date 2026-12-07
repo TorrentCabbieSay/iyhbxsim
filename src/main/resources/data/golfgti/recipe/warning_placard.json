@@ -3,13 +3,13 @@
  "category": "misc",
  "ingredients": [
   {
+   "item": "minecraft:oak_planks"
+  },
+  {
+   "item": "minecraft:string"
+  },
+  {
    "item": "minecraft:red_dye"
-  },
-  {
-   "item": "minecraft:stick"
-  },
-  {
-   "item": "minecraft:iron_nugget"
   }
  ],
  "result": {
