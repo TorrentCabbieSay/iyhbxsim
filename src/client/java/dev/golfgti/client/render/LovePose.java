@@ -4,6 +4,8 @@ import dev.golfgti.village.FolkPose;
 import dev.golfgti.village.FolkRig;
 import dev.golfgti.village.FolkActs;
 import dev.golfgti.village.Intimacy;
+import dev.golfgti.village.Kink;
+import dev.golfgti.village.Taste;
 import dev.golfgti.village.Pace;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -109,6 +111,23 @@ public final class LovePose {
 			held.since = time;
 		}
 		float[] to = FolkActs.tensed(FolkPose.rig(pose, moment.beat(), scale), pose, moment.tension(), moment.shudder());
+		int tied = entity.getAttachedOrElse(Intimacy.TIED, 0);
+		if (tied >= 2 && !Intimacy.lying(pose)) {
+			// On the cross the arms are out and up in an X; in the stocks they are held forward
+			for (int side = 0; side < 2; side++) {
+				float sign = side == 0 ? 1f : -1f;
+				to[FolkRig.arm(side, FolkRig.PITCH)] = tied == 2 ? -2.7f : -1.4f;
+				to[FolkRig.arm(side, FolkRig.BEND)] = -0.05f;
+				to[FolkRig.arm(side, FolkRig.YAW)] = 0f;
+				to[FolkRig.arm(side, FolkRig.ROLL)] = sign * (tied == 2 ? 0.7f : 0.12f);
+			}
+		}
+		int rough = entity.getAttachedOrElse(Kink.ROUGH, 0);
+		if (rough > 0) {
+			// Hair pulled throws the head back, a slap turns it, a hand at the throat lifts the chin
+			to[FolkRig.HEAD_P] = rough == Taste.HAIR + 1 ? -0.7f : rough == Taste.CHOKE + 1 ? -0.5f : to[FolkRig.HEAD_P];
+			to[FolkRig.HEAD_Y] = rough == Taste.SLAP + 1 ? 0.8f : to[FolkRig.HEAD_Y];
+		}
 		if (Intimacy.tied(entity) && Intimacy.lying(pose)) {
 			// Tied to the bed: the arms are stretched out over the head
 			for (int side = 0; side < 2; side++) {

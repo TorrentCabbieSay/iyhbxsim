@@ -151,7 +151,7 @@ public final class Courtship {
 		}
 	}
 
-	private static void leave(VillagerEntity villager, PlayerEntity player) {
+	static void leave(VillagerEntity villager, PlayerEntity player) {
 		villager.removeAttached(PARTNER);
 		villager.removeAttached(FOLLOWS);
 		villager.removeAttached(Will.RIDES);

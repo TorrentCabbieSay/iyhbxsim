@@ -287,6 +287,15 @@ public class DancerModel extends SinglePartEntityModel<DancerEntity> {
 				p[L_LEG_R] += shift;
 				p[WAIST_Y] = 0.04f * MathHelper.sin(age * 0.043f);
 			}
+			int cuffed = dancer.getAttachedOrElse(dev.golfgti.village.Intimacy.TIED, 0);
+			if (cuffed >= 2 && !dev.golfgti.village.Intimacy.lying(love)) {
+				p[R_ARM_P] = cuffed == 2 ? -2.7f : -1.4f;
+				p[L_ARM_P] = cuffed == 2 ? -2.7f : -1.4f;
+				p[R_ARM_R] = cuffed == 2 ? 0.7f : 0.12f;
+				p[L_ARM_R] = cuffed == 2 ? -0.7f : -0.12f;
+				p[R_ELBOW] = -0.05f;
+				p[L_ELBOW] = -0.05f;
+			}
 			if (dev.golfgti.village.Intimacy.tied(dancer) && dev.golfgti.village.Intimacy.lying(love)) {
 				p[R_ARM_P] = -3.0f;
 				p[L_ARM_P] = -3.0f;

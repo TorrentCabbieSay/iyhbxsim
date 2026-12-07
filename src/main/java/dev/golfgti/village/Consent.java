@@ -6,7 +6,8 @@ package dev.golfgti.village;
  * {@link #decide} says {@link Verdict#OK}.
  */
 public final class Consent {
-	public static final int ORDER = 0, BEG = 1, WRITE = 2, SPANK = 3, DENY = 4, COLLAR = 5, PLAYS = 6;
+	public static final int ORDER = 0, BEG = 1, WRITE = 2, SPANK = 3, DENY = 4, COLLAR = 5,
+			BOND = 6, BLIND = 7, GAG = 8, WAX = 9, CLAMP = 10, EDGE = 11, PLAYS = 12;
 	public static final int ENJOYS = 0, TOLERATES = 1, REFUSES = 2;
 
 	public static final int START_TRUST = 20;
@@ -16,7 +17,7 @@ public final class Consent {
 	/** How well a villager must like the player before the subject can be raised. */
 	public static final int FOR_PLAY = 45;
 	/** Trust that each play needs: orders are mild, a collar is much more. */
-	private static final int[] NEEDS = {10, 25, 35, 45, 55, 60};
+	private static final int[] NEEDS = {10, 25, 35, 45, 55, 60, 50, 40, 45, 45, 50, 55};
 	/** Collar, leash and writing in the open need this much trust and a bold character. */
 	public static final int PUBLIC_TRUST = 80;
 	/** Tolerated plays in one session before the character calls a stop; after the second each costs trust. */
@@ -51,6 +52,22 @@ public final class Consent {
 	public static int attitude(int bits, int play) {
 		int roll = (mix(bits * 31 + 101 + play * 0x632BE5AB) >>> 8 & 0xFFFF) % 10;
 		return roll < 4 ? ENJOYS : roll < 8 ? TOLERATES : REFUSES;
+	}
+
+	/** Trust at which a character who refuses one of the soft plays (blindfold, gag, wax, clamps) may be open to it, if its own nature is. */
+	public static final int OPENS_AT = 90;
+
+	/**
+	 * What a play is to this character now: a limit is only ever softened, from refusing to putting up with, for the soft plays,
+	 * by a character who trusts the player fully and is of an open nature (one in three); trust that falls puts the limit back.
+	 */
+	public static int attitudeAt(int bits, int play, int trust) {
+		int attitude = attitude(bits, play);
+		boolean soft = play == BLIND || play == GAG || play == WAX || play == CLAMP;
+		if (attitude == REFUSES && soft && trust >= OPENS_AT && (mix(bits * 7 + play) >>> 4 & 0xFF) % 3 == 0) {
+			return TOLERATES;
+		}
+		return attitude;
 	}
 
 	/** The sort to go out in a collar: the amused villagers of {@link Onlookers}. */

@@ -42,6 +42,7 @@ STEPS = [
     ("village_art", "gen_village_art.py", True, "dealer desk texture and villager outfits"),
     ("citizens", "gen_citizens.py", True, "the people of the villages: their skins, the same in underwear, and what each trade wears"),
     ("village_blocks", "gen_village_blocks.py", True, "village furniture blocks, shopkeepers, lang entries"),
+    ("kink", "gen_kink.py", True, "the restraints, blindfold, gag, clamps, wax candle, camera and tape icons, the St Andrew's cross and the stocks, and their recipes (imports gen_village_blocks helpers)"),
     ("village", "gen_village.py", True, "village structure templates (.nbt)"),
     ("proving_ground", "gen_proving_ground.py", True, "proving ground function and plan image"),
     ("tracks", "gen_tracks.py", True, "race track functions (reads gen_proving_ground helpers)"),

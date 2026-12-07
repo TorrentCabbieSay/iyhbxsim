@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import dev.golfgti.GolfGti;
+import dev.golfgti.village.Kink;
 import dev.golfgti.village.Play;
+import dev.golfgti.village.Restraint;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
@@ -27,6 +29,7 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 	private static final int SCALE = 8;
 	private static final int SIZE = 64 * SCALE;
 	private static final int LEATHER = argb(255, 0x1C, 0x18, 0x22), STEEL = argb(255, 0xB8, 0xBC, 0xC8);
+	private static final int WAX_RED = argb(230, 150, 18, 38), CLOTH = argb(255, 22, 20, 28), GAG_RED = argb(255, 190, 30, 55);
 	private static final Map<String, Identifier> SHEETS = new HashMap<>();
 
 	private final boolean dancer;
@@ -43,21 +46,26 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 			return;
 		}
 		boolean collar = entity.getAttachedOrElse(Play.COLLAR, 0) != 0;
+		int gear = entity.getAttachedOrElse(Kink.GEAR, 0);
 		boolean skin = Play.bare(entity);
 		int mark = skin ? entity.getAttachedOrElse(Play.MARK, 0) : 0;
 		String writing = skin ? entity.getAttached(Play.WRITING) : null;
-		if (!collar && mark == 0 && writing == null) {
+		int wax = skin ? entity.getAttachedOrElse(Kink.WAX, 0) : 0;
+		if (!skin) {
+			gear &= ~Restraint.CLAMPS;
+		}
+		if (!collar && mark == 0 && writing == null && gear == 0 && wax == 0) {
 			return;
 		}
-		Identifier sheet = sheet(this.dancer, collar, mark, writing == null ? "" : writing);
+		Identifier sheet = sheet(this.dancer, collar, mark, writing == null ? "" : writing, gear, wax);
 		getContextModel().render(matrices, consumers.getBuffer(RenderLayer.getEntityTranslucent(sheet)), light, OverlayTexture.DEFAULT_UV);
 	}
 
-	private static Identifier sheet(boolean dancer, boolean collar, int mark, String writing) {
-		String key = (dancer ? "d" : "c") + (collar ? 1 : 0) + mark + writing;
+	private static Identifier sheet(boolean dancer, boolean collar, int mark, String writing, int gear, int wax) {
+		String key = (dancer ? "d" : "c") + (collar ? 1 : 0) + mark + gear + "w" + wax + writing;
 		return SHEETS.computeIfAbsent(key, k -> {
 			NativeImage image = new NativeImage(NativeImage.Format.RGBA, SIZE, SIZE, true);
-			paint(image, dancer, collar, mark, writing);
+			paint(image, dancer, collar, mark, writing, gear, wax);
 			Identifier id = GolfGti.id("generated/play_" + SHEETS.size());
 			MinecraftClient.getInstance().getTextureManager().registerTexture(id, new NativeImageBackedTexture(image));
 			return id;
@@ -71,7 +79,8 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 				: new int[][] {{20, 21, 8, 3}, {20, 24, 8, 4}, {32, 21, 8, 5}, {24, 39, 4, 4}, {4, 20, 4, 6}};
 	}
 
-	private static void paint(NativeImage image, boolean dancer, boolean collar, int mark, String writing) {
+	private static void paint(NativeImage image, boolean dancer, boolean collar, int mark, String writing, int gear, int wax) {
+		paintPlay(image, dancer, gear, wax);
 		if (mark > 0) {
 			int alpha = 40 + 28 * mark;
 			int red = argb(alpha, 205, 40, 50);
@@ -104,6 +113,33 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 				rect(image, 16, 20, 24, 1, LEATHER);
 				rect(image, 23, 21, 2, 1, STEEL);
 			}
+		}
+	}
+
+	/** Candle wax in drips on the chest, belly, back and thigh by how much there is, clamps on the chest, and the cloth on the head. */
+	private static void paintPlay(NativeImage image, boolean dancer, int gear, int wax) {
+		int[][] places = places(dancer);
+		int[] order = {0, 1, 4, 2, 3};
+		for (int i = 0; i < Math.min(wax, order.length); i++) {
+			int[] r = places[order[i]];
+			for (int k = 0; k < 4; k++) {
+				int x = r[0] + (k * 3 + i) % Math.max(1, r[2] - 1);
+				int y = r[1] + (k * 2 + i) % Math.max(1, r[3] - 1);
+				rect(image, x, y, 2, 1 + k % 2, WAX_RED);
+			}
+		}
+		if ((gear & Restraint.CLAMPS) != 0) {
+			int[] r = places[0];
+			int y = r[1] + r[3] / 2;
+			rect(image, r[0] + 1, y, 1, 1, STEEL);
+			rect(image, r[0] + r[2] - 2, y, 1, 1, STEEL);
+		}
+		if ((gear & Restraint.BLINDFOLD) != 0) {
+			rect(image, 0, 11, 32, 2, CLOTH);
+		}
+		if ((gear & Restraint.GAG) != 0) {
+			rect(image, 0, 14, 32, 1, GAG_RED);
+			rect(image, 10, 14, 4, 2, GAG_RED);
 		}
 	}
 

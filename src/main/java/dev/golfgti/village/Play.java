@@ -73,7 +73,8 @@ public final class Play {
 	/** Chest, belly, back, buttocks, thigh. */
 	public static final int PLACES = 5;
 
-	public static final int ASK = 0, ORDER = 1, COLLAR_TOGGLE = 2, SPANK_ACT = 3, WRITE_ACT = 4, WASH = 5, BEG_ACT = 6, ANSWER = 7, DENY_ACT = 8, GRANT = 9, FINISH = 10;
+	public static final int ASK = 0, ORDER = 1, COLLAR_TOGGLE = 2, SPANK_ACT = 3, WRITE_ACT = 4, WASH = 5, BEG_ACT = 6, ANSWER = 7, DENY_ACT = 8, GRANT = 9, FINISH = 10,
+			BIND = 11, UNBIND = 12, BLIND_ACT = 13, GAG_ACT = 14, WAX_ACT = 15, CLAMP_ACT = 16, EDGE_ACT = 17;
 	/** What she may ask for, in {@link PlayStatePayload#ASK}: 0 nothing. */
 	public static final int ASKS_SPANK = 1, ASKS_CRAWL = 2, ASKS_PRESENT = 3, ASKS_CLIMAX = 4;
 
@@ -169,6 +170,25 @@ public final class Play {
 		return Consent.attitude(Person.bits(character), play);
 	}
 
+	/** What a play is to this character at the trust they now have in the player: a limit may be softened by full trust, never forced. */
+	static int attitudeNow(LivingEntity character, PlayerEntity player, int play) {
+		return Consent.attitudeAt(Person.bits(character), play, trust(character, player));
+	}
+
+	/** Whether the character in the player's session allows this play: it asks, and a no is a no (declined once, a second time ends it). */
+	static boolean allow(ServerPlayerEntity player, int play) {
+		Session session = SESSIONS.get(player);
+		return session != null && live(session) && attempt(session, play);
+	}
+
+	/** The one the player is at play with calls a stop, for the line given: all of it ends at once. */
+	static void partnerStops(ServerPlayerEntity player, int delta, String line) {
+		Session session = SESSIONS.get(player);
+		if (session != null) {
+			stop(session, delta, line);
+		}
+	}
+
 	public static int[] words(String written) {
 		int[] words = new int[PLACES];
 		for (int i = 0; i < PLACES; i++) {
@@ -225,7 +245,7 @@ public final class Play {
 			return false;
 		}
 		Item held = player.getMainHandStack().getItem();
-		if (Holdup.afraid(character) || held instanceof ShotgunItem || held instanceof WeaponItem) {
+		if (Holdup.afraid(character) || Kink.captive(character) || held instanceof ShotgunItem || held instanceof WeaponItem) {
 			say(player, character, "play_afraid");
 			return false;
 		}
@@ -282,6 +302,7 @@ public final class Play {
 		if (session != null) {
 			session.safeword = true;
 		}
+		Kink.safeword(player);
 	}
 
 	// ---------------------------------------------------------------- ending
@@ -290,6 +311,7 @@ public final class Play {
 		SESSIONS.remove(session.player, session);
 		session.player.removeAttached(WITH);
 		LivingEntity partner = session.partner;
+		Kink.sceneEnded(session.player, partner);
 		if (partner.hasAttached(COLLAR) && !(partner instanceof VillagerEntity)) {
 			// A dancer does not keep it
 			partner.removeAttached(COLLAR);
@@ -320,7 +342,12 @@ public final class Play {
 		}
 		session.stopped = true;
 		trustBy(session.partner, session.player, delta);
-		session.partner.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, 1f);
+		// One with a gag cannot say no: they tap out, and it ends all the same
+		if (Kink.gagged(session.partner)) {
+			Kink.tap(session.partner);
+		} else {
+			session.partner.playSound(SoundEvents.ENTITY_VILLAGER_NO, 1f, 1f);
+		}
 		session.player.sendMessage(Text.translatable("message.golfgti." + line, session.partner.getDisplayName()), false);
 		Will.stopped(session.partner);
 		Intimacy.interrupt(session.partner);
@@ -334,7 +361,7 @@ public final class Play {
 
 	private static boolean live(Session session) {
 		LivingEntity partner = session.partner;
-		if (Holdup.afraid(partner)) {
+		if (Holdup.afraid(partner) || Kink.captive(partner)) {
 			stop(session, 0, "play_stop_afraid");
 			return false;
 		}
@@ -374,6 +401,13 @@ public final class Play {
 			case ANSWER -> answer(session, arg != 0);
 			case DENY_ACT -> deny(session);
 			case GRANT -> grant(session);
+			case BIND -> Kink.bind(player, partner);
+			case UNBIND -> Kink.unbind(player, partner);
+			case BLIND_ACT -> Kink.gear(player, partner, 0);
+			case GAG_ACT -> Kink.gear(player, partner, 1);
+			case CLAMP_ACT -> Kink.gear(player, partner, 2);
+			case WAX_ACT -> Kink.wax(player, partner);
+			case EDGE_ACT -> Kink.edge(player, partner);
 			case FINISH -> {
 				if (Intimacy.finish(player, partner)) {
 					say(player, partner, "play_finish");
@@ -392,7 +426,7 @@ public final class Play {
 	private static boolean attempt(Session session, int play) {
 		LivingEntity partner = session.partner;
 		ServerPlayerEntity player = session.player;
-		int attitude = attitude(partner, play);
+		int attitude = attitudeNow(partner, player, play);
 		Consent.Verdict verdict = Consent.decide(attitude, trust(partner, player), play, session.refused[play], session.tolerated);
 		if (verdict != Consent.Verdict.NOT_YET) {
 			learn(partner, player, play);
@@ -450,7 +484,7 @@ public final class Play {
 		}
 		learn(partner, player, play);
 		player.sendMessage(Text.translatable("message.golfgti.play_asked", partner.getDisplayName(), Text.translatable("golfgti.play.name." + play),
-				Text.translatable("golfgti.play.att." + attitude(partner, play))), false);
+				Text.translatable("golfgti.play.att." + attitudeNow(partner, player, play))), false);
 	}
 
 	private static void order(Session session, int order) {
@@ -458,6 +492,10 @@ public final class Play {
 		ServerPlayerEntity player = session.player;
 		if (order < 0 || order > 4 || !Intimacy.canChange(player, partner)) {
 			say(player, partner, "play_notnow");
+			return;
+		}
+		if (Kink.holdsStill(partner)) {
+			say(player, partner, "kink_bound_acts");
 			return;
 		}
 		if (!attempt(session, Consent.ORDER)) {
@@ -651,6 +689,7 @@ public final class Play {
 	private static void grant(Session session) {
 		LivingEntity partner = session.partner;
 		ServerPlayerEntity player = session.player;
+		Kink.edgeEnds(player, partner);
 		if (!Intimacy.release(player)) {
 			say(player, partner, "play_grant_none");
 			return;
@@ -672,7 +711,7 @@ public final class Play {
 		int attitudes = 0;
 		for (int play = 0; play < Consent.PLAYS; play++) {
 			if ((known & 1 << play) != 0) {
-				attitudes |= attitude(partner, play) << 2 * play;
+				attitudes |= attitudeNow(partner, player, play) << 2 * play;
 			}
 		}
 		int refused = 0;
@@ -682,7 +721,7 @@ public final class Play {
 		int edge = Intimacy.edge(player);
 		int flags = (bare(partner) ? PlayStatePayload.BARE : 0) | (partner.hasAttached(COLLAR) ? PlayStatePayload.COLLARED : 0)
 				| (Intimacy.presenting(partner) ? PlayStatePayload.PRESENTING : 0) | (edge == 1 ? PlayStatePayload.WINDOW : 0) | (edge == 2 ? PlayStatePayload.HELD : 0)
-				| (partner.hasAttached(WRITING) ? PlayStatePayload.WRITTEN : 0) | (hasCollar(player) ? PlayStatePayload.HAS_COLLAR : 0);
+				| (partner.hasAttached(WRITING) ? PlayStatePayload.WRITTEN : 0) | (hasCollar(player) ? PlayStatePayload.HAS_COLLAR : 0) | Kink.flags(player, partner);
 		int[] state = new int[PlayStatePayload.LENGTH];
 		state[PlayStatePayload.PARTNER] = partner.getId();
 		state[PlayStatePayload.TRUST] = trust(partner, player);
@@ -748,6 +787,10 @@ public final class Play {
 				Arousal.add(player, 1);
 			}
 		}
+		Kink.session(player, partner);
+		if (SESSIONS.get(player) != session) {
+			return;
+		}
 		session.sinceAsk += 10;
 		if (session.ask == 0 && edge == 0 && session.sinceAsk >= ASK_EVERY && Intimacy.canChange(player, partner) && attitude(partner, Consent.BEG) != Consent.REFUSES
 				&& trust(partner, player) >= Consent.needs(Consent.BEG)) {
@@ -761,7 +804,7 @@ public final class Play {
 	private static void watch(ServerWorld world, ServerPlayerEntity player, long now) {
 		for (LivingEntity body : world.getEntitiesByClass(LivingEntity.class, player.getBoundingBox().expand(48),
 				each -> (each instanceof VillagerEntity || each instanceof DancerEntity) && !each.isBaby() && each.isAlive()
-						&& (each.hasAttached(COLLAR) || each.hasAttached(LEASH) || each.hasAttached(WRITING) || each.hasAttached(MARK)))) {
+						&& (each.hasAttached(COLLAR) || each.hasAttached(LEASH) || each.hasAttached(WRITING) || each.hasAttached(MARK) || each.hasAttached(Kink.WAX)))) {
 			fade(world, body, now);
 			if (!(body instanceof VillagerEntity villager) || Intimacy.busy(villager)) {
 				continue;
@@ -784,6 +827,7 @@ public final class Play {
 	}
 
 	private static void fade(ServerWorld world, LivingEntity body, long now) {
+		Kink.fade(body, now);
 		int mark = body.getAttachedOrElse(MARK, 0);
 		if (mark > 0) {
 			int level = Consent.markFaded(mark, now - body.getAttachedOrElse(MARKED_AT, now));
