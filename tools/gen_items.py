@@ -32,8 +32,7 @@ def item(name, sprite, model=True):
 
 for name, make in (("car_key", item_icons.car_key), ("spare_wheel", item_icons.spare_wheel),
                    ("tyre_set", item_icons.tyre_set), ("brake_pads", item_icons.brake_pads), ("coolant", item_icons.coolant),
-                   ("bandage", item_icons.bandage), ("tourniquet", item_icons.tourniquet),
-                   ("collar", item_icons.collar), ("leash", item_icons.leash)):
+                   ("bandage", item_icons.bandage), ("tourniquet", item_icons.tourniquet)):
     item(name, make())
 # The hand weapons and the brass knuckles are models of their own (gen_melee.py); in a hand the knuckles are drawn on it
 # (client/render/KnucklesModel), from the sheet below
@@ -96,9 +95,7 @@ shaped("machete", ["  I", " I ", "S  "], {"I": "minecraft:iron_ingot", "S": "min
 shaped("fire_axe", ["III", "IS ", " S "], {"I": "minecraft:iron_ingot", "S": "minecraft:stick"})
 shaped("bandage", ["PWP"], {"P": "minecraft:paper", "W": "#minecraft:wool"}, 2)
 shaped("tourniquet", ["S", "L", "L"], {"S": "minecraft:stick", "L": "minecraft:leather"})
-# Leather and a little iron: the band of a collar with its buckle, and a strap with a clip
-shaped("collar", ["LLL", "L N"], {"L": "minecraft:leather", "N": "minecraft:iron_nugget"})
-shaped("leash", ["LL ", "LN ", "  L"], {"L": "minecraft:leather", "N": "minecraft:iron_nugget"})
+# The collar and the leash are models and recipes of gen_looks.py
 shaped("sledgehammer", [" B ", " S ", " S "], {"B": "minecraft:iron_block", "S": "minecraft:stick"})
 # Brass is mostly copper: a row over the fingers and the two ends of the bar in the palm
 shaped("brass_knuckles", ["CCC", "C C"], {"C": "minecraft:copper_ingot"})

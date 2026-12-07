@@ -1,19 +1,19 @@
 {
-  "variants": {
-    "facing=north": {
-      "model": "golfgti:block/stocks"
-    },
-    "facing=east": {
-      "model": "golfgti:block/stocks",
-      "y": 90
-    },
-    "facing=south": {
-      "model": "golfgti:block/stocks",
-      "y": 180
-    },
-    "facing=west": {
-      "model": "golfgti:block/stocks",
-      "y": 270
-    }
+ "variants": {
+  "facing=north": {
+   "model": "golfgti:block/stocks",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "golfgti:block/stocks",
+   "y": 270
+  },
+  "facing=south": {
+   "model": "golfgti:block/stocks"
+  },
+  "facing=west": {
+   "model": "golfgti:block/stocks",
+   "y": 90
   }
+ }
 }

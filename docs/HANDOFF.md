@@ -1429,3 +1429,63 @@ The new bodies of 1.75.0 stay on men; every woman (villagers, elders, the woman 
 - **Body screen (F9):** while the player is the woman of a scene it shows the skin tone only; otherwise all four rows. A player's role is per scene, so stored build and hair are kept but not used for a woman; there is no server-side wipe. The rule is applied where bodies are drawn, so other clients see the old body too. 1.75.0 saves load unchanged.
 - **Tests:** `BodyTest` (the rule and `forSex`; a woman's choices change nothing), `BodyUvTest` and `CitizenSkinsTest` (women's bare sheets are 128 and carry no curve regions; no dancer sheet carries curves).
 - **Not seen in game:** no client run; a woman's spring and the screen for a woman player are untested visually.
+
+## 1.76.0: the new items redrawn, and play gear built from car parts
+
+Every item and block added from 1.69 to 1.75 was a flat 32x32 icon or a plain box. They are now models of boxes in the car's own
+materials (chrome, black rubber, seat-belt webbing, seat vinyl, cable insulation, cassette plastic, red reflector), all written by
+**one generator, `tools/gen_looks.py`** (helpers in `tools/looks_core.py`). Registry ids are unchanged; only names, recipes and looks changed.
+
+- **How a model is made.** Each item has a 64x64 sheet of named material patches (`Sheet.add`), and `Model.box/bar/ring` cut every face's
+  UV from the patch of its material at 2 sheet pixels to a unit (`"=name"` takes the whole patch, for a face painted for itself, e.g. the
+  cassette label). The game turns an element by 0, 22.5 or 45 degrees only, so rings are octagons of bars (`Model.ring`, `octagon`,
+  `octagon_z`). Models face +z like a sprite and use the display transforms of generated items. `looks_core.preview(name, kind)` renders
+  a model from two sides next to its sheet (a small z-buffer renderer, not the game): that is how every model was looked at.
+- **Removed generators.** `gen_kink.py` and `gen_lighter.py` are gone (their steps too); `gen_crime.py` keeps only the scar overlay, the chair's item
+  model and loot table, and the cache's blockstate; `gen_items.py` no longer draws the collar and leash. `kink_steel.png` is unused and deleted.
+
+| Item or block | Made from | Look and model | Moves |
+|---|---|---|---|
+| Restraints (`restraints`) | seat belt | two octagonal webbing loops with chrome latch plates and a strap with a ratchet buckle | none |
+| Blindfold | seat upholstery | padded vinyl strip, red piping, stitched, belt-webbing tails, chrome slides | none |
+| Gag | gear knob | red leather knob with the shift pattern on top, on a belt strap with a chrome buckle | none |
+| Clamps | jump leads | red and black crocodile clamps (steel serrated jaws, splayed insulated handles) on a coil of the twin cable | none |
+| Wax candle | roadside candle in a hub cap | red wax with runs, hub cap dish with a hub texture, three flame frames | flame leans (predicate `flicker`) |
+| Camera | dashcam | black body, chrome-ringed lens, red record light, green screen at the back, suction-cup mount folded under as the grip, cable and 12 V plug | record light blinks while held (`blink`, model `camera_off`); raised to the eye in first person |
+| Tape | car cassette | smoked shell, hand-written label, reels in the window, in a clear case | none |
+| Collar | timing belt | cogged black belt ring, hose-clamp housing and worm screw, tow-eye ring | none |
+| Leash | tow strap | orange recovery webbing coil, safety hook with a red latch | none |
+| Rope | tow line | two coils of three-strand rope with a red tracer, a shackle on the end | none |
+| Ransom note | letters cut from a magazine | pasted tiles on a sheet, folded corner, oil ring | held out in first person |
+| Protection ledger | garage service log | racing-green hardback, gold spanner, brass corners, elastic band; second model open with ruled columns | opens for 2.5 s after use (`open`), brought up to read |
+| Warning placard | warning triangle | red reflective frame with a hollow centre (the texture is cut out), rubber foot, steel pegs | none |
+| Lighter | steel flip lighter | brushed case, perforated chimney, flint wheel, lid on a hinge; two lit models with flame | flame for 1.8 s after a flick (`lit`, `flicker`), tilted in hand |
+| St Andrew's cross | exhaust pipes | two chrome pipes crossed on a tyre-tread base, brake disc and hub with five wheel nuts, a webbing loop and latch plate at each end | none |
+| Stocks | bumper and steering wheels | pipe posts, two bumper blades, three steering-wheel rims round the holes, a bonnet latch, webbing | none |
+| Interrogation chair | bucket seat | stitched seat with red centre, rails, a belt across the back and cuffs on arms and legs | none |
+| Buried cache | spare tyre and fuel can | turned earth with a tyre and a red jerry can coming out of it | none |
+
+Furniture models are drawn facing south and turned half a turn by the blockstates (`block_state` in the generator), so the front still
+looks the way the block faces; the cache has no facing. Footprints, selection boxes and `VillageDecorBlock` shapes are unchanged.
+
+- **Worn on the body** (`client/render/MarkLayer`, painted at 8x on the skin overlay): the collar is a cogged belt with a clamp and a
+  hanging tow ring, the blindfold a piped, stitched vinyl strip with a chrome slide, the gag a shaded red ball on a strap, the clamps a red and a
+  black crocodile clamp with cables. Shaded with `band`, `disc` and `clamp`. Restraints on wrists are not drawn as a layer.
+- **Animation** (`client/render/ItemFx`): model predicates `blink`, `flicker`, `lit`, `open`; first-person poses for the camera, ledger,
+  lit lighter and note (added to the existing `HeldItemRendererMixin` chain, after the weapon cases); a tooltip line under the name of the
+  plain items (key `<translation key>.tooltip`, new keys at the end of both language files).
+- **Recipes** (all in `gen_looks.py`): restraints = black wool x4 + iron ingot; blindfold = black wool x2 + leather, makes 2; gag = red wool + black
+  wool x2 + iron nugget; clamps = iron nugget x2 + red dye + copper ingot + black dye, makes 2; candle = red dye + candle + iron ingot;
+  camera = iron ingot x4 + glass + redstone + slime ball; collar = leather x4 + iron ingot; leash = orange wool x4 + iron ingot;
+  rope = string x2 + iron nugget, makes 2; cross = iron ingot x4 + `tyre_set`; stocks = iron ingot x3 + leather x2; chair = leather x5 + iron
+  ingot x2; ledger = `owners_manual` + ink sac + emerald; warning placard = red dye + stick + iron nugget, makes 2. Ransom note and tape unchanged.
+- **Renamed** (both languages, in place): Seat-Belt Cuffs, Upholstery Blindfold, Gear-Knob Gag, Jump-Lead Clamps, Hub-Cap Candle, Dashcam,
+  Car Cassette, Timing-Belt Collar, Tow-Strap Leash, Tie-Down Rope, Service Log (Protection Ledger), Warning Triangle, Bucket-Seat Chair,
+  Exhaust Cross, Bumper Stocks.
+- **Checks.** `LooksModelsTest` checks that every redrawn model has its sheet, UVs inside it, boxes in -16..32, only legal angles, and
+  existing override targets; `verifyResources` and `tools/regen_all.py --check` pass.
+- **Not seen in game** (no client could be run): every model's look in hand, in the item frame and on the ground (display transforms follow the
+  generated items and are untested); the first-person poses; the predicates' timing; the worn layers on a real body; the furniture models
+  turned by their blockstates against where a captive stands; whether the cutout triangle of the placard keeps its hole in the item layer.
+  Not done: the Molotov and dynamite kept their models; the restraints are not drawn on wrists; the rope has no tying animation; the camera has
+  no recording state beyond the blink; no paddle or whip exists in the mod to redraw.

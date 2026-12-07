@@ -1,20 +1,24 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "D",
-    "C"
-  ],
-  "key": {
-    "D": {
-      "item": "minecraft:red_dye"
-    },
-    "C": {
-      "item": "minecraft:candle"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "D",
+  "C",
+  "I"
+ ],
+ "key": {
+  "D": {
+   "item": "minecraft:red_dye"
   },
-  "result": {
-    "id": "golfgti:wax_candle",
-    "count": 1
+  "C": {
+   "item": "minecraft:candle"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
   }
+ },
+ "result": {
+  "id": "golfgti:wax_candle",
+  "count": 1
+ }
 }

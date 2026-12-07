@@ -1,16 +1,19 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "WWW"
-  ],
-  "key": {
-    "W": {
-      "item": "minecraft:black_wool"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WLW"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:black_wool"
   },
-  "result": {
-    "id": "golfgti:blindfold",
-    "count": 2
+  "L": {
+   "item": "minecraft:leather"
   }
+ },
+ "result": {
+  "id": "golfgti:blindfold",
+  "count": 2
+ }
 }

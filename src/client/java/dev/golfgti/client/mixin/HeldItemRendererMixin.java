@@ -41,6 +41,8 @@ public abstract class HeldItemRendererMixin {
 			Swordplay.pose(matrices, tickDelta);
 		} else if (hand == Hand.MAIN_HAND && item.getItem() instanceof dev.golfgti.combat.ShotgunItem) {
 			dev.golfgti.client.Gunplay.pose(matrices, tickDelta, item);
+		} else if (hand == Hand.MAIN_HAND && !item.isEmpty()) {
+			dev.golfgti.client.render.ItemFx.pose(matrices, item, player, tickDelta);
 		}
 	}
 

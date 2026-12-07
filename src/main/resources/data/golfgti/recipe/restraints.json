@@ -1,20 +1,20 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "NLN",
-    "N N"
-  ],
-  "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "L": {
-      "item": "minecraft:leather"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WIW",
+  "W W"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:black_wool"
   },
-  "result": {
-    "id": "golfgti:restraints",
-    "count": 1
+  "I": {
+   "item": "minecraft:iron_ingot"
   }
+ },
+ "result": {
+  "id": "golfgti:restraints",
+  "count": 1
+ }
 }

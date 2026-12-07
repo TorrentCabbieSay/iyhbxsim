@@ -1,21 +1,21 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "P P",
-    " N ",
-    "P P"
-  ],
-  "key": {
-    "P": {
-      "item": "minecraft:dark_oak_planks"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "I I",
+  " T ",
+  "I I"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
   },
-  "result": {
-    "id": "golfgti:st_andrews_cross",
-    "count": 1
+  "T": {
+   "item": "golfgti:tyre_set"
   }
+ },
+ "result": {
+  "id": "golfgti:st_andrews_cross",
+  "count": 1
+ }
 }

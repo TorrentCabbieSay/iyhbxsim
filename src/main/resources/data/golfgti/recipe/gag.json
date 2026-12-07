@@ -1,19 +1,23 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "LRL"
-  ],
-  "key": {
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "R": {
-      "item": "minecraft:red_wool"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " R ",
+  "WNW"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_wool"
   },
-  "result": {
-    "id": "golfgti:gag",
-    "count": 1
+  "W": {
+   "item": "minecraft:black_wool"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
+ },
+ "result": {
+  "id": "golfgti:gag",
+  "count": 1
+ }
 }

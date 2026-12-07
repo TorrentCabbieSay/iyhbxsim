@@ -1,20 +1,26 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "N N",
-    " I "
-  ],
-  "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "N N",
+  "RCB"
+ ],
+ "key": {
+  "N": {
+   "item": "minecraft:iron_nugget"
   },
-  "result": {
-    "id": "golfgti:clamps",
-    "count": 2
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "C": {
+   "item": "minecraft:copper_ingot"
+  },
+  "B": {
+   "item": "minecraft:black_dye"
   }
+ },
+ "result": {
+  "id": "golfgti:clamps",
+  "count": 2
+ }
 }

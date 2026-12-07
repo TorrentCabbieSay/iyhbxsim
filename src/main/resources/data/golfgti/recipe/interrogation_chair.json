@@ -1,21 +1,21 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "B  ",
-    "BBB",
-    "I I"
-  ],
-  "key": {
-    "B": {
-      "tag": "minecraft:planks"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "L  ",
+  "LLL",
+  "I I"
+ ],
+ "key": {
+  "L": {
+   "item": "minecraft:leather"
   },
-  "result": {
-    "id": "golfgti:interrogation_chair",
-    "count": 1
+  "I": {
+   "item": "minecraft:iron_ingot"
   }
+ },
+ "result": {
+  "id": "golfgti:interrogation_chair",
+  "count": 1
+ }
 }

@@ -1,18 +1,21 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "S",
-    "S",
-    "S"
-  ],
-  "key": {
-    "S": {
-      "item": "minecraft:string"
-    }
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "S",
+  "S",
+  "N"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
   },
-  "result": {
-    "id": "golfgti:rope",
-    "count": 2
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
+ },
+ "result": {
+  "id": "golfgti:rope",
+  "count": 2
+ }
 }

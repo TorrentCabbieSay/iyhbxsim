@@ -1,19 +1,19 @@
 {
-  "type": "minecraft:crafting_shapeless",
-  "category": "misc",
-  "ingredients": [
-    {
-      "item": "minecraft:paper"
-    },
-    {
-      "item": "minecraft:stick"
-    },
-    {
-      "item": "minecraft:ink_sac"
-    }
-  ],
-  "result": {
-    "id": "golfgti:warning_placard",
-    "count": 2
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "minecraft:red_dye"
+  },
+  {
+   "item": "minecraft:stick"
+  },
+  {
+   "item": "minecraft:iron_nugget"
   }
+ ],
+ "result": {
+  "id": "golfgti:warning_placard",
+  "count": 2
+ }
 }

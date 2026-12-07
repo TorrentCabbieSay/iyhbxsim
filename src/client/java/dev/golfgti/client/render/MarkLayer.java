@@ -28,8 +28,7 @@ import net.minecraft.util.Identifier;
 public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends FeatureRenderer<T, M> {
 	private static final int SCALE = 8;
 	private static final int SIZE = 64 * SCALE;
-	private static final int LEATHER = argb(255, 0x1C, 0x18, 0x22), STEEL = argb(255, 0xB8, 0xBC, 0xC8);
-	private static final int WAX_RED = argb(230, 150, 18, 38), CLOTH = argb(255, 22, 20, 28), GAG_RED = argb(255, 190, 30, 55);
+	private static final int WAX_RED = argb(230, 150, 18, 38);
 	private static final Map<String, Identifier> SHEETS = new HashMap<>();
 
 	private final boolean dancer;
@@ -106,13 +105,16 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 			}
 		}
 		if (collar) {
-			if (dancer) {
-				rect(image, 0, 19, 22, 1, LEATHER);
-				rect(image, 6, 20, 2, 1, STEEL);
-			} else {
-				rect(image, 16, 20, 24, 1, LEATHER);
-				rect(image, 23, 21, 2, 1, STEEL);
+			// A timing belt closed with a hose clamp, a tow-eye ring hanging from the front of it
+			int x = dancer ? 0 : 16, w = dancer ? 22 : 24, y = dancer ? 19 : 20, front = dancer ? 6 : 23;
+			band(image, x, y, w, 1, 30, 30, 34, 0);
+			for (int px = x * SCALE; px < (x + w) * SCALE; px += 4) {
+				for (int py = y * SCALE; py < (y + 1) * SCALE; py++) {
+					image.setColor(px, py, argb(255, 12, 12, 14));
+				}
 			}
+			band(image, front, y, 2, 1, 190, 196, 208, 0);
+			disc(image, front * SCALE + SCALE, (y + 1) * SCALE + 3, 5, argb(255, 196, 202, 214), 2);
 		}
 	}
 
@@ -129,18 +131,97 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 			}
 		}
 		if ((gear & Restraint.CLAMPS) != 0) {
+			// Jump-lead clamps, one red and one black, each with its cable hanging
 			int[] r = places[0];
 			int y = r[1] + r[3] / 2;
-			rect(image, r[0] + 1, y, 1, 1, STEEL);
-			rect(image, r[0] + r[2] - 2, y, 1, 1, STEEL);
+			clamp(image, r[0] + 1, y, 190, 30, 36);
+			clamp(image, r[0] + r[2] - 2, y, 36, 36, 42);
 		}
 		if ((gear & Restraint.BLINDFOLD) != 0) {
-			rect(image, 0, 11, 32, 2, CLOTH);
+			// A strip of seat vinyl with red piping and stitching, a chrome slide at the side
+			band(image, 0, 11, 32, 2, 44, 40, 52, 0);
+			for (int px = 0; px < 32 * SCALE; px++) {
+				image.setColor(px, 11 * SCALE, argb(255, 186, 50, 58));
+				image.setColor(px, 13 * SCALE - 1, argb(255, 186, 50, 58));
+				if (px % 6 < 3) {
+					image.setColor(px, 11 * SCALE + 3, argb(255, 150, 146, 140));
+					image.setColor(px, 13 * SCALE - 4, argb(255, 150, 146, 140));
+				}
+			}
+			band(image, 20, 11, 1, 2, 200, 206, 218, 0);
 		}
 		if ((gear & Restraint.GAG) != 0) {
-			rect(image, 0, 14, 32, 1, GAG_RED);
-			rect(image, 10, 14, 4, 2, GAG_RED);
+			// A gear-knob ball on a belt strap, red leather with a bright highlight
+			band(image, 0, 14, 32, 1, 40, 42, 50, 0);
+			for (int px = 0; px < 32 * SCALE; px++) {
+				if (px % 5 < 2) {
+					image.setColor(px, 14 * SCALE + 3, argb(255, 178, 34, 38));
+				}
+			}
+			disc(image, 12 * SCALE, 15 * SCALE - 2, 13, argb(255, 162, 26, 38), 0);
+			band(image, 20, 14, 2, 1, 200, 206, 218, 0);
 		}
+	}
+
+	/** A strip of webbing or vinyl: shaded lighter along its top edge and darker along its bottom, with a faint twill. */
+	private static void band(NativeImage image, int x, int y, int w, int h, int r, int g, int b, int unused) {
+		int rows = h * SCALE;
+		for (int py = 0; py < rows; py++) {
+			float t = rows <= 1 ? 0f : (float) py / (rows - 1);
+			float f = 1.18f - 0.42f * t;
+			for (int px = x * SCALE; px < (x + w) * SCALE; px++) {
+				float twill = ((px + py) / 2) % 4 == 0 ? 1.07f : 1f;
+				image.setColor(px, y * SCALE + py, argb(255, clampc(r * f * twill), clampc(g * f * twill), clampc(b * f * twill)));
+			}
+		}
+	}
+
+	/** A round lump lit from the upper left: colour is ABGR; shine adds the bright spot. */
+	private static void disc(NativeImage image, int cx, int cy, int radius, int colour, int shine) {
+		for (int py = -radius; py <= radius; py++) {
+			for (int px = -radius; px <= radius; px++) {
+				float d = (float) Math.sqrt(px * px + py * py);
+				if (d > radius || (shine == 2 && d < radius - 2.2f)) {
+					continue;
+				}
+				float light = 1.25f - 0.6f * ((px + py + 2f * radius) / (4f * radius));
+				if (shine == 0 && px + 4 > -radius / 2 && px < -radius / 4 && py < -radius / 4 && py > -radius / 2 - 2) {
+					light = 1.9f;
+				}
+				int x = cx + px, yy = cy + py;
+				if (x >= 0 && yy >= 0 && x < SIZE && yy < SIZE) {
+					image.setColor(x, yy, shade(colour, light));
+				}
+			}
+		}
+	}
+
+	/** One crocodile clamp: an insulated handle, a steel serrated jaw, a cable hanging from it. */
+	private static void clamp(NativeImage image, int px, int py, int r, int g, int b) {
+		int x = px * SCALE, y = py * SCALE;
+		for (int dy = 0; dy < SCALE; dy++) {
+			float f = 1.2f - 0.4f * dy / SCALE;
+			for (int dx = 0; dx < SCALE; dx++) {
+				boolean jaw = dx >= 5;
+				boolean tooth = jaw && dx % 2 == 1 && dy > 1 && dy < SCALE - 1;
+				int c = jaw ? (tooth ? argb(255, 96, 100, 110) : argb(255, 186, 192, 204)) : argb(255, clampc(r * f), clampc(g * f), clampc(b * f));
+				image.setColor(x + dx, y + dy, c);
+			}
+		}
+		for (int dy = SCALE; dy < SCALE + 12; dy++) {
+			for (int dx = 1; dx < 3; dx++) {
+				image.setColor(x + dx, y + dy, argb(255, clampc(r * (dx == 1 ? 1.15f : 0.8f)), clampc(g * (dx == 1 ? 1.15f : 0.8f)), clampc(b * (dx == 1 ? 1.15f : 0.8f))));
+			}
+		}
+	}
+
+	private static int clampc(float v) {
+		return Math.max(0, Math.min(255, Math.round(v)));
+	}
+
+	private static int shade(int abgr, float f) {
+		int a = abgr >>> 24, b = abgr >> 16 & 255, g = abgr >> 8 & 255, r = abgr & 255;
+		return argb(a, clampc(r * f), clampc(g * f), clampc(b * f));
 	}
 
 	private static int argb(int a, int r, int g, int b) {

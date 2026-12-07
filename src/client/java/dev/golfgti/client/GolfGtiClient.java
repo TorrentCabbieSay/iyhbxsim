@@ -67,6 +67,7 @@ public class GolfGtiClient implements ClientModInitializer {
 		dev.golfgti.client.render.DynamiteRenderer.register();
 		EntityRendererRegistry.register(GolfGti.MOLOTOV, dev.golfgti.client.render.MolotovRenderer::new);
 		dev.golfgti.client.render.MolotovRenderer.register();
+		dev.golfgti.client.render.ItemFx.register();
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CORPSE, dev.golfgti.client.render.CorpseRenderer::new);
 		EntityRendererRegistry.register(dev.golfgti.entity.MachineryRegistry.CAR_TRAILER, dev.golfgti.client.render.TrailerRenderer::new);
 		FxParticles.register();
