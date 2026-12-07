@@ -727,7 +727,7 @@ public final class Will {
 			}
 			int[] spot = Bond.unpackHome(villager.getAttached(HOME), world.getRegistryKey().getValue().toString());
 			BlockPos home = spot == null ? null : new BlockPos(spot[0], spot[1], spot[2]);
-			if (home == null || !night || villager.getAttachedOrElse(Courtship.FOLLOWS, 0) != 0 || !free(villager) || villager.hasVehicle()
+			if (home == null || !night || villager.getAttachedOrElse(Courtship.FOLLOWS, 0) != 0 || Direct.ordered(villager) || !free(villager) || villager.hasVehicle()
 					|| villager.getBlockPos().getSquaredDistance(home) < 9) {
 				continue;
 			}

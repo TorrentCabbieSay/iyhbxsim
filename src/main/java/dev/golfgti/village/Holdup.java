@@ -96,7 +96,7 @@ public final class Holdup {
 
 	/** Frightened into doing as told, or tied up: neither is a free partner for anything. */
 	public static boolean cowed(Entity entity) {
-		return afraid(entity) || dev.golfgti.crime.Captive.held(entity);
+		return afraid(entity) || dev.golfgti.crime.Captive.held(entity) || Direct.coerced(entity);
 	}
 
 	public static boolean afraid(Entity entity) {
@@ -108,7 +108,7 @@ public final class Holdup {
 	}
 
 	/** How far the weapon in a player's hand threatens, 0 if it holds none. */
-	private static double reach(PlayerEntity player) {
+	static double reach(PlayerEntity player) {
 		Item item = player.getMainHandStack().getItem();
 		return item instanceof ShotgunItem ? GUN_REACH : item instanceof WeaponItem ? BLADE_REACH : 0;
 	}
@@ -214,6 +214,14 @@ public final class Holdup {
 	/** Takes a villager out of the holdup: it has been tied up instead. */
 	public static void dropHold(VillagerEntity villager) {
 		HELD.remove(villager);
+		villager.removeAttached(FEAR);
+	}
+
+	/** Takes a villager out of a holdup without a fright: it has been given an order instead. */
+	static void yield(VillagerEntity villager, long now) {
+		if (HELD.remove(villager) != null) {
+			LEFT_ALONE.put(villager, now + 100);
+		}
 		villager.removeAttached(FEAR);
 	}
 

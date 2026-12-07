@@ -406,6 +406,17 @@ public class CitizenModel extends BipedEntityModel<VillagerEntity> {
 			this.cane.visible = false;
 			return;
 		}
+		int posture = grown ? villager.getAttachedOrElse(dev.golfgti.village.Direct.POSTURE, 0) : 0;
+		if (posture != 0) {
+			// Told to sit, kneel or lie: the same joints as a scene's, with none of a scene's other parts
+			put(FolkPose.posture(posture, FolkPose.scale(look.female(), look.elder())));
+			show(look, grown, bare, FolkPose.HANGING, 0f, Size.of(villager), figure);
+			if (Body.nude(grown, bare)) {
+				soft(SoftBody.at(villager, age, limbAngle, limbDistance, false), figure, look.female());
+			}
+			this.cane.visible = false;
+			return;
+		}
 		show(look, grown, bare, FolkPose.HANGING, 0f, Size.of(villager), figure);
 		if (Body.nude(grown, bare)) {
 			soft(SoftBody.at(villager, age, limbAngle, limbDistance, false), figure, look.female());

@@ -38,6 +38,7 @@ public final class FightBack {
 	public static final float FLOOR = 6f;
 	/** How far a fist reaches, the ticks of a wind-up, and the ticks between blows, at least and at most. */
 	private static final double REACH = 1.9;
+	private static final int REPATH = 10;
 	private static final int WIND_UP = 8, COOL_MIN = 26, COOL_MAX = 44;
 	/** Ticks without a blow struck or taken, or the player further than this far for as long, after which it is over. */
 	private static final int PEACE = 400, GONE_TICKS = 100;
@@ -53,6 +54,7 @@ public final class FightBack {
 		long nextBlow;
 		long windUp;
 		long goneSince;
+		long nextPath;
 		int blows;
 	}
 
@@ -169,6 +171,11 @@ public final class FightBack {
 	}
 
 	/** The brave of those who hear it come: a bartender, shopkeepers and villagers within earshot, a few at most. */
+	/** A villager under an order who would call for help rather than obey: whoever of the brave hears comes. */
+	static void summon(ServerWorld world, LivingEntity caller, ServerPlayerEntity attacker) {
+		help(world, caller, attacker);
+	}
+
 	private static void help(ServerWorld world, LivingEntity caller, ServerPlayerEntity attacker) {
 		Box box = caller.getBoundingBox().expand(HEARD);
 		List<LivingEntity> near = world.getEntitiesByClass(LivingEntity.class, box, each -> each != caller && role(each) != null && !FIGHTS.containsKey(each)
@@ -247,8 +254,7 @@ public final class FightBack {
 	}
 
 	private static void square(MobEntity mob, ServerPlayerEntity target, double distance, Fight fight, long now) {
-		// The way it goes is its own, whatever its brain would have it do: the path is dropped each tick and the step taken at the player
-		mob.getNavigation().stop();
+		// The brain's own errands are dropped; the way to the player is the fighter's, found again every few ticks
 		mob.setTarget(null);
 		if (mob instanceof VillagerEntity villager) {
 			villager.getBrain().forget(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET);
@@ -260,7 +266,17 @@ public final class FightBack {
 		boolean cannot = Trauma.cannotStrike(mob);
 		if (!cannot && distance > REACH - 0.4) {
 			boolean elder = mob instanceof VillagerEntity && Person.elder(mob);
-			mob.getMoveControl().moveTo(target.getX(), target.getY(), target.getZ(), elder ? 0.9 : 1.15);
+			double speed = elder ? 0.9 : 1.15;
+			if (now >= fight.nextPath) {
+				fight.nextPath = now + REPATH;
+				mob.getNavigation().startMovingTo(target, speed);
+			}
+			// With no way found it still steps towards the player, as it always did
+			if (mob.getNavigation().isIdle()) {
+				mob.getMoveControl().moveTo(target.getX(), target.getY(), target.getZ(), speed);
+			}
+		} else {
+			mob.getNavigation().stop();
 		}
 		if (cannot) {
 			return;

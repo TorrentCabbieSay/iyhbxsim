@@ -438,7 +438,7 @@ public final class Courtship {
 				} else if (!SEEN.containsKey(villager)) {
 					SEEN.put(villager, now - GREET_AFTER - 1);
 				}
-				if (villager.getAttachedOrElse(FOLLOWS, 0) == 0) {
+				if (villager.getAttachedOrElse(FOLLOWS, 0) == 0 || Direct.ordered(villager)) {
 					continue;
 				}
 				if (villager.isSleeping()) {

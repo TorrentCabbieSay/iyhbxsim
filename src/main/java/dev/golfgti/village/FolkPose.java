@@ -486,6 +486,35 @@ public final class FolkPose {
 		return r;
 	}
 
+	/** A villager told to sit (on the ground, legs out), kneel (upright on both knees) or lie down (on its back): plain postures, not a scene's. */
+	public static float[] posture(int mode, float scale) {
+		float[] r = FolkRig.stand();
+		switch (mode) {
+			case Directing.SIT -> {
+				legs(r, -1.45f, 0f, 0.12f);
+				look(r, 0.1f);
+				arms(r, -0.45f, -0.5f, 0.1f, 0.15f);
+			}
+			case Directing.KNEEL -> {
+				legs(r, -0.3f, shinBack(-0.3f), 0.12f);
+				look(r, 0.05f);
+				arms(r, -0.35f, -0.9f, 0f, 0.1f);
+			}
+			case Directing.LIE -> {
+				r[FolkRig.TILT] = 90f;
+				legs(r, 0f, 0f, 0.08f);
+				look(r, 0.2f);
+				r[FolkRig.HEAD_DZ] = -2f;
+				arms(r, 0.05f, 0f, 0f, 0.1f);
+			}
+			default -> {
+				return r;
+			}
+		}
+		FolkRig.ground(r, scale);
+		return r;
+	}
+
 	private static float[] asleep(float scale) {
 		float[] r = FolkRig.stand();
 		r[FolkRig.TILT] = 90f;
