@@ -278,6 +278,18 @@ public final class Intimacy {
 		return seen;
 	}
 
+	/** The other of the two in a scene, or null. */
+	static LivingEntity partnerOf(LivingEntity body) {
+		Scene scene = BUSY.get(body);
+		return scene == null ? null : scene.his == body ? scene.hers : scene.his;
+	}
+
+	/** The one a player in a scene of their own is choosing a position with, or null: before the end has begun to build. */
+	static LivingEntity choicePartner(ServerPlayerEntity player) {
+		Scene scene = BUSY.get(player);
+		return scene != null && scene.choice && scene.his == player && scene.undress && scene.stage >= 0 && scene.stage < scene.stages.size() - 1 && !scene.risen ? scene.hers : null;
+	}
+
 	/** Breaks off the scene that a body is in, as if one of the two had stopped: they dress. */
 	static void interrupt(LivingEntity body) {
 		Scene scene = BUSY.get(body);
@@ -669,7 +681,7 @@ for (LivingEntity each : List.of(his, hers)) {
 	}
 
 	/** The act a player in a scene may ask for by its number, for who they are with; null where it is none that applies to them. */
-	private static Stage act(int position, LivingEntity with, int ticks) {
+	static Stage act(int position, LivingEntity with, int ticks) {
 		return switch (position) {
 			case 0 -> oral(with, ticks);
 			case 1 -> licking(with, ticks);
@@ -695,6 +707,9 @@ for (LivingEntity each : List.of(his, hers)) {
 		// Only the player's own scene with a grown dancer or villager, and not once the end of it has begun to build
 		if (scene == null || scene.hole != HoleActs.position(position) || !scene.choice || scene.his != player || scene.stage < 0 || scene.stage >= scene.stages.size() - 1 || scene.risen
 				|| !(scene.hers instanceof DancerEntity || scene.hers instanceof VillagerEntity) || scene.hers.isBaby() || !scene.undress) {
+			return;
+		}
+		if (scene.hers instanceof VillagerEntity villager && !Will.allows(player, villager, position)) {
 			return;
 		}
 		int ticks = scene.left;
@@ -746,6 +761,9 @@ for (LivingEntity each : List.of(his, hers)) {
 			}
 		}
 		scene.stages = List.of(chosen, rest);
+		if (scene.hers instanceof VillagerEntity villager) {
+			Will.chose(player, villager, position);
+		}
 		arrange(scene);
 		scene.stage = -1;
 		scene.left = 0;
@@ -1262,5 +1280,6 @@ for (LivingEntity each : List.of(his, hers)) {
 		if (scene.after != null) {
 			scene.after.accept(whole);
 		}
+		Will.ended(scene.his, scene.hers, scene.undress && scene.rooted, whole, scene.spent, lastRest);
 	}
 }

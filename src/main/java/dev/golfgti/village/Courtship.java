@@ -65,6 +65,10 @@ public final class Courtship {
 	public static final int PART = 8;
 	/** The subject of play is raised: only a character with the trait agrees. */
 	public static final int PLAY = 9;
+	/** A partner is asked to move in or out, to ride along in the car, or to take the lead. */
+	public static final int MOVE_IN = 10;
+	public static final int RIDE = 11;
+	public static final int LEAD = 12;
 
 	/** How well it must like a player for each. */
 	public static final int FOR_KISS = 30;
@@ -75,6 +79,8 @@ public final class Courtship {
 	public static final int IS_PARTNER = 1;
 	public static final int IS_FOLLOWING = 2;
 	public static final int IS_BARE = 4;
+	public static final int IS_HOMED = 8;
+	public static final int IS_RIDING = 16;
 
 	private static final int TALK_EVERY = 600;
 	private static final int KISS_EVERY = 1200;
@@ -123,7 +129,7 @@ public final class Courtship {
 		return all == null ? 0 : all.getOrDefault(player.getUuidAsString(), 0);
 	}
 
-	private static void like(VillagerEntity villager, PlayerEntity player, int more) {
+	static void like(VillagerEntity villager, PlayerEntity player, int more) {
 		Map<String, Integer> all = new HashMap<>(villager.getAttachedOrElse(LIKING, Map.of()));
 		all.put(player.getUuidAsString(), Math.clamp(all.getOrDefault(player.getUuidAsString(), 0) + more, 0, 100));
 		villager.setAttached(LIKING, all);
@@ -148,6 +154,8 @@ public final class Courtship {
 	private static void leave(VillagerEntity villager, PlayerEntity player) {
 		villager.removeAttached(PARTNER);
 		villager.removeAttached(FOLLOWS);
+		villager.removeAttached(Will.RIDES);
+		villager.removeAttached(Will.HOME);
 		player.sendMessage(Text.translatable("message.golfgti.court_left", villager.getDisplayName()), false);
 	}
 
@@ -156,7 +164,8 @@ public final class Courtship {
 			return;
 		}
 		int state = (partner(villager, player) ? IS_PARTNER : 0) | (villager.getAttachedOrElse(FOLLOWS, 0) != 0 ? IS_FOLLOWING : 0)
-				| (villager.getAttachedOrElse(Holdup.BARE, 0) != 0 ? IS_BARE : 0);
+				| (villager.getAttachedOrElse(Holdup.BARE, 0) != 0 ? IS_BARE : 0) | (villager.hasAttached(Will.HOME) ? IS_HOMED : 0)
+				| (villager.hasAttached(Will.RIDES) ? IS_RIDING : 0);
 		ServerPlayNetworking.send(player, new OpenCourtPayload(villager.getId(), liking(villager, player), state));
 	}
 
@@ -221,6 +230,29 @@ public final class Courtship {
 		return Intimacy.begin(player, villager, stages.apply(villager), undress, true, after);
 	}
 
+	/** Making love as the villager has it: a kiss, then the acts it likes, the last of them bringing the end. */
+	static boolean love(ServerPlayerEntity player, VillagerEntity villager, List<Integer> plan) {
+		return scene(player, villager, hers -> {
+			List<Intimacy.Stage> stages = new java.util.ArrayList<>();
+			stages.add(Intimacy.kiss(50));
+			int[] ticks = {150, 190, 230};
+			for (int i = 0; i < plan.size() && i < ticks.length; i++) {
+				Intimacy.Stage stage = Intimacy.act(plan.get(i), hers, ticks[i + ticks.length - Math.min(plan.size(), ticks.length)]);
+				if (stage != null) {
+					stages.add(stage);
+				}
+			}
+			return stages;
+		}, true, whole -> {
+			if (whole && player.isAlive() && villager.isAlive()) {
+				like(villager, player, 5);
+				player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));
+				hearts(villager, 8);
+				say(player, villager, "court_loved");
+			}
+		});
+	}
+
 	private static void choose(ServerPlayerEntity player, int id, int action) {
 		if (!(player.getWorld().getEntityById(id) instanceof VillagerEntity villager) || villager.isBaby() || !villager.isAlive()
 				|| player.squaredDistanceTo(villager) > 36 || unwelcome(player, villager)) {
@@ -233,6 +265,7 @@ public final class Courtship {
 			case TALK -> {
 				if (due(villager, player, "talk", TALK_EVERY)) {
 				like(villager, player, 2 + villager.getRandom().nextInt(3));
+				Will.talked(villager, player);
 					villager.playSound(SoundEvents.ENTITY_VILLAGER_YES, 1f, villager.getSoundPitch());
 					say(player, villager, "court_talk");
 					// One who has the trait and likes the player enough brings the subject up itself, now and then
@@ -254,6 +287,7 @@ public final class Courtship {
 						gift.decrement(1);
 					}
 					like(villager, player, worth);
+					Will.gifted(villager, player, worth);
 					hearts(villager, 2);
 					villager.playSound(SoundEvents.ENTITY_VILLAGER_CELEBRATE, 1f, villager.getSoundPitch());
 					say(player, villager, "court_gift");
@@ -270,19 +304,14 @@ public final class Courtship {
 			case LOVE -> {
 				if (!adult) {
 					say(player, villager, "court_rule");
-				} else if (liking < FOR_LOVE) {
+				} else if (Will.notToday(villager, player)) {
+					say(player, villager, "will_not_today");
+				} else if (liking < Will.loveNeeds(villager, player)) {
 					say(player, villager, "court_low");
 				} else if (villager.getWorld().isSkyVisible(villager.getBlockPos().up())) {
 					say(player, villager, "court_public");
 				} else {
-					scene(player, villager, hers -> List.of(Intimacy.kiss(50), Intimacy.oral(hers, 150), Intimacy.behind(hers, 190), Intimacy.astride(230)), true, whole -> {
-						if (whole && player.isAlive() && villager.isAlive()) {
-							like(villager, player, 5);
-							player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));
-							hearts(villager, 8);
-							say(player, villager, "court_loved");
-						}
-					});
+					love(player, villager, Will.plan(villager, player, -1));
 				}
 			}
 			case PROPOSE -> {
@@ -310,6 +339,7 @@ public final class Courtship {
 						villager.setAttached(FOLLOWS, 1);
 					} else {
 						villager.removeAttached(FOLLOWS);
+						villager.removeAttached(Will.RIDES);
 					}
 					say(player, villager, follows ? "court_follows" : "court_waits");
 				}
@@ -340,6 +370,11 @@ public final class Courtship {
 			case BED -> {
 				if (partner) {
 					bed(player, villager);
+				}
+			}
+			case MOVE_IN, RIDE, LEAD -> {
+				if (partner) {
+					Will.court(player, villager, action);
 				}
 			}
 			case PART -> {
@@ -408,6 +443,9 @@ public final class Courtship {
 				}
 				if (villager.isSleeping()) {
 					villager.wakeUp();
+				}
+				if (villager.hasVehicle()) {
+					continue;
 				}
 				if (apart > 24 * 24) {
 					villager.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), villager.getYaw(), 0f);

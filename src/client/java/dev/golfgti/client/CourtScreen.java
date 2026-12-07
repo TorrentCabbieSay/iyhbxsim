@@ -58,7 +58,7 @@ public class CourtScreen extends Screen {
 	@Override
 	protected void init() {
 		boolean partner = is(Courtship.IS_PARTNER);
-		int rows = partner ? 10 : 7;
+		int rows = partner ? 13 : 7;
 		// Closer rows where the window is too low for them all
 		this.step = Math.max(16, Math.min(22, (this.height - 52) / rows));
 		this.tall = 34 + rows * this.step + 14;
@@ -73,6 +73,9 @@ public class CourtScreen extends Screen {
 			option(is(Courtship.IS_FOLLOWING) ? "wait" : "follow", Courtship.FOLLOW, true);
 			option(is(Courtship.IS_BARE) ? "dress" : "undress", Courtship.UNDRESS, true);
 			option("bed", Courtship.BED, true);
+			option(is(Courtship.IS_HOMED) ? "moveout" : "movein", Courtship.MOVE_IN, true);
+			option(is(Courtship.IS_RIDING) ? "rideoff" : "ride", Courtship.RIDE, true);
+			option("lead", Courtship.LEAD, true);
 			option("part", Courtship.PART, true);
 		} else {
 			option("propose", Courtship.PROPOSE, this.liking >= Courtship.FOR_PARTNER, Courtship.FOR_PARTNER);
