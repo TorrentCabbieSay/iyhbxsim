@@ -459,7 +459,8 @@ def bartender():
 def dancer():
     for look, (name, *_) in enumerate(dancer_art.LOOKS):
         for c, costume in enumerate(dancer_art.COSTUMES):
-            save(dancer_art.skin(look, c), "entity", "npc", "dancer_%s_%s.png" % (name, costume))
+            image = dancer_art.fine(look, c) if costume in dancer_art.FINE_COSTUMES else dancer_art.skin(look, c)
+            save(image, "entity", "npc", "dancer_%s_%s.png" % (name, costume))
 
 
 # ---------------------------------------------------------------- names

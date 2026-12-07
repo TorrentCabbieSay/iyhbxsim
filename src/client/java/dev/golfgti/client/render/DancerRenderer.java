@@ -47,7 +47,7 @@ public class DancerRenderer extends MobEntityRenderer<DancerEntity, DancerModel>
 
 	@Override
 	protected void scale(DancerEntity dancer, MatrixStack matrices, float amount) {
-		float height = Figure.of(dancer.look()).height();
+		float height = Figure.of(dancer.look()).height() * dev.golfgti.village.Body.of(dancer).height();
 		matrices.scale(height, height, height);
 	}
 

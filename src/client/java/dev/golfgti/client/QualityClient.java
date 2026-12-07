@@ -33,6 +33,7 @@ public final class QualityClient {
 	private static KeyBinding help;
 	private static KeyBinding manual;
 	private static KeyBinding settings;
+	private static KeyBinding body;
 
 	private static boolean helpShown;
 	private static boolean wasRiding;
@@ -45,6 +46,7 @@ public final class QualityClient {
 		help = KeyBindingHelper.registerKeyBinding(new KeyBinding(PREFIX + "key_help", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F6, CATEGORY));
 		manual = KeyBindingHelper.registerKeyBinding(new KeyBinding(PREFIX + "manual", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F7, CATEGORY));
 		settings = KeyBindingHelper.registerKeyBinding(new KeyBinding(PREFIX + "settings", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8, CATEGORY));
+		body = KeyBindingHelper.registerKeyBinding(new KeyBinding(PREFIX + "body", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F9, CATEGORY));
 		ManualItem.clientOpen = () -> MinecraftClient.getInstance().setScreen(new ManualScreen(null));
 		ClientTickEvents.END_CLIENT_TICK.register(QualityClient::tick);
 		HudRenderCallback.EVENT.register(QualityClient::renderHelp);
@@ -60,6 +62,11 @@ public final class QualityClient {
 		while (settings.wasPressed()) {
 			if (client.currentScreen == null) {
 				client.setScreen(new GolfGtiSettingsScreen(null));
+			}
+		}
+		while (body.wasPressed()) {
+			if (client.currentScreen == null && client.player != null) {
+				client.setScreen(new BodyScreen());
 			}
 		}
 		switch (config.keyHelp) {

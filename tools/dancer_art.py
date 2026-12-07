@@ -637,3 +637,30 @@ def skin(look, costume):
     s.paint(TOE, lambda face, x, y, w, h: p.colour("sole" if face == "bottom" else "boot", face, 9, y, w, h))
     s.paint(HEEL, lambda face, x, y, w, h: p.colour("sole", face, x, y, w, h))
     return s.image()
+
+
+# The small extra curves of the bare dancer, laid in the free strip under the arms and legs of the sheet (DancerModel.data() has the same boxes).
+# They are shown with the topless costume (the bust) and the nude one (the cheeks too) only, so no other sheet has them.
+EXTRAS = {"bust_top": (18, 42, 4, 2, 2), "bust_side": (30, 42, 2, 2, 2), "cheek_low": (38, 42, 4, 2, 2)}
+FINE_COSTUMES = ("topless", "nude")
+
+
+def fine(look, costume):
+    """A bare dancer's sheet at four pixels to the unit: the sheet of two, each pixel as four and softened face by face, with the extra curves painted on it."""
+    import types
+
+    import folk_art as fa
+    sheet = skin(look, costume)
+    p = Palette(look, costume)
+    fa.scale(4)
+    try:
+        big = fa.Sheet()
+        big.a[:] = np.repeat(np.repeat(np.array(sheet), 2, axis=0), 2, axis=1)
+        boxes = [CHEST, WAIST, HIPS, ARM, FOREARM, THIGH, SHIN, *BUST, *BUTT]
+        fa.soften(big, boxes)
+        b = types.SimpleNamespace(skin=p.skin, fat=0.3, seed=900 + look)
+        for kind, box in EXTRAS.items():
+            fa.paint_box(big, box, lambda *a, kind=kind: fa.bare_flesh(b, kind, *a))
+        return big.image()
+    finally:
+        fa.scale(2)
