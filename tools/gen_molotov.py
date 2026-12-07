@@ -115,7 +115,7 @@ def bottle():
     e.append(box([6.6, 13.4, 6.6], [9.4, 14.2, 9.4], NECK_UV))
     # The rag, a tuft out of the neck and a tail down its side
     e.append(box([6.9, 14.0, 6.9], [9.1, 15.8, 9.1], RAG_UV))
-    e.append(box([9.4, 10.6, 7.4], [10.0, 14.6, 8.6], RAG_UV, rotation={"origin": [9.4, 14.6, 8], "axis": "z", "angle": -12.5}))
+    e.append(box([9.4, 10.6, 7.4], [10.0, 14.6, 8.6], RAG_UV, rotation={"origin": [9.4, 14.6, 8], "axis": "z", "angle": -22.5}))
     return e
 
 
