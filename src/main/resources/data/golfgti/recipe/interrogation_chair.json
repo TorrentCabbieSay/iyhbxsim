@@ -2,11 +2,14 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "L  ",
-  "LLL",
+  "B  ",
+  "BLB",
   "I I"
  ],
  "key": {
+  "B": {
+   "tag": "minecraft:planks"
+  },
   "L": {
    "item": "minecraft:leather"
   },

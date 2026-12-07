@@ -21,7 +21,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
 
 /**
- * What play leaves on a villager or a dancer: a collar at the neck, the red of a hand on the buttocks, and words on the
+ * What play leaves on a villager or a dancer: a studded collar at the neck, the red of a hand on the buttocks, and words on the
  * skin. The model is drawn once more with a transparent sheet of the same layout in which only those places are painted (at
  * eight times the resolution, so that the words can be read); the sheet is made when it is first needed and kept.
  */
@@ -105,16 +105,16 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 			}
 		}
 		if (collar) {
-			// A timing belt closed with a hose clamp, a tow-eye ring hanging from the front of it
+			// A studded leather collar: a stitched band, silver studs round it, a buckle at the side and an O-ring hanging at the front
 			int x = dancer ? 0 : 16, w = dancer ? 22 : 24, y = dancer ? 19 : 20, front = dancer ? 6 : 23;
-			band(image, x, y, w, 1, 30, 30, 34, 0);
-			for (int px = x * SCALE; px < (x + w) * SCALE; px += 4) {
-				for (int py = y * SCALE; py < (y + 1) * SCALE; py++) {
-					image.setColor(px, py, argb(255, 12, 12, 14));
-				}
+			band(image, x, y, w, 1, 38, 26, 24, 1);
+			stitching(image, x * SCALE, (x + w) * SCALE, y * SCALE + 1);
+			stitching(image, x * SCALE, (x + w) * SCALE, (y + 1) * SCALE - 2);
+			for (int px = x * SCALE + 6; px < (x + w) * SCALE; px += 16) {
+				disc(image, px, y * SCALE + SCALE / 2, 2, argb(255, 206, 212, 222), 0);
 			}
-			band(image, front, y, 2, 1, 190, 196, 208, 0);
-			disc(image, front * SCALE + SCALE, (y + 1) * SCALE + 3, 5, argb(255, 196, 202, 214), 2);
+			buckle(image, (x + w / 2) * SCALE, y * SCALE + 1, SCALE - 2);
+			disc(image, front * SCALE + SCALE, (y + 1) * SCALE + 3, 5, argb(255, 206, 212, 222), 2);
 		}
 	}
 
@@ -131,48 +131,85 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 			}
 		}
 		if ((gear & Restraint.CLAMPS) != 0) {
-			// Jump-lead clamps, one red and one black, each with its cable hanging
+			// A pair of small steel clamps with red rubber tips, joined by a fine chain that hangs between them
 			int[] r = places[0];
 			int y = r[1] + r[3] / 2;
-			clamp(image, r[0] + 1, y, 190, 30, 36);
-			clamp(image, r[0] + r[2] - 2, y, 36, 36, 42);
+			int x0 = (r[0] + 1) * SCALE, x1 = (r[0] + r[2] - 2) * SCALE;
+			clamp(image, x0, y * SCALE);
+			clamp(image, x1, y * SCALE);
+			for (int px = x0 + 6; px < x1; px++) {
+				int sag = Math.round(5f * (float) Math.sin(Math.PI * (px - x0 - 6) / (float) (x1 - x0 - 6)));
+				int py = y * SCALE + SCALE - 2 + sag;
+				image.setColor(px, py, px % 4 < 2 ? argb(255, 214, 220, 230) : argb(255, 120, 126, 138));
+				image.setColor(px, py + 1, argb(255, 90, 96, 108));
+			}
 		}
 		if ((gear & Restraint.BLINDFOLD) != 0) {
-			// A strip of seat vinyl with red piping and stitching, a chrome slide at the side
-			band(image, 0, 11, 32, 2, 44, 40, 52, 0);
+			// Padded black satin with gold piping along both edges, tied at the back of the head with two tails hanging
+			band(image, 0, 11, 32, 2, 18, 18, 26, 2);
 			for (int px = 0; px < 32 * SCALE; px++) {
-				image.setColor(px, 11 * SCALE, argb(255, 186, 50, 58));
-				image.setColor(px, 13 * SCALE - 1, argb(255, 186, 50, 58));
-				if (px % 6 < 3) {
-					image.setColor(px, 11 * SCALE + 3, argb(255, 150, 146, 140));
-					image.setColor(px, 13 * SCALE - 4, argb(255, 150, 146, 140));
-				}
+				image.setColor(px, 11 * SCALE, argb(255, 214, 192, 130));
+				image.setColor(px, 13 * SCALE - 1, argb(255, 214, 192, 130));
 			}
-			band(image, 20, 11, 1, 2, 200, 206, 218, 0);
+			int knot = 28 * SCALE;
+			disc(image, knot, 12 * SCALE, 6, argb(255, 30, 30, 42), 0);
+			band(image, 27, 13, 1, 2, 18, 18, 26, 2);
+			band(image, 29, 13, 1, 2, 18, 18, 26, 2);
 		}
 		if ((gear & Restraint.GAG) != 0) {
-			// A gear-knob ball on a belt strap, red leather with a bright highlight
-			band(image, 0, 14, 32, 1, 40, 42, 50, 0);
-			for (int px = 0; px < 32 * SCALE; px++) {
-				if (px % 5 < 2) {
-					image.setColor(px, 14 * SCALE + 3, argb(255, 178, 34, 38));
-				}
+			// A ball gag: a stitched leather strap across the cheeks, a red ball between the lips with breathing holes, a steel buckle behind
+			band(image, 0, 14, 32, 1, 40, 30, 30, 1);
+			stitching(image, 0, 32 * SCALE, 14 * SCALE + 1);
+			stitching(image, 0, 32 * SCALE, 15 * SCALE - 2);
+			int bx = 12 * SCALE, by = 15 * SCALE - 2;
+			disc(image, bx, by, 13, argb(255, 168, 24, 36), 0);
+			for (int k = 0; k < 6; k++) {
+				double t = k * Math.PI / 3 + 0.4;
+				disc(image, bx + (int) Math.round(Math.cos(t) * 6.5), by + (int) Math.round(Math.sin(t) * 6.5), 1, argb(255, 30, 4, 10), 1);
 			}
-			disc(image, 12 * SCALE, 15 * SCALE - 2, 13, argb(255, 162, 26, 38), 0);
-			band(image, 20, 14, 2, 1, 200, 206, 218, 0);
+			buckle(image, 27 * SCALE, 14 * SCALE + 1, SCALE - 2);
 		}
 	}
 
-	/** A strip of webbing or vinyl: shaded lighter along its top edge and darker along its bottom, with a faint twill. */
-	private static void band(NativeImage image, int x, int y, int w, int h, int r, int g, int b, int unused) {
+	/** A strip of leather (mode 1) or satin (mode 2) or webbing: lit along its top edge and darker along its bottom, with grain, sheen or twill. */
+	private static void band(NativeImage image, int x, int y, int w, int h, int r, int g, int b, int mode) {
 		int rows = h * SCALE;
 		for (int py = 0; py < rows; py++) {
 			float t = rows <= 1 ? 0f : (float) py / (rows - 1);
 			float f = 1.18f - 0.42f * t;
 			for (int px = x * SCALE; px < (x + w) * SCALE; px++) {
-				float twill = ((px + py) / 2) % 4 == 0 ? 1.07f : 1f;
-				image.setColor(px, y * SCALE + py, argb(255, clampc(r * f * twill), clampc(g * f * twill), clampc(b * f * twill)));
+				float k = 1f;
+				if (mode == 0) {
+					k = ((px + py) / 2) % 4 == 0 ? 1.07f : 1f;
+				} else if (mode == 1) {
+					k = 0.94f + 0.12f * (((px * 7919 + py * 104729) >>> 3) % 16) / 15f;
+				} else {
+					k = 1f + 0.55f * (float) Math.pow(0.5 + 0.5 * Math.sin((px + py * 2) * 0.12), 3);
+				}
+				image.setColor(px, y * SCALE + py, argb(255, clampc(r * f * k), clampc(g * f * k), clampc(b * f * k)));
 			}
+		}
+	}
+
+	/** A row of cream stitches along a band. */
+	private static void stitching(NativeImage image, int from, int to, int py) {
+		for (int px = from; px < to; px++) {
+			if (px % 6 < 3) {
+				image.setColor(px, py, argb(255, 214, 186, 120));
+			}
+		}
+	}
+
+	/** A small steel buckle seen from outside: a frame, a dark opening, a prong. */
+	private static void buckle(NativeImage image, int cx, int top, int height) {
+		for (int dy = 0; dy < height; dy++) {
+			for (int dx = -5; dx <= 5; dx++) {
+				boolean edge = dy < 2 || dy >= height - 2 || Math.abs(dx) >= 4;
+				image.setColor(cx + dx, top + dy, edge ? argb(255, 206, 212, 222) : argb(255, 24, 20, 22));
+			}
+		}
+		for (int dy = 1; dy < height - 1; dy++) {
+			image.setColor(cx, top + dy, argb(255, 150, 156, 168));
 		}
 	}
 
@@ -196,22 +233,24 @@ public class MarkLayer<T extends LivingEntity, M extends EntityModel<T>> extends
 		}
 	}
 
-	/** One crocodile clamp: an insulated handle, a steel serrated jaw, a cable hanging from it. */
-	private static void clamp(NativeImage image, int px, int py, int r, int g, int b) {
-		int x = px * SCALE, y = py * SCALE;
+	/** One small steel clamp: two arms closing on a red rubber tip, a brass slider, a ring at the back for the chain. */
+	private static void clamp(NativeImage image, int x, int y) {
 		for (int dy = 0; dy < SCALE; dy++) {
 			float f = 1.2f - 0.4f * dy / SCALE;
 			for (int dx = 0; dx < SCALE; dx++) {
-				boolean jaw = dx >= 5;
-				boolean tooth = jaw && dx % 2 == 1 && dy > 1 && dy < SCALE - 1;
-				int c = jaw ? (tooth ? argb(255, 96, 100, 110) : argb(255, 186, 192, 204)) : argb(255, clampc(r * f), clampc(g * f), clampc(b * f));
+				int c;
+				if (dx >= 6) {
+					c = argb(255, clampc(176 * f), clampc(24 * f), clampc(34 * f));
+				} else if (dx >= 3 && dx < 5) {
+					c = argb(255, clampc(200 * f), clampc(158 * f), clampc(70 * f));
+				} else {
+					c = argb(255, clampc(196 * f), clampc(202 * f), clampc(214 * f));
+				}
 				image.setColor(x + dx, y + dy, c);
 			}
 		}
-		for (int dy = SCALE; dy < SCALE + 12; dy++) {
-			for (int dx = 1; dx < 3; dx++) {
-				image.setColor(x + dx, y + dy, argb(255, clampc(r * (dx == 1 ? 1.15f : 0.8f)), clampc(g * (dx == 1 ? 1.15f : 0.8f)), clampc(b * (dx == 1 ? 1.15f : 0.8f))));
-			}
+		for (int dy = 2; dy < SCALE - 2; dy++) {
+			image.setColor(x, y + dy, argb(255, 90, 96, 108));
 		}
 	}
 

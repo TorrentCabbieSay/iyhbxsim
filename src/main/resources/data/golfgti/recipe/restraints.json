@@ -2,15 +2,18 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "WIW",
-  "W W"
+  "LCL",
+  "N N"
  ],
  "key": {
-  "W": {
-   "item": "minecraft:black_wool"
+  "L": {
+   "item": "minecraft:leather"
   },
-  "I": {
-   "item": "minecraft:iron_ingot"
+  "C": {
+   "item": "minecraft:chain"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
   }
  },
  "result": {

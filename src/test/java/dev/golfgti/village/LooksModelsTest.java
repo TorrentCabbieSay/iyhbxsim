@@ -22,7 +22,8 @@ import org.junit.jupiter.api.Test;
 class LooksModelsTest {
 	private static final Path ASSETS = Path.of("src/main/resources/assets/golfgti");
 	private static final List<String> ITEMS = List.of("restraints", "blindfold", "gag", "clamps", "wax_candle", "wax_candle_b", "wax_candle_c", "camera", "camera_off", "tape",
-			"collar", "leash", "rope", "protection_ledger", "protection_ledger_open", "warning_placard", "ransom_note", "lighter", "lighter_lit_a", "lighter_lit_b");
+			"collar", "leash", "rope", "protection_ledger", "protection_ledger_open", "warning_placard", "ransom_note", "lighter", "lighter_lit_a", "lighter_lit_b", "molotov",
+			"molotov_lit_a", "molotov_lit_b");
 	private static final List<String> BLOCKS = List.of("st_andrews_cross", "stocks", "interrogation_chair", "stash");
 
 	private static void check(String kind, String name) throws IOException {
@@ -51,7 +52,7 @@ class LooksModelsTest {
 				JsonArray uv = face.getValue().getAsJsonObject().getAsJsonArray("uv");
 				for (int i = 0; i < 4; i++) {
 					double v = uv.get(i).getAsDouble();
-					assertTrue(v >= 0 && v <= size, name + ": a UV lies outside the sheet");
+					assertTrue(v >= 0 && v <= 16, name + ": a UV lies outside 0..16, the range the game reads whatever the size of the sheet");
 				}
 				faces++;
 			}

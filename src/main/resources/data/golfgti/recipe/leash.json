@@ -2,16 +2,16 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "OO ",
-  "OI ",
-  "  O"
+  "LL",
+  "LC",
+  "L"
  ],
  "key": {
-  "O": {
-   "item": "minecraft:orange_wool"
+  "L": {
+   "item": "minecraft:leather"
   },
-  "I": {
-   "item": "minecraft:iron_ingot"
+  "C": {
+   "item": "minecraft:chain"
   }
  },
  "result": {

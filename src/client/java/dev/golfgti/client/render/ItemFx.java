@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * How the redrawn items move: the dashcam's record light blinks while it is held, the roadside candle's flame leans one way and
- * the other, the lighter shows its flame for a moment after it is flicked, the service log lies open for a while after it is used,
+ * How the redrawn items move: the camera's record light blinks while it is held, the candle's flame leans one way and
+ * the other, the lighter shows its flame for a moment after it is flicked, the ledger lies open for a while after it is used,
  * and the camera, ledger and lighter are brought up in the hand to be looked through, read or lit.
  */
 public final class ItemFx {
@@ -99,6 +99,13 @@ public final class ItemFx {
 		} else if (item == GolfGti.LIGHTER && active(LIT, player, stack)) {
 			matrices.translate(-0.1f, 0.08f, -0.02f);
 			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(10f));
+		} else if (item == Crime.ROPE) {
+			// Wound round and pulled tight: a turn of the coil and a tug while the hand swings
+			float swing = player.getHandSwingProgress(tickDelta);
+			float s = MathHelper.sin(swing * (float) Math.PI);
+			matrices.translate(-0.06f * s, 0.05f * s, -0.04f * s);
+			matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-22f * s));
+			matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(24f * MathHelper.sin(swing * 2f * (float) Math.PI)));
 		} else if (item == Crime.RANSOM_NOTE) {
 			// Held out to be read
 			matrices.translate(-0.12f, 0.1f, -0.04f);

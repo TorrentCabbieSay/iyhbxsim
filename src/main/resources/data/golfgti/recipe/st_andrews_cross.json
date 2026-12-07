@@ -2,16 +2,19 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "I I",
-  " T ",
-  "I I"
+  "P P",
+  "LIL",
+  "P P"
  ],
  "key": {
+  "P": {
+   "item": "minecraft:dark_oak_planks"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  },
   "I": {
    "item": "minecraft:iron_ingot"
-  },
-  "T": {
-   "item": "golfgti:tyre_set"
   }
  },
  "result": {
