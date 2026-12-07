@@ -261,7 +261,7 @@ public final class Relief {
 			Vec3d end = block.getType() == HitResult.Type.MISS ? next : block.getPos();
 			LivingEntity struck = null;
 			double best = Double.MAX_VALUE;
-			for (LivingEntity other : world.getEntitiesByClass(LivingEntity.class, new Box(at, end).expand(0.3), each -> each != player && each.isAlive() && !each.isBaby() && !each.isSpectator())) {
+			for (LivingEntity other : world.getEntitiesByClass(LivingEntity.class, new Box(at, end).expand(0.3), each -> each != player && each.isAlive() && !each.isBaby() && !each.isSpectator() && !dev.golfgti.crime.Captive.held(each))) {
 				java.util.Optional<Vec3d> in = other.getBoundingBox().expand(0.1).raycast(at, end);
 				if (in.isPresent() && in.get().squaredDistanceTo(at) < best) {
 					best = in.get().squaredDistanceTo(at);

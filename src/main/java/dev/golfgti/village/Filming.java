@@ -126,7 +126,7 @@ public final class Filming {
 			player.sendMessage(Text.translatable("message.golfgti.film_already", villager.getDisplayName()), true);
 			return;
 		}
-		if (Holdup.afraid(villager) || Kink.captive(villager) || Intimacy.busy(villager)) {
+		if (Holdup.cowed(villager) || Kink.captive(villager) || Intimacy.busy(villager)) {
 			player.sendMessage(Text.translatable("message.golfgti.film_not_now", villager.getDisplayName()), true);
 			return;
 		}

@@ -451,7 +451,7 @@ public class CorpseEntity extends Entity {
 		if (stowing() != 0 && stowStep()) {
 			return;
 		}
-		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME)) {
+		if (this.age > (piece() == CHUNK ? LIFETIME / 5 : LIFETIME) && !dev.golfgti.crime.Message.keeps(this, this.age)) {
 			fade();
 			return;
 		}

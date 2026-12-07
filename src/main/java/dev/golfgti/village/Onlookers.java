@@ -81,7 +81,7 @@ public final class Onlookers {
 	}
 
 	private static boolean eligible(VillagerEntity villager) {
-		return eligible(villager.isBaby(), villager.isAlive(), Intimacy.busy(villager), Holdup.afraid(villager), villager.isSleeping(), villager.hasCustomer());
+		return eligible(villager.isBaby(), villager.isAlive(), Intimacy.busy(villager), Holdup.cowed(villager), villager.isSleeping(), villager.hasCustomer());
 	}
 
 	private static void tick(ServerWorld world) {

@@ -98,7 +98,7 @@ public final class Indecency {
 	static void seen(ServerWorld world, ServerPlayerEntity player, Vec3d tip) {
 		long now = world.getTime();
 		Box box = player.getBoundingBox().expand(RANGE);
-		List<LivingEntity> near = world.getEntitiesByClass(LivingEntity.class, box, each -> each != player && FightBack.role(each) != null && !Intimacy.busy(each) && !Holdup.afraid(each)
+		List<LivingEntity> near = world.getEntitiesByClass(LivingEntity.class, box, each -> each != player && FightBack.role(each) != null && !Intimacy.busy(each) && !Holdup.cowed(each)
 				&& !(each instanceof VillagerEntity v && (v.isSleeping() || v.hasCustomer())));
 		boolean indoors = !world.isSkyVisible(player.getBlockPos());
 		for (LivingEntity body : near) {

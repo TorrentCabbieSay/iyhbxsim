@@ -127,7 +127,7 @@ public final class FightBack {
 	/** A grown person was hit by the bare hands or brass knuckles of this player. */
 	public static void struck(LivingEntity victim, ServerPlayerEntity attacker) {
 		Role role = role(victim);
-		if (role == null || attacker.isSpectator() || attacker.isCreative() || !(victim.getWorld() instanceof ServerWorld world) || Intimacy.busy(victim) || Holdup.afraid(victim)) {
+		if (role == null || attacker.isSpectator() || attacker.isCreative() || !(victim.getWorld() instanceof ServerWorld world) || Intimacy.busy(victim) || Holdup.cowed(victim)) {
 			return;
 		}
 		Fight fight = FIGHTS.get(victim);
@@ -172,7 +172,7 @@ public final class FightBack {
 	private static void help(ServerWorld world, LivingEntity caller, ServerPlayerEntity attacker) {
 		Box box = caller.getBoundingBox().expand(HEARD);
 		List<LivingEntity> near = world.getEntitiesByClass(LivingEntity.class, box, each -> each != caller && role(each) != null && !FIGHTS.containsKey(each)
-				&& !Intimacy.busy(each) && !Holdup.afraid(each));
+				&& !Intimacy.busy(each) && !Holdup.cowed(each));
 		near.sort((a, b) -> Double.compare(a.squaredDistanceTo(caller), b.squaredDistanceTo(caller)));
 		int came = 0;
 		for (LivingEntity other : near) {
@@ -182,6 +182,15 @@ public final class FightBack {
 				came++;
 			}
 		}
+	}
+
+	/** A crowd come for a player: this one joins in if it is a grown villager free to. */
+	public static boolean mob(ServerWorld world, LivingEntity body, ServerPlayerEntity target) {
+		if (role(body) == null || target.isCreative() || target.isSpectator() || Intimacy.busy(body) || Holdup.cowed(body) || FIGHTS.containsKey(body)) {
+			return false;
+		}
+		begin(world, body, target);
+		return true;
 	}
 
 	public static boolean fighting(LivingEntity body) {

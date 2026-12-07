@@ -378,7 +378,7 @@ public final class Intimacy {
 	}
 
 	public static boolean busy(LivingEntity entity) {
-		return BUSY.containsKey(entity);
+		return BUSY.containsKey(entity) || dev.golfgti.crime.Captive.held(entity);
 	}
 
 	/**
@@ -1169,7 +1169,7 @@ for (LivingEntity each : List.of(his, hers)) {
 		LivingEntity hers = scene.hers;
 		if (!his.isAlive() || !hers.isAlive() || his.isRemoved() || hers.isRemoved() || his.getWorld() != hers.getWorld()
 				|| his.squaredDistanceTo(hers) > 36 || scene.age > 20 && (his.isSneaking() || hers.isSneaking())
-				|| Holdup.afraid(his) || Holdup.afraid(hers)) {
+				|| Holdup.cowed(his) || Holdup.cowed(hers)) {
 			// Broken off while they lie together after, it was had whole
 			end(scene, scene.rest && scene.stage == scene.stages.size() - 1);
 			return;

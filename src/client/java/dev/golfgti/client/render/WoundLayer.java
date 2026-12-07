@@ -20,11 +20,12 @@ import net.minecraft.util.Identifier;
 /**
  * Where a creature has been shot, on the creature: the parts of it that were hit are drawn once more with holes
  * and blood on them, and those that were laid open with torn flesh. It is the creature's own model that is drawn,
- * so the wounds are on whatever shape it has and move as it moves.
+ * so the wounds are on whatever shape it has and move as it moves. Old wounds that healed leave scars, drawn first and fainter.
  */
 public class WoundLayer<T extends LivingEntity, M extends EntityModel<T>> extends FeatureRenderer<T, M> {
 	private static final Identifier SHOT = GolfGti.id("textures/entity/wound_shot.png");
 	private static final Identifier OPEN = GolfGti.id("textures/entity/wound_open.png");
+	private static final Identifier SCAR = GolfGti.id("textures/entity/wound_scar.png");
 	private final List<ModelPart> unseen = new ArrayList<>();
 	private final List<ModelPart> bare = new ArrayList<>();
 
@@ -36,10 +37,12 @@ public class WoundLayer<T extends LivingEntity, M extends EntityModel<T>> extend
 	public void render(MatrixStack matrices, VertexConsumerProvider consumers, int light, T entity, float limbAngle, float limbDistance, float tickDelta,
 			float animationProgress, float headYaw, float headPitch) {
 		int torn = Trauma.torn(entity);
-		if (torn == 0 || entity.isInvisible()) {
+		int scars = dev.golfgti.crime.Scars.scars(entity);
+		if (torn == 0 && scars == 0 || entity.isInvisible()) {
 			return;
 		}
 		int all = (1 << Trauma.TORN_BITS) - 1;
+		draw(matrices, consumers, light, scars & all, SCAR);
 		draw(matrices, consumers, light, torn & all, SHOT);
 		draw(matrices, consumers, light, torn >> Trauma.TORN_BITS & all, OPEN);
 	}
